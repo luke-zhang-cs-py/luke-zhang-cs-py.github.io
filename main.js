@@ -91,7 +91,7 @@ var PROJECTS = [
       "Tested like an engine: perft against Stockfish's counts, SPRT between versions, EPD suites and matches against reference engines, with every one of the code's 4,974 lines, 4,423 statements and 3,559 branches run by the checks."
     ],
     impact: [{ html: 'perft on <b>21</b> positions' }, { html: '<b>+83.5</b> Elo by SPRT' }, { html: 'about <b>1730</b> against Stockfish and Maia' },
-             { html: '<b data-tests data-derived title="96 regression, 84 app, 66 rules, 43 titled-player, 32 analysis, 30 sparring, 30 Stockfish 19, 29 coach, 23 engine, 22 integration, 17 theme, 40 perft, 231 browser and 6 single-file checks">749</b> checks' }],
+             { html: '<b data-tests title="96 regression, 84 app, 66 rules, 43 titled-player, 32 analysis, 30 sparring, 30 Stockfish 19, 29 coach, 23 engine, 22 integration, 17 theme, 40 perft, 231 browser, 6 single-file and 73 Python checks">822</b> checks' }],
     tags: ['JavaScript', 'Web Workers', 'Stockfish', 'UCI', 'Lichess API', 'Playwright'],
     demo: PAGES + 'Dvoerstky-AI-Chess-Coach/',
     more: [{ label: 'Guide', url: REPO + 'Dvoerstky-AI-Chess-Coach/blob/main/notes/GUIDE.md' }],
