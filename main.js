@@ -169,7 +169,7 @@ var PROJECTS = [
       'Imports from a synced folder, QFX, a CSV in any layout, or a receipt screenshot read by local OCR, and refuses a row rather than guess its currency.',
       'Four layered packages, with the layering asserted by a test instead of left to convention.'
     ],
-    impact: [{ html: 'card markup <b>2.49%</b> made visible' }, { html: '<b data-tests>1,026</b> tests · <b>100%</b> coverage' }],
+    impact: [{ html: 'card markup <b>2.49%</b> made visible' }, { html: '<b data-tests>1,032</b> tests · <b>100%</b> coverage' }],
     tags: ['Python', 'Flask', 'SQLite', 'OCR', 'JavaScript'],
     demo: PAGES + 'Budgeting-EU-US-CAN-Almanac-Branch/app/',
     more: [{ label: 'Receipt capture', url: PAGES + 'Budgeting-EU-US-CAN-Almanac-Branch/capture/' }, { label: 'Write-up', url: PAGES + 'Budgeting-EU-US-CAN-Almanac-Branch/' }],
