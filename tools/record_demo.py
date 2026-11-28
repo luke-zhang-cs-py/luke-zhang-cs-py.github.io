@@ -4,7 +4,7 @@
 
 One browser, real waits, in dark mode throughout: the page loads, scrolls from the
 introduction through the projects (pausing on each so its own demo GIF plays and
-the cards ease in), and carries on to skills and contact. Frames are captured at 1280x800 and
+the rows ease in), and carries on to skills and contact. Frames are captured at 1280x800 and
 saved at 880x550.
 """
 import io, pathlib, sys
@@ -16,7 +16,7 @@ DEFAULT_URL = "https://luke-zhang-cs-py.github.io/"
 SIZE = (880, 550)
 HOLD_MS = {"intro": 1600, "section": 1300, "end": 2000}   # how long each still is shown
 DEMO_FRAMES, DEMO_FRAME_MS = 4, 300    # frames captured on each project, so its own demo is seen playing
-PROJECT_IDS = ("#transit", "#almanac", "#chess", "#ipo", "#faces", "#spam", "#wallet", "#tally")   # the cards, in page order
+PROJECT_IDS = ("#transit", "#almanac", "#chess", "#ipo", "#faces", "#spam", "#wallet", "#tally")   # the project rows, in page order
 
 
 def parse_args(argv):

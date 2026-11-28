@@ -71,7 +71,7 @@ var PROJECTS = [
       'Availability computed from recurring weekly hours, blocked dates and bookings; five kinds of email, each sent exactly once.',
       'Refuses to start in production with the committed development secret that signs every session.'
     ],
-    impact: [{ html: '<b data-tests>706</b> tests · <b>100%</b> of 2,733 statements' }, { html: '<b>21</b> scenarios verified Python vs JS' }],
+    impact: [{ html: '<b data-tests>706</b> tests · <b>100%</b> of 2,743 statements' }, { html: '<b>21</b> scenarios verified Python vs JS' }],
     tags: ['Python', 'Flask', 'JWT', 'RBAC', 'PostgreSQL', 'SQLite', 'SMTP'],
     demo: PAGES + 'Almanac-Main-Full-Stack-Calendar/app/',
     more: [{ label: 'Blank calendar', url: PAGES + 'Almanac-Main-Full-Stack-Calendar/calendar.html' }, { label: 'Write-up', url: PAGES + 'Almanac-Main-Full-Stack-Calendar/' }],

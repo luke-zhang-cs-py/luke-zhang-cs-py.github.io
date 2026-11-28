@@ -12,8 +12,8 @@ with its case study (problem, approach, result) a click away. Press <kbd>Ctrl</k
 
 ![Scrolling the portfolio in dark mode: the introduction, then Toronto Transit, Almanac, the chess coach, the IPO bot, face recognition, the spam classifier, Wallet FX and Tally, each with its own demo playing, then the skills and contact sections](docs/demo.gif)
 
-*Above: the live site in dark mode, top to bottom. Each project's own demo plays inside its card as
-the cards ease in. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
+*Above: the live site in dark mode, top to bottom. Each project's own demo plays beside its text as
+the rows ease in. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
 
 If `github.io` is blocked on your network (some university wifi is), open [`index.html`](index.html) locally instead.
 
