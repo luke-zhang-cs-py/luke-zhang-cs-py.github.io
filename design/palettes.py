@@ -2,6 +2,9 @@
 
 Each palette: a soft, low-chroma dominant hue (bg, surfaces, borders, text all tinted by it)
 plus ONE accent hue, slightly stronger but still muted. No purple/indigo (OKLCH hue 255-330).
+The one exception is the portfolio: since 2026-12-04 it wears five colours the user chose
+(CHOSEN, below, OKLCH hue 266-303), each used as it is where it meets AA, with the rest of its
+tokens derived from them. The random draw still runs for it, so every other repo keeps its palette.
 Prints JSON; writes a swatch preview HTML to argv[1] if given.
 """
 import hashlib, json, math, random, sys
@@ -92,6 +95,61 @@ def theme(dh, dc, ah, dark):
         "text/accent-subtle": round(contrast(atext, asubtle), 2)}
     return out
 
+# The portfolio's palette, as the user gave it (2026-12-04): a deep blue, a bright periwinkle, a muted periwinkle,
+# a pale blue-grey and a near-white lavender.
+CHOSEN = {"blue": "#3D52A0", "periwinkle": "#7091E6", "muted": "#8697C4", "pale": "#ADBBDA", "lavender": "#EDE8F5"}
+NAVY = 268   # their shared OKLCH hue, for the tones derived from them
+
+def rgbof(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+def need(fg, bgs, target, what):
+    """A chosen colour used as it is must meet its contrast as it stands: fail loudly rather than quietly adjust it."""
+    worst = min(contrast(fg, b) for b in bgs)
+    assert worst >= target, "%s: %.2f < %.1f" % (what, worst, target)
+    return fg
+
+def chosen_theme(dark):
+    """The portfolio's tokens from CHOSEN. Dark: the lavender, pale, muted and periwinkle are the text and accent on
+    a deep navy derived from the blue, and the blue draws the hairlines. Light: the lavender is the page, the blue the
+    accent and the text on it, the pale the hairlines; text and the stronger borders are navies fitted to AA."""
+    c = {k: rgbof(v) for k, v in CHOSEN.items()}
+    if dark:
+        bg = oklch_to_rgb(0.19, 0.045, NAVY); surface = oklch_to_rgb(0.225, 0.05, NAVY)
+        subtle = oklch_to_rgb(0.255, 0.055, NAVY); border = c["blue"]
+        grounds = [bg, surface, subtle]
+        text = need(c["lavender"], grounds, 7.0, "lavender text")
+        muted = need(c["pale"], grounds, 4.5, "pale muted text")
+        hint = need(c["muted"], grounds, 4.5, "muted hint text")
+        accent = need(c["periwinkle"], grounds, 4.5, "periwinkle accent")
+        bstrong = fit(0.55, 0.08, NAVY, [bg, surface], 3.0, +0.01)
+        hover = oklch_to_rgb(0.77, 0.10, NAVY)
+        asubtle = fit(0.33, 0.07, NAVY, [text, muted, hover], 4.5, -0.01)
+        on = fit(0.22, 0.05, NAVY, [accent, hover], 4.5, -0.01)
+        danger = fit(0.70, 0.12, 25, [bg, surface], 4.5, +0.01)
+    else:
+        bg = c["lavender"]; surface = oklch_to_rgb(0.975, 0.008, 295)
+        subtle = oklch_to_rgb(0.905, 0.025, 285); border = c["pale"]
+        grounds = [bg, surface, subtle]
+        text = fit(0.28, 0.06, NAVY, grounds, 7.0, -0.01)
+        muted = fit(0.46, 0.05, NAVY, grounds, 4.5, -0.01)
+        hint = fit(0.50, 0.045, NAVY, grounds, 4.5, -0.01)
+        accent = need(c["blue"], grounds, 4.5, "blue accent")
+        bstrong = fit(0.62, 0.06, NAVY, [bg, surface], 3.0, -0.01)
+        hover = oklch_to_rgb(0.38, 0.12, NAVY)
+        asubtle = fit(0.88, 0.04, NAVY, [text, muted, hover], 4.5, +0.01)
+        on = need(c["lavender"], [accent, hover], 4.5, "lavender on blue")
+        danger = fit(0.50, 0.15, 25, [bg, surface], 4.5, -0.01)
+    names = ["bg", "surface", "surface-subtle", "border", "border-strong", "text-primary", "text-muted",
+             "text-subtle", "accent", "accent-hover", "accent-subtle", "text-on-accent", "danger"]
+    vals = [bg, surface, subtle, border, bstrong, text, muted, hint, accent, hover, asubtle, on, danger]
+    out = {"--color-" + n: hexof(v) for n, v in zip(names, vals)}
+    out["_checks"] = {
+        "text/bg": round(contrast(text, bg), 2), "muted/surface-subtle": round(contrast(muted, subtle), 2),
+        "subtle/surface-subtle": round(contrast(hint, subtle), 2), "accent/surface-subtle": round(contrast(accent, subtle), 2),
+        "on-accent/accent": round(contrast(on, accent), 2), "border-strong/bg": round(contrast(bstrong, bg), 2),
+        "muted/accent-subtle": round(contrast(muted, asubtle), 2), "hover/accent-subtle": round(contrast(hover, asubtle), 2)}
+    return out
+
 rng = random.Random(int(hashlib.sha256(b"luke-zhang-cs-py palettes v1").hexdigest(), 16))
 doms = rng.sample(DOMINANTS, len(REPOS))
 result, used = {}, []
@@ -102,6 +160,9 @@ for repo, (dname, dh, dc) in zip(REPOS, doms):
     aname, ah = rng.choice(choices); used.append((aname, ah))
     result[repo] = {"dominant": dname, "accent": aname,
                     "dark": theme(dh, dc, ah, True), "light": theme(dh, dc, ah, False)}
+# the portfolio's draw above is spent but not used: its palette is the chosen one
+result["portfolio"] = {"dominant": "navy (chosen)", "accent": "periwinkle (chosen)", "chosen": CHOSEN,
+                       "dark": chosen_theme(True), "light": chosen_theme(False)}
 print(json.dumps(result, indent=1))
 
 if len(sys.argv) > 1:

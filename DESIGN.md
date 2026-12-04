@@ -49,11 +49,18 @@ Each repo has **one dominant colour plus one accent**, drawn at random from a po
 is low-chroma and tints the background, surfaces, borders and text, so most of every palette is muted. The accent is
 the only stronger colour. No purple or indigo anywhere (OKLCH hue 255–330), and no gradients on white.
 
+**The portfolio is the exception (2026-12-04):** its palette is five colours its owner chose, `#3D52A0` `#7091E6`
+`#8697C4` `#ADBBDA` `#EDE8F5` (OKLCH hue 266–303, so inside the range banned above). `design/palettes.py` holds them as
+`CHOSEN` and uses each one as it is wherever it meets AA. In dark, the default, all five appear: `#EDE8F5` text,
+`#ADBBDA` muted text, `#8697C4` hints, `#7091E6` the accent and `#3D52A0` the hairlines, on a deep navy derived from
+`#3D52A0`. In light, `#EDE8F5` is the page, `#3D52A0` the accent and `#ADBBDA` the hairlines, and the text is navy
+fitted to AA. The ban still holds for the project repos.
+
 Pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) and switch to light with the toggle.
 
 | Repo | Dominant | Accent | Dark bg | Dark text | Dark accent | Light bg | Light text | Light accent |
 |---|---|---|---|---|---|---|---|---|
-| portfolio | stone | sea glass | `#1D1815` | `#EBE7E4` | `#73C3AE` | `#F9F5F2` | `#2A2522` | `#207663` |
+| portfolio | navy (chosen) | periwinkle (chosen) | `#0B1228` | `#EDE8F5` | `#7091E6` | `#EDE8F5` | `#1C2746` | `#3D52A0` |
 | Toronto Transit | sage | cornflower | `#131C13` | `#E3EAE3` | `#83B7E4` | `#F1F8F1` | `#202920` | `#3B6E97` |
 | Almanac | slate | fern | `#101B21` | `#E1E9EE` | `#95BF8B` | `#EFF7FC` | `#1E282E` | `#4E7545` |
 | Wallet | olive | rust | `#1B1A0F` | `#E9E8E0` | `#DFA084` | `#F7F6EE` | `#28271D` | `#91583E` |
@@ -94,8 +101,8 @@ Pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) 
 ## Terminal overlay (portfolio)
 
 The portfolio wears the dev-terminal template (the ui-ux-pro-max skill's pick for a developer portfolio) in its own
-palette and type: the header is a path (`~/luke-zhang`), the hero runs `$ status` and `$ whoami` with a block cursor
-after the name, section labels are `$ cd ~/<section>`, primary buttons carry a `>` prompt (hidden from screen
+palette and type: the header is a path (`~/luke-zhang`), the hero runs `$ status` and `$ whoami`, the name answering
+with "Machine Learning and AI Engineer" under it in the light display weight and a block cursor after that, section labels are `$ cd ~/<section>`, primary buttons carry a `>` prompt (hidden from screen
 readers), and every demo and still sits in a window: a hairline box under a mono title bar showing its path, sized
 to the image's own ratio. Accent text gets a faint phosphor glow, `--glow`, in dark mode only (none in light). That
 glow is a text-shadow on accent type; box shadows are still only for what floats.

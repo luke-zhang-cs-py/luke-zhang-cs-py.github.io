@@ -23,6 +23,7 @@ PAGE = (ROOT / "index.html").as_uri()
 OWN_SCRIPTS = {(ROOT / f).as_uri(): f for f in ("theme.js", "main.js")}
 SECTIONS = ["about", "projects", "skills", "contact"]
 SKILL_BLOCKS = 8
+CHOSEN = ("#3D52A0", "#7091E6", "#8697C4", "#ADBBDA", "#EDE8F5")   # the palette chosen for the site (design/palettes.py)
 WIDTHS = (1280, 820, 390, 360)
 DEMOS = 8
 NETWORK_CHECKS = 4          # the W3C validator, figures against the READMEs, commits against GitHub, and outbound links
@@ -248,6 +249,14 @@ def check_structure(pg):
               const hrefs = [...p.querySelectorAll('.links a')].map(a => a.href);
               return p.querySelector('.links .btn.primary') && hrefs.some(h => /github\\.com\\/luke-zhang-cs-py\\/[^/]+$/.test(h)) && hrefs.length >= 3; })"""))
     check("the first thing Tab reaches is Skip to content", pg.evaluate("document.querySelector('a[href], button').className") == "skip")
+    # the title is a line of its own: it starts at the headline's left edge, below the middle of the name's text (the
+    # h1's first text node). Not "below the name's box": at 144px the font's own box runs a few px past its line.
+    head = pg.evaluate("""(h => { const t = h.querySelector('.title').getBoundingClientRect(), s = getComputedStyle(h.querySelector('.title')), r = document.createRange();
+        r.setStart(h.firstChild, 0); r.setEnd(h.firstChild, h.firstChild.textContent.trimEnd().length); const n = r.getBoundingClientRect();
+        return [h.textContent.replace(/\\s+/g, ' ').trim(), getComputedStyle(h).fontWeight, s.fontWeight, s.fontSize, s.display,
+                Math.abs(t.left - h.getBoundingClientRect().left) <= 1 && t.top > (n.top + n.bottom) / 2]; })(document.querySelector('h1'))""")
+    check("the headline is the name, then 'Machine Learning and AI Engineer' on its own line in the light display weight under the name's heavy one",
+          head == ["Luke Zhang Machine Learning and AI Engineer", "800", "200", "48px", "block", True], head)
     check("the page has one h1 and headings in order", pg.locator("h1").count() == 1 and
           pg.evaluate("[...document.querySelectorAll('h1,h2,h3')].every((h, i, a) => !i || +h.tagName[1] <= +a[i-1].tagName[1] + 1)"))
     check("every date is machine-readable (<time datetime>)",
@@ -477,6 +486,9 @@ def check_tokens(browser):
     check("every theme in THEMES has a .theme-<name> block setting the same tokens as the default (%s)" % ", ".join(themes),
           all(t in blocks and blocks[t] == first for t in themes) and len(first) > 10,
           {t: sorted(blocks.get(t, set()) ^ first) for t in themes})
+    dark = re.search(r"\.theme-dark\s*\{([^}]*)\}", (ROOT / "tokens.css").read_text(encoding="utf-8")).group(1).upper()
+    check("the dark theme, the default, is the palette chosen for the site: each of %s used as it is" % " ".join(CHOSEN),
+          all(c in dark for c in CHOSEN), [c for c in CHOSEN if c not in dark])
     short = {}
     for t in themes:
         short[t] = token_contrast(pg, t)
@@ -499,7 +511,7 @@ def check_no_js(browser):
         getComputedStyle(document.documentElement).colorScheme,
         [...document.querySelectorAll('#themeBtn svg')].map(s => getComputedStyle(s).display).join()]""")
     check("with JavaScript off the page is still themed dark: the class, background, colour-scheme and toggle icon",
-          seen == ["theme-dark", "rgb(29, 24, 21)", "dark", "none,block"], seen)   # svg in a flex box: block
+          seen == ["theme-dark", "rgb(11, 18, 40)", "dark", "none,block"], seen)   # svg in a flex box: block
     fail = contrast_failures(pg)
     check("with JavaScript off, the text that's there meets WCAG AA contrast", not fail, fail[:4])
     check("with JavaScript off nothing waits hidden for a scroll reveal: every element is at full opacity, none moved",
@@ -627,14 +639,14 @@ def check_theme(browser):
     pg.click("#themeBtn"); pg.wait_for_timeout(400)
     after = pg.evaluate("getComputedStyle(document.body).backgroundColor")
     check("the theme button switches to light", theme() == "light" and before != after, (before, after))
-    check("the browser toolbar colour follows the chosen theme", toolbar() == "#F9F5F2", toolbar())
+    check("the browser toolbar colour follows the chosen theme", toolbar() == "#EDE8F5", toolbar())
     light_fail = contrast_failures(pg)
     check("light mode: all text meets WCAG AA contrast", not light_fail, light_fail[:4])
     reload_page(pg)
     check("a choice of light is remembered after a reload", theme() == "light")
     pg.click("#themeBtn"); pg.wait_for_timeout(400)
     check("the button switches back to dark, and remembers that too",
-          theme() == "dark" and pg.evaluate("localStorage.getItem('theme')") == "dark" and toolbar() == "#1D1815", toolbar())
+          theme() == "dark" and pg.evaluate("localStorage.getItem('theme')") == "dark" and toolbar() == "#0B1228", toolbar())
     if SHOTS:
         scroll_to(pg, "document.getElementById('projects').getBoundingClientRect().top + scrollY"); pg.wait_for_timeout(1200)
         pg.screenshot(path=SHOTS + "/pf-dark.png")
@@ -762,7 +774,7 @@ def check_motion(browser):
     still = rm.evaluate("""[new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42, +getComputedStyle(document.getElementById('heroName')).opacity,
         document.querySelectorAll('#heroLede .word').length, document.getElementById('heroLede').textContent === PROFILE.lede,
         document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(document.getElementById('projectList')).scrollSnapType,
-        getComputedStyle(document.getElementById('heroName'), '::after').animationName, getComputedStyle(document.getElementById('railRange')).display]""")
+        getComputedStyle(document.querySelector('#heroName .title'), '::after').animationName, getComputedStyle(document.getElementById('railRange')).display]""")
     check("reduced motion: the hero holds still (no drift, no fade, the cursor steady), the intro is the plain paragraph, and the projects are a strip to swipe, with no bar",
           still == [0, 1, 0, True, False, "x mandatory", "none", "none"], still)
     return close_page(rm)
@@ -826,7 +838,7 @@ def check_scrolling(browser):
         const hugs = w => { const r = w.getBoundingClientRect(), img = w.querySelector('img');
             return Math.abs((r.width - 2) / (r.height - 26) / (img.getAttribute('width') / img.getAttribute('height')) - 1) < 0.02; };
         return {brand: [brand.textContent, getComputedStyle(brand).fontFamily.split(',')[0].replace(/"/g, ''), brand.getAttribute('aria-label')],
-                whoami: [who.textContent, who.getAttribute('aria-hidden')], cursor: getComputedStyle(h1, '::after').animationName,
+                whoami: [who.textContent, who.getAttribute('aria-hidden')], cursor: getComputedStyle(h1.querySelector('.title'), '::after').animationName,
                 label: getComputedStyle(document.querySelector('.eyebrow'), '::before').content,
                 demos: [...document.querySelectorAll('.project')].map(p => { const w = p.querySelector('.shot .window'); return w.dataset.path === '~/' + p.id + '/demo.gif' && hugs(w); }),
                 stills: [...document.querySelectorAll('.story-media .window')].map(w => w.dataset.path),
@@ -834,7 +846,7 @@ def check_scrolling(browser):
     pg.click("#themeBtn"); pg.wait_for_timeout(300)
     light_glow = pg.evaluate("getComputedStyle(document.querySelector('.eyebrow')).textShadow")
     pg.click("#themeBtn"); pg.wait_for_timeout(300)
-    check("the terminal overlay: a ~/ path for the brand, $ whoami (silent to screen readers) over the name and a blinking cursor after it, "
+    check("the terminal overlay: a ~/ path for the brand, $ whoami (silent to screen readers) over the name and a blinking cursor after the title, "
           "$ cd labels, every demo and still in a window titled with its path and hugging it, a glow in dark mode only",
           term["brand"] == ["~/luke-zhang", "IBM Plex Mono", "Luke Zhang"] and term["whoami"] == ["$ whoami", "true"] and term["cursor"] == "cursor"
           and term["label"] == '"$ cd ~/"' and term["demos"] == [True] * DEMOS

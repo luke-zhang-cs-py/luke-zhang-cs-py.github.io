@@ -1,7 +1,7 @@
 # Luke Zhang — Software Engineering Portfolio
 
 [![checks](https://github.com/luke-zhang-cs-py/luke-zhang-cs-py.github.io/actions/workflows/checks.yml/badge.svg)](https://github.com/luke-zhang-cs-py/luke-zhang-cs-py.github.io/actions/workflows/checks.yml)
-[![Live site](https://img.shields.io/badge/live-luke--zhang--cs--py.github.io-207663.svg)](https://luke-zhang-cs-py.github.io/)
+[![Live site](https://img.shields.io/badge/live-luke--zhang--cs--py.github.io-3D52A0.svg)](https://luke-zhang-cs-py.github.io/)
 [![No build step](https://img.shields.io/badge/HTML%20%2B%20CSS-no%20build%20step-blue.svg)](index.html)
 
 Eight projects in one place, each with a live demo that runs in your browser, what it does, what was measured,
@@ -44,7 +44,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 105 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 107 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site

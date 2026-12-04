@@ -19,7 +19,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 main{overflow-x:clip}
 section{padding:var(--space-section) 0 0}
 /* the terminal overlay (the dev-terminal template, in this site's own palette and type): section labels are shell
-   commands, the header is a path, the hero is a whoami with a cursor after the name, demos and stills sit in windows
+   commands, the header is a path, the hero is a whoami with a cursor after the title, demos and stills sit in windows
    titled with their path, and accent text has a faint phosphor glow in dark mode (--glow; none in light) */
 .eyebrow{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-accent);margin:0 0 var(--space-4)}
 .eyebrow::before{content:"$ cd ~/";color:var(--color-text-subtle)}
@@ -52,8 +52,12 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .status b{color:var(--color-accent)}
 .hero h1{font-size:var(--text-display);line-height:var(--leading-display);letter-spacing:var(--tracking-display);margin:0 0 var(--space-6)}
 .whoami{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-subtle);margin:0 0 var(--space-2)}
-/* a block cursor after the name, blinking like a terminal's; still with reduced motion */
-.hero h1::after{content:"";display:inline-block;width:.3em;height:.7em;margin-left:.08em;background:var(--color-accent);animation:cursor 1.1s steps(1) infinite}
+/* the title under the name, part of the one h1: the light display weight against the name's heavy one, a section
+   heading's size, on its own line */
+.hero h1 .title{display:block;margin-top:var(--space-2);font-size:var(--text-xl);font-weight:var(--weight-display-light);
+  line-height:var(--leading-tight);letter-spacing:var(--tracking-tight)}
+/* a block cursor after the title, blinking like a terminal's; still with reduced motion */
+.hero h1 .title::after{content:"";display:inline-block;width:.3em;height:.7em;margin-left:.08em;background:var(--color-accent);animation:cursor 1.1s steps(1) infinite}
 @keyframes cursor{50%{opacity:0}}
 .hero .role{color:var(--color-text-muted);margin:0 0 var(--space-4);max-width:52ch}
 .hero .role strong{color:var(--color-text-primary)}
@@ -69,7 +73,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
    instead where it doesn't. Reduced motion: neither moves. */
 .hero{position:relative;isolation:isolate}
 .hero-grid{position:absolute;z-index:-1;top:calc(-1 * (var(--bar-h) + var(--parallax-max)));bottom:0;left:calc(50% - 50vw);width:100vw;
-  pointer-events:none;background:radial-gradient(circle,var(--color-border) 1.5px,transparent 2px) 0 0/var(--space-6) var(--space-6);
+  pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--color-border) 50%,transparent) 1.5px,transparent 2px) 0 0/var(--space-6) var(--space-6);
   mask-image:linear-gradient(#000 30%,transparent 95%);transform:translateY(var(--hero-shift,0px))}
 .hero h1{opacity:var(--hero-fade,1)}
 @media (prefers-reduced-motion:no-preference){
@@ -299,7 +303,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(-
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none !important}
   .reveal-on .reveal{opacity:1;transform:none}   /* main.js doesn't hide anything then; this covers a switch mid-visit */
-  .hero h1::after{animation:none}   /* the cursor, still */
+  .hero h1 .title::after{animation:none}   /* the cursor, still */
 }
 @media print{
   .bar,.shot,.cta,.links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.rail-pinned .rail-range,.rail-pinned .rail-at{display:none}
@@ -307,7 +311,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(-
   .project{break-inside:avoid}
   .reveal-on .reveal{opacity:1;transform:none;transition:none}   /* on paper at once, not mid-fade */
   .hero h1{animation:none;opacity:1}   /* not faded, wherever the page was scrolled to */
-  .hero h1::after{animation:none}      /* the cursor, on paper */
+  .hero h1 .title::after{animation:none}      /* the cursor, on paper */
   section{padding-top:var(--space-6)}
   /* the row and the story, as plain lists on paper */
   .story{display:block;margin-left:0}
