@@ -44,7 +44,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 96 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 97 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -60,6 +60,8 @@ python tools/make_og.py           # re-render og.png, the link-preview image
   stacked on a phone;
 - the hero's parallax (half speed, 72px at most, the headline to 60%) and the intro lighting up word by word, read
   whole by screen readers;
+- the terminal overlay: the `~/` brand, `$ whoami` and the cursor (steady with reduced motion), `$ cd` labels, every
+  demo and still in a window titled with its path that fits the image, and the glow in dark mode only;
 - DESIGN.md's rules on the rendered page: radius, shadows, display weights, no banned fonts, a left-aligned headline;
 - dark mode and that it's remembered, that the page is themed with JavaScript off, and that a saved theme since removed falls back to dark;
 - that every theme in `THEMES` has a complete token block, and every foreground/background token pairing meets WCAG AA in each;

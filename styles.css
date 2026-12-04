@@ -9,7 +9,7 @@ a{color:inherit;text-underline-offset:3px}
 button,input,textarea{font:inherit}   /* not the browser's own control font (Arial) */
 b,strong{font-weight:var(--weight-semibold)}   /* Plex Sans ships 400 and 600 */
 /* display type: Bricolage Grotesque at 800 for headings and names (200 is the only other weight used) */
-h1,h2,h3,.brand{font-family:var(--font-display);font-weight:var(--weight-display)}
+h1,h2,h3{font-family:var(--font-display);font-weight:var(--weight-display)}
 a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--color-accent);outline-offset:3px;border-radius:var(--radius-control)}
 .skip{position:absolute;left:-9999px;top:var(--space-2);background:var(--color-accent);color:var(--color-text-on-accent);padding:var(--space-2) var(--space-4);border-radius:var(--radius-control);z-index:10}
 .skip:focus{left:var(--space-4)}
@@ -18,9 +18,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
    scrollbar's width from adding a sideways scroll, without making main a scroll box that would break sticky */
 main{overflow-x:clip}
 section{padding:var(--space-section) 0 0}
-/* section labels are written as code comments */
+/* the terminal overlay (the dev-terminal template, in this site's own palette and type): section labels are shell
+   commands, the header is a path, the hero is a whoami with a cursor after the name, demos and stills sit in windows
+   titled with their path, and accent text has a faint phosphor glow in dark mode (--glow; none in light) */
 .eyebrow{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-accent);margin:0 0 var(--space-4)}
-.eyebrow::before{content:"// ";color:var(--color-text-subtle)}
+.eyebrow::before{content:"$ cd ~/";color:var(--color-text-subtle)}
+.eyebrow,.status b,.meta .kind,.who .open,.step .in b,.brand span{text-shadow:var(--glow)}
 h2.title{font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-gap-l)}
 kbd{font:var(--text-sm) var(--font-mono);border:1px solid var(--color-border-strong);border-radius:var(--radius-control);padding:0 var(--space-2);color:var(--color-text-muted)}
 
@@ -30,7 +33,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 /* header */
 .bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--color-bg) 86%,transparent);backdrop-filter:blur(12px) saturate(1.2);border-bottom:1px solid var(--color-border)}
 .bar .wrap{display:flex;align-items:center;gap:var(--space-gap-m);height:var(--bar-h)}
-.brand{text-decoration:none;letter-spacing:var(--tracking-snug);white-space:nowrap}
+.brand{text-decoration:none;white-space:nowrap;font-family:var(--font-mono);font-weight:var(--weight-semibold)}
 .brand span{color:var(--color-accent)}
 .bar nav{display:flex;gap:var(--space-gap-m);flex:1;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
 .bar nav::-webkit-scrollbar{display:none}
@@ -48,6 +51,10 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .status{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-6)}
 .status b{color:var(--color-accent)}
 .hero h1{font-size:var(--text-display);line-height:var(--leading-display);letter-spacing:var(--tracking-display);margin:0 0 var(--space-6)}
+.whoami{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-subtle);margin:0 0 var(--space-2)}
+/* a block cursor after the name, blinking like a terminal's; still with reduced motion */
+.hero h1::after{content:"";display:inline-block;width:.3em;height:.7em;margin-left:.08em;background:var(--color-accent);animation:cursor 1.1s steps(1) infinite}
+@keyframes cursor{50%{opacity:0}}
 .hero .role{color:var(--color-text-muted);margin:0 0 var(--space-4);max-width:52ch}
 .hero .role strong{color:var(--color-text-primary)}
 .hero .lede{max-width:62ch;color:var(--color-text-muted);margin:0 0 var(--space-8)}
@@ -79,6 +86,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .btn.primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-text-on-accent)}
 .btn.primary:hover{background:var(--color-accent-hover);border-color:var(--color-accent-hover)}
 .btn svg{width:16px;height:16px;flex:none}
+.btn.primary::before{content:">" / "";font-family:var(--font-mono)}   /* a prompt, silent to screen readers */
 .hint{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-subtle);margin:var(--space-6) 0 0}
 /* the figures: a spec-sheet row under one hairline, measured numbers in mono */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:var(--space-6) var(--space-gap-l);margin:var(--space-16) 0 0;padding:var(--space-6) 0 0;border-top:1px solid var(--color-border)}
@@ -158,11 +166,20 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .rail-pinned .projects{--inset:var(--space-gutter);flex:1;min-height:0;overflow:visible}
 .rail-pinned .list{height:100%;align-items:stretch;will-change:transform}
 .rail-pinned .project:not([hidden]){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--space-gap-l);min-height:0}   /* :not, or it would outrank .project[hidden] and show what the filter hid */
-.rail-pinned .project .shot{min-height:0;aspect-ratio:auto}
+.rail-pinned .project .shot{min-height:0;height:auto}
 .rail-pinned .project .body{min-height:0;overflow-y:auto}
 /* every demo gets the same 16:10 frame, so rows keep one rhythm whatever each GIF's shape */
-.shot{position:relative;aspect-ratio:16/10;min-width:0}
-.shot picture,.play{position:absolute;inset:0}
+/* a demo's frame: in the strip it takes the GIF's own shape at the card's full width (title bar included), at
+   most 70% of the screen tall; pinned, it's the panel's two thirds (below) */
+.shot{position:relative;min-width:0;container-type:size;height:min(calc((var(--card-w) - 2px) / var(--r) + var(--frame-bar) + 2px),70vh)}
+/* a window: a demo or still under a title bar that shows its path, a hairline round both. In a demo's frame the
+   window is sized from the GIF's own ratio (--r, set by main.js) to fit the frame, so it hugs the picture */
+.window{border:1px solid var(--color-border);background:var(--color-bg)}
+.window::before{content:attr(data-path);display:block;height:var(--frame-bar);padding:0 var(--space-2);border-bottom:1px solid var(--color-border);
+  font:var(--text-sm)/calc(var(--frame-bar) - 1px) var(--font-mono);color:var(--color-text-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shot .window{position:absolute;top:0;left:0;width:min(100cqw,(100cqh - var(--frame-bar) - 2px) * var(--r) + 2px);
+  height:min((100cqw - 2px) / var(--r) + var(--frame-bar) + 2px,100cqh)}
+.shot picture,.play{position:absolute;inset:var(--frame-bar) 0 0}
 .shot picture{display:block}
 .shot img{display:block;width:100%;height:100%;object-fit:contain;object-position:left top}
 .shot img[hidden]{display:none}
@@ -259,12 +276,14 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(-
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none !important}
   .reveal-on .reveal{opacity:1;transform:none}   /* main.js doesn't hide anything then; this covers a switch mid-visit */
+  .hero h1::after{animation:none}   /* the cursor, still */
 }
 @media print{
   .bar,.shot,.cta,.links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media{display:none}
   .project{break-inside:avoid}
   .reveal-on .reveal{opacity:1;transform:none;transition:none}   /* on paper at once, not mid-fade */
   .hero h1{animation:none;opacity:1}   /* not faded, wherever the page was scrolled to */
+  .hero h1::after{animation:none}      /* the cursor, on paper */
   section{padding-top:var(--space-6)}
   /* the row and the story, as plain lists on paper */
   .story{display:block;margin-left:0}

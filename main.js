@@ -281,7 +281,8 @@ var THEMES = ['dark', 'light'];
     .concat(PROFILE.focus.map(function (f) {
       var p = PROJECTS.filter(function (x) { return x.id === f[2]; })[0];
       return { image: function () {
-                 return '<figure><img src="' + esc(p.still.src) + '" width="' + p.still.w + '" height="' + p.still.h + '" loading="lazy" alt="' + esc(p.still.alt) + '"></figure>'; },
+                 return '<figure class="window" data-path="~/' + esc(p.id) + '/still.webp"><img src="' + esc(p.still.src) + '" width="' + p.still.w + '" height="' + p.still.h +
+                   '" loading="lazy" alt="' + esc(p.still.alt) + '"></figure>'; },
                text: '<h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '.</p><p class="in">seen in <b>' + esc(p.title) + '</b></p>' };
     }));
   $('storySteps').innerHTML = steps.map(function (s, i) {
@@ -310,10 +311,12 @@ var THEMES = ['dark', 'light'];
   ].map(function (s) { return '<div><b' + (s[2] || '') + '>' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('');
 
   // ---- projects
+  // the demo in a window titled with its path; --r, the GIF's ratio, lets the window hug it in any frame
   function demo(p) {
-    return '<div class="shot"><picture><source media="(prefers-reduced-motion: reduce)" srcset="' + STILL + '">' +
+    return '<div class="shot" style="--r:' + (p.gif.w / p.gif.h).toFixed(4) + '"><div class="window" data-path="~/' + esc(p.id) + '/demo.gif">' +
+      '<picture><source media="(prefers-reduced-motion: reduce)" srcset="' + STILL + '">' +
       '<img src="' + esc(p.gif.src) + '" width="' + p.gif.w + '" height="' + p.gif.h + '" loading="lazy" alt="' + esc(p.gif.alt) + '"></picture>' +
-      '<button class="play" type="button" style="--ratio:' + p.gif.w + '/' + p.gif.h + '" aria-label="Play demo: ' + esc(p.title) + '" hidden>▶ Play demo</button></div>';
+      '<button class="play" type="button" aria-label="Play demo: ' + esc(p.title) + '" hidden>▶ Play demo</button></div></div>';
   }
   // one column of the row: the project's demo, then its text
   function row(p) {

@@ -667,9 +667,12 @@ def check_layout(browser):
         if w == 390:
             strip = m.evaluate("""(el => [document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(el).overflowX,
                 getComputedStyle(el).scrollSnapType, getComputedStyle(document.querySelector('.project')).scrollSnapAlign,
-                el.scrollWidth > el.clientWidth, getComputedStyle(document.querySelector('.rail-pin')).position])(document.getElementById('projectList'))""")
-            check("at 390 px the projects are a strip to swipe that snaps to each one, and nothing pins",
-                  strip == [False, "auto", "x mandatory", "start", True, "static"], strip)
+                el.scrollWidth > el.clientWidth, getComputedStyle(document.querySelector('.rail-pin')).position,
+                [...document.querySelectorAll('.project')].every(c => { const card = c.getBoundingClientRect(), s = c.querySelector('.shot').getBoundingClientRect(),
+                    w = c.querySelector('.window').getBoundingClientRect();
+                    return Math.abs(s.width - card.width) <= 1 && (Math.abs(w.width - s.width) <= 1 || Math.abs(w.height - s.height) <= 1); })])(document.getElementById('projectList'))""")
+            check("at 390 px the projects are a strip to swipe that snaps to each one, nothing pins, and each demo spans its card (or the screen's height)",
+                  strip == [False, "auto", "x mandatory", "start", True, "static", True], strip)
             story = m.evaluate("""[getComputedStyle(document.getElementById('storyMedia')).display, [...document.querySelectorAll('.step')].map(s => {
                 const media = s.querySelector('.step-media'), m = media.getBoundingClientRect(), t = s.querySelector('.step-text').getBoundingClientRect();
                 return getComputedStyle(media).display === 'block' && m.height > 0 && m.bottom <= t.top + 1; })]""")
@@ -717,9 +720,10 @@ def check_motion(browser):
     scroll_to(rm, 400)
     still = rm.evaluate("""[new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42, +getComputedStyle(document.getElementById('heroName')).opacity,
         document.querySelectorAll('#heroLede .word').length, document.getElementById('heroLede').textContent === PROFILE.lede,
-        document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(document.getElementById('projectList')).scrollSnapType]""")
-    check("reduced motion: the hero holds still (no drift, no fade), the intro is the plain paragraph, and the projects are a strip to swipe",
-          still == [0, 1, 0, True, False, "x mandatory"], still)
+        document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(document.getElementById('projectList')).scrollSnapType,
+        getComputedStyle(document.getElementById('heroName'), '::after').animationName]""")
+    check("reduced motion: the hero holds still (no drift, no fade, the cursor steady), the intro is the plain paragraph, and the projects are a strip to swipe",
+          still == [0, 1, 0, True, False, "x mandatory", "none"], still)
     return close_page(rm)
 
 
@@ -773,6 +777,25 @@ def check_scrolling(browser):
     scroll-driven animations and IntersectionObserver draw them, at 1280 x 900."""
     pg = open_page(browser, viewport={"width": 1280, "height": 900})
     pg.wait_for_timeout(600)
+    # the terminal overlay: a window "hugs" its image when its inside (less the title bar and hairlines) has the image's ratio
+    term = pg.evaluate("""(() => { const brand = document.querySelector('.brand'), h1 = document.getElementById('heroName'), who = h1.previousElementSibling;
+        const hugs = w => { const r = w.getBoundingClientRect(), img = w.querySelector('img');
+            return Math.abs((r.width - 2) / (r.height - 26) / (img.getAttribute('width') / img.getAttribute('height')) - 1) < 0.02; };
+        return {brand: [brand.textContent, getComputedStyle(brand).fontFamily.split(',')[0].replace(/"/g, ''), brand.getAttribute('aria-label')],
+                whoami: [who.textContent, who.getAttribute('aria-hidden')], cursor: getComputedStyle(h1, '::after').animationName,
+                label: getComputedStyle(document.querySelector('.eyebrow'), '::before').content,
+                demos: [...document.querySelectorAll('.project')].map(p => { const w = p.querySelector('.shot .window'); return w.dataset.path === '~/' + p.id + '/demo.gif' && hugs(w); }),
+                stills: [...document.querySelectorAll('.story-media .window')].map(w => w.dataset.path),
+                glow: getComputedStyle(document.querySelector('.eyebrow')).textShadow !== 'none'}; })()""")
+    pg.click("#themeBtn"); pg.wait_for_timeout(300)
+    light_glow = pg.evaluate("getComputedStyle(document.querySelector('.eyebrow')).textShadow")
+    pg.click("#themeBtn"); pg.wait_for_timeout(300)
+    check("the terminal overlay: a ~/ path for the brand, $ whoami (silent to screen readers) over the name and a blinking cursor after it, "
+          "$ cd labels, every demo and still in a window titled with its path and hugging it, a glow in dark mode only",
+          term["brand"] == ["~/luke-zhang", "IBM Plex Mono", "Luke Zhang"] and term["whoami"] == ["$ whoami", "true"] and term["cursor"] == "cursor"
+          and term["label"] == '"$ cd ~/"' and term["demos"] == [True] * DEMOS
+          and term["stills"] == ["~/almanac/still.webp", "~/ipo/still.webp", "~/faces/still.webp", "~/chess/still.webp"]
+          and term["glow"] and light_glow == "none", (term, light_glow))
     hero = lambda: pg.evaluate("""[Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42 * 10) / 10,
         Math.round(getComputedStyle(document.getElementById('heroName')).opacity * 100) / 100]""")
     at = {}

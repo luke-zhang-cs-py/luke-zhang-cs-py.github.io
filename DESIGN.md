@@ -91,9 +91,19 @@ Pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) 
 - Shadows: only on things that float above the page (dialogs, menus, toasts), and no faint 0.1-opacity shadow on
   everything.
 
+## Terminal overlay (portfolio)
+
+The portfolio wears the dev-terminal template (the ui-ux-pro-max skill's pick for a developer portfolio) in its own
+palette and type: the header is a path (`~/luke-zhang`), the hero runs `$ status` and `$ whoami` with a block cursor
+after the name, section labels are `$ cd ~/<section>`, primary buttons carry a `>` prompt (hidden from screen
+readers), and every demo and still sits in a window: a hairline box under a mono title bar showing its path, sized
+to the image's own ratio. Accent text gets a faint phosphor glow, `--glow`, in dark mode only (none in light). That
+glow is a text-shadow on accent type; box shadows are still only for what floats.
+
 ## Motion (portfolio)
 
-- Motion follows the scroll and never plays on its own: sections ease in once as they arrive, a 3px accent bar fills
+- Motion follows the scroll and never plays on its own (the one exception: the hero's terminal cursor blinks, and
+  holds steady with reduced motion): sections ease in once as they arrive, a 3px accent bar fills
   across the top, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the intro
   lights up word by word, the About story swaps its pinned image step by step, and the projects row moves sideways
   while its section is pinned.

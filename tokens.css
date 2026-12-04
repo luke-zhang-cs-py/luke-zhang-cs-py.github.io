@@ -47,6 +47,7 @@
   --parallax-max:72px;   /* the hero's dot grid drifts at half the scroll speed, this far at most (under 80px) */
   --wrap-max:1120px;     /* the page's column, gutters included */
   --edge:calc(max(0px, (100vw - var(--wrap-max)) / 2) + var(--space-gutter));   /* how far the column's text sits in from the window */
+  --frame-bar:var(--space-6);   /* the title bar on a demo's or still's window */
   --card-w:min(40rem,86vw);   /* one project in the strip to swipe (pinned, styles.css makes each nearly a window wide) */
 }
 
@@ -70,6 +71,7 @@
   --color-scrim:rgba(13,10,8,.6);    /* behind the palette dialog: the bg, darker */
   --shadow-float:0 2px 4px rgba(0,0,0,.35),0 26px 48px -20px rgba(0,0,0,.8);   /* only what floats: the palette */
   --icon-moon:none; --icon-sun:inline;   /* the toggle shows where it will take you */
+  --glow:0 0 12px color-mix(in srgb,var(--color-accent) 45%,transparent);   /* the terminal's faint phosphor glow on accent text */
 }
 .theme-light{
   color-scheme:light;
@@ -89,4 +91,5 @@
   --color-scrim:rgba(42,37,34,.5);   /* text-primary's stone, so the shade stays warm */
   --shadow-float:0 2px 4px rgba(42,37,34,.08),0 22px 44px -18px rgba(42,37,34,.35);
   --icon-moon:inline; --icon-sun:none;
+  --glow:none;   /* a glow on a light page only blurs the text */
 }
