@@ -13,7 +13,10 @@ h1,h2,h3,.brand{font-family:var(--font-display);font-weight:var(--weight-display
 a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--color-accent);outline-offset:3px;border-radius:var(--radius-control)}
 .skip{position:absolute;left:-9999px;top:var(--space-2);background:var(--color-accent);color:var(--color-text-on-accent);padding:var(--space-2) var(--space-4);border-radius:var(--radius-control);z-index:10}
 .skip:focus{left:var(--space-4)}
-.wrap{max-width:1120px;margin:0 auto;padding:0 var(--space-gutter)}
+.wrap{max-width:var(--wrap-max);margin:0 auto;padding:0 var(--space-gutter)}
+/* the hero's grid and the projects row run the full width of the window; clip (not hidden) keeps a window
+   scrollbar's width from adding a sideways scroll, without making main a scroll box that would break sticky */
+main{overflow-x:clip}
 section{padding:var(--space-section) 0 0}
 /* section labels are written as code comments */
 .eyebrow{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-accent);margin:0 0 var(--space-4)}
@@ -48,6 +51,28 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .hero .role{color:var(--color-text-muted);margin:0 0 var(--space-4);max-width:52ch}
 .hero .role strong{color:var(--color-text-primary)}
 .hero .lede{max-width:62ch;color:var(--color-text-muted);margin:0 0 var(--space-8)}
+/* the intro, lit word by word as it rises (main.js splits it into .word spans and sets --lit, how many are lit):
+   each word blends from text-subtle to text-primary, both AA on the page, so every step stays readable */
+.lede .word{color:color-mix(in srgb,var(--color-text-primary) calc(clamp(0,var(--lit,0) - var(--i),1) * 100%),var(--color-text-subtle))}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the hero's backdrop: a faint dot grid across the window, fading out downwards. It drifts down at half the scroll
+   speed for the first 144px, so --parallax-max (72px) at most, and the headline fades to 60% as it passes under
+   the header. Scroll-driven animations where the browser has them; main.js sets --hero-shift and --hero-fade
+   instead where it doesn't. Reduced motion: neither moves. */
+.hero{position:relative;isolation:isolate}
+.hero-grid{position:absolute;z-index:-1;top:calc(-1 * (var(--bar-h) + var(--parallax-max)));bottom:0;left:calc(50% - 50vw);width:100vw;
+  pointer-events:none;background:radial-gradient(circle,var(--color-border) 1.5px,transparent 2px) 0 0/var(--space-6) var(--space-6);
+  mask-image:linear-gradient(#000 30%,transparent 95%);transform:translateY(var(--hero-shift,0px))}
+.hero h1{opacity:var(--hero-fade,1)}
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:scroll()){
+    .hero-grid{animation:hero-drift auto linear both;animation-timeline:scroll(root block);animation-range:0 calc(2 * var(--parallax-max))}
+    .hero h1{animation:hero-fade auto linear both;animation-timeline:view(block var(--bar-h) 0px);animation-range:exit 0% exit 100%}
+  }
+}
+@keyframes hero-drift{from{transform:translateY(0)}to{transform:translateY(var(--parallax-max))}}
+@keyframes hero-fade{from{opacity:1}to{opacity:.6}}
 .cta{display:flex;flex-wrap:wrap;gap:var(--space-gap-s)}
 .btn{display:inline-flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-4);border-radius:var(--radius-control);font:var(--weight-semibold) var(--text-base)/1.5 var(--font-sans);text-decoration:none;border:1px solid var(--color-border-strong);background:none;color:var(--color-text-primary);cursor:pointer}
 .btn:hover{border-color:var(--color-accent)}
@@ -60,43 +85,72 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .stats b{display:block;font:var(--weight-semibold) var(--text-xl)/1.1 var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:var(--tracking-tight)}
 .stats span{display:block;margin-top:var(--space-2);font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-muted)}
 
-/* about: the photo and name beside the bio, the focus areas under it; stacked on phones */
-.about{display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr);gap:clamp(var(--space-8),4vw,var(--space-14));align-items:start}
-.profile{display:grid;gap:var(--space-4);margin:0}
-.avatar{width:100%;aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center;margin:0;
+/* about, as a scroll story: the steps scroll past on the right while the column on the left stays put and shows
+   the image of the step at the middle of the screen (main.js marks its frame .on; the frames cross-fade). On phones
+   that column goes, and every step shows its own image above it. */
+.story{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(var(--space-8),5vw,var(--space-16));align-items:start}
+.story-media{position:sticky;top:calc(var(--bar-h) + var(--space-8));height:calc(100vh - var(--bar-h) - var(--space-16));display:grid}
+.story-media .frame{grid-area:1/1;display:grid;align-items:center;min-height:0;opacity:0;visibility:hidden;
+  transition:opacity var(--duration-slow) var(--ease),visibility 0s linear var(--duration-slow)}
+.story-media .frame.on{opacity:1;visibility:visible;transition-delay:0s}
+.story figure{margin:0;min-height:0;max-height:100%}
+.story figure img{display:block;max-width:100%;max-height:100%;height:auto;object-fit:contain;object-position:left center}
+.story-steps{list-style:none;margin:0;padding:0}
+.step{min-height:70vh;display:flex;flex-direction:column;justify-content:center;padding:var(--space-8) 0}
+.step-media{display:none}
+.step h3{font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-4)}
+.step p,.story-coda{margin:0 0 var(--space-4);color:var(--color-text-muted);line-height:var(--leading-relaxed);max-width:56ch}
+.step p strong,.story-coda strong{color:var(--color-text-primary)}
+.step .in{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-subtle)}
+.step .in b{color:var(--color-accent)}
+.story-coda{margin:var(--space-8) 0 0}
+.avatar{width:min(100%,360px);aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center;margin:0;
   background:var(--color-accent-subtle);font:var(--weight-display) var(--text-xl) var(--font-display);color:var(--color-accent);letter-spacing:var(--tracking-display)}
-.avatar img{display:block;width:100%;height:100%;object-fit:cover}
-.who{display:grid;line-height:var(--leading-snug)}
-.who b{font-family:var(--font-display);font-weight:var(--weight-display);letter-spacing:var(--tracking-snug)}
+.story .avatar img{width:100%;height:100%;max-height:none;object-fit:cover}
+.who{display:grid;line-height:var(--leading-snug);margin:0 0 var(--space-6)}
+.who b{font-family:var(--font-display);font-weight:var(--weight-display);font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-2)}
 .who span{color:var(--color-text-muted)}
 .who .open{margin-top:var(--space-2);font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-accent)}
-.about-main{display:grid;gap:clamp(var(--space-6),3vw,var(--space-8));min-width:0;max-width:760px}
-.bio p{margin:0 0 var(--space-4);color:var(--color-text-muted);line-height:var(--leading-relaxed)}
-.bio p:last-child{margin-bottom:0}
-.bio p strong{color:var(--color-text-primary)}
-.focus{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6) var(--space-gap-l)}
-.focus li{border-top:1px solid var(--color-border);padding-top:var(--space-4)}
-.focus b{display:block}
-.focus span{color:var(--color-text-muted)}
 @media (max-width:720px){
-  .about{grid-template-columns:minmax(0,1fr)}
-  .profile{grid-template-columns:96px minmax(0,1fr);align-items:center}
-  .focus{grid-template-columns:minmax(0,1fr)}
+  .story{display:block}
+  .story-media{display:none}
+  .step{min-height:0;padding:var(--space-10) 0 0}
+  .step-media{display:block;margin:0 0 var(--space-6)}
+  .step-media .avatar{width:min(100%,240px)}
 }
 
-/* projects: one left-aligned list, a hairline between rows; each row is the project's text beside its demo,
-   stacked when the list is narrow. The featured project leads, with its case study. */
+/* projects: one row of columns, each a hairline on top, the demo, then the text; square corners, no boxes. The
+   featured project leads, with its case study. Without main.js, on phones and with reduced motion the row is a strip
+   to swipe that snaps to each project; on wide screens main.js pins the section under the header (.rail-pinned)
+   and moves the row left as the page scrolls, releasing it once the last project is in view. The row runs the
+   full width of the window, starting on the page's left edge (--edge). */
 .filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:0 0 var(--space-4)}
 .chip{font:var(--weight-semibold) var(--text-sm) var(--font-mono);padding:var(--space-2) var(--space-4);border-radius:var(--radius-control);border:1px solid var(--color-border-strong);background:none;color:var(--color-text-muted);cursor:pointer}
 .chip:hover{border-color:var(--color-accent);color:var(--color-text-primary)}
 .chip[aria-pressed="true"]{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-text-on-accent)}
 .count{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:var(--text-sm);color:var(--color-text-subtle);margin:0 0 var(--space-6)}
-.projects{container:projects / inline-size}
-.list{border-bottom:1px solid var(--color-border)}
-.project{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-8) var(--space-gap-l);padding:var(--space-12) 0;border-top:1px solid var(--color-border)}
+.projects{--edge:calc(max(0px, (100vw - var(--wrap-max)) / 2) + var(--space-gutter));
+  margin-inline:calc(-1 * var(--edge));padding:0 var(--edge) var(--space-6);overflow-x:auto;overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;scroll-padding-inline:var(--edge);scrollbar-width:thin}
+.list{display:flex;gap:var(--space-gap-l);width:max-content;align-items:start}
+.project{flex:0 0 var(--card-w);display:flex;flex-direction:column;gap:var(--space-6);padding-top:var(--space-6);
+  border-top:1px solid var(--color-border);scroll-snap-align:start}
 .project[hidden]{display:none}
-@container projects (min-width:52rem){ .project{grid-template-columns:minmax(0,5fr) minmax(0,6fr)} }
 .body{display:flex;flex-direction:column;min-width:0}
+/* pinned: the section holds still under the header while main.js moves the row (it sets the wrapper's height to
+   the window plus the row's travel). Nothing here scrolls sideways (main clips at the window's edge), so focus can't
+   pull the row out of step; main.js brings a focused project in instead. The demo takes the height the text
+   leaves, down to nothing when a details panel is opened. */
+.rail-pinned{--card-w:min(34rem,42vw)}
+.rail-pinned .project{gap:var(--space-4)}
+.rail-pinned .tags{display:none}   /* the demo's room; Skills lists the same technologies, and the strip still shows them */
+.rail-pinned .rail-pin{position:sticky;top:var(--bar-h);height:calc(100vh - var(--bar-h));display:flex;flex-direction:column;
+  padding-top:var(--space-6)}
+.rail-pinned .projects{flex:1;min-height:0;overflow:visible}
+.rail-pinned .list{height:100%;align-items:stretch;will-change:transform}
+.rail-pinned .project{min-height:0}
+.rail-pinned .project .shot{flex:1 1 0;min-height:0;aspect-ratio:auto}
+.rail-pinned .project .body{flex:none;max-height:100%;overflow-y:auto}
 /* every demo gets the same 16:10 frame, so rows keep one rhythm whatever each GIF's shape */
 .shot{position:relative;aspect-ratio:16/10;min-width:0}
 .shot picture,.play{position:absolute;inset:0}
@@ -181,6 +235,15 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(-
 }
 @keyframes progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
+/* back to top: a link to #top in the corner, once the first screen is behind the reader (main.js adds .show).
+   Until then it's visibility:hidden, so it can't be tabbed to either; without JavaScript it never shows.
+   Visibility waits for the fade on the way out and flips at once on the way in. */
+.to-top{position:fixed;right:var(--space-gutter);bottom:var(--space-gutter);z-index:5;background:var(--color-surface);
+  opacity:0;visibility:hidden;transform:translateY(var(--space-2));
+  transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease),visibility 0s linear var(--duration),
+    background-color var(--duration) var(--ease),border-color var(--duration) var(--ease),color var(--duration) var(--ease)}
+.to-top.show{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+
 /* no keyboard on a touch screen, so no talk of shortcuts */
 @media (hover:none) and (pointer:coarse){ .hint{display:none} }
 @media (prefers-reduced-motion:reduce){
@@ -189,8 +252,17 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(-
   .reveal-on .reveal{opacity:1;transform:none}   /* main.js doesn't hide anything then; this covers a switch mid-visit */
 }
 @media print{
-  .bar,.shot,.cta,.links,.filters,.contact form,.progress{display:none}
+  .bar,.shot,.cta,.links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media{display:none}
   .project{break-inside:avoid}
   .reveal-on .reveal{opacity:1;transform:none;transition:none}   /* on paper at once, not mid-fade */
+  .hero h1{animation:none;opacity:1}   /* not faded, wherever the page was scrolled to */
   section{padding-top:var(--space-6)}
+  /* the row and the story, as plain lists on paper */
+  .story{display:block}
+  .step{min-height:0;padding:var(--space-4) 0 0}
+  .rail{height:auto !important}
+  .rail-pin{position:static;height:auto}
+  .projects{margin:0;padding:0;overflow:visible}
+  .list{display:block;width:auto;transform:none !important}
+  .project{margin:0 0 var(--space-6)}
 }

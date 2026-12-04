@@ -91,6 +91,18 @@ Pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) 
 - Shadows: only on things that float above the page (dialogs, menus, toasts), and no faint 0.1-opacity shadow on
   everything.
 
+## Motion (portfolio)
+
+- Motion follows the scroll and never plays on its own: sections ease in once as they arrive, a 3px accent bar fills
+  across the top, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the intro
+  lights up word by word, the About story swaps its pinned image step by step, and the projects row moves sideways
+  while its section is pinned.
+- Reduced motion turns every one of those off; the page is the same content, still.
+- Nothing is hidden until the script that will reveal it is running, so a page whose JavaScript fails shows everything.
+- AA holds at every step: the intro's words go from text-subtle to text-primary, never below.
+- The projects are one row of columns, a hairline on top of each and square corners: a row to scroll through, not a
+  grid of cards (see Forbidden).
+
 ## Components to reuse
 
 These are the real shared pieces. Reuse them instead of hand-rolling new ones.
@@ -102,7 +114,7 @@ These are the real shared pieces. Reuse them instead of hand-rolling new ones.
 | Write-up page | `docs/index.html` in seven repos | Same structure in every copy, with each repo's own palette |
 | Type | `design/fonts.css` + `design/fonts/` | Copy alongside the CSS that uses it |
 | Palette source | `design/palettes.py` → `design/palettes.json` | The only place palette values come from |
-| Portfolio parts | `.hero`, `.eyebrow`, `.lede`, `.stats`, `.projects` + `.card`, `.filters`, `.skills`, `.contact` `.field` / `.form-status` | In `index.html`, `styles.css`, `main.js` |
+| Portfolio parts | `.hero` (+ `.hero-grid`), `.eyebrow`, `.lede`, `.stats`, `.story`, `.rail` + `.projects` + `.project`, `.filters`, `.skills`, `.contact` `.field` / `.form-status`, `.to-top` | In `index.html`, `styles.css`, `main.js` |
 
 ## Forbidden
 

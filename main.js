@@ -19,11 +19,13 @@ var PROFILE = {
     'My work sits where software meets measurement: <strong>routing and search</strong>, <strong>backend systems</strong>, and <strong>machine learning</strong> that has been benchmarked for fairness. Each project ships with a test suite, a browser demo and an honest account of its limits.',
     "I'm looking for <strong>Summer 2027 internships</strong> in software engineering, AI/ML or data, and I'm happy to talk through any of the work below."
   ],
+  // The About section's scroll story: your photo with the first two bio paragraphs, then one step per focus
+  // area, shown with a still from the project (by id) that proves it. That project needs a `still` below.
   focus: [
-    ['Backend and APIs', 'Flask REST APIs, JWT and role-based access, relational schema design'],
-    ['Data and evaluation', 'pandas pipelines, reproducible benchmarks, statistical agreement'],
-    ['Machine learning and vision', 'scikit-learn, OpenCV, fairness benchmarking'],
-    ['Algorithms', 'shortest paths, game-tree search, scheduling']
+    ['Backend and APIs', 'Flask REST APIs, JWT and role-based access, relational schema design', 'almanac'],
+    ['Data and evaluation', 'pandas pipelines, reproducible benchmarks, statistical agreement', 'ipo'],
+    ['Machine learning and vision', 'scikit-learn, OpenCV, fairness benchmarking', 'faces'],
+    ['Algorithms', 'shortest paths, game-tree search, scheduling', 'chess']
   ],
   links: [
     { label: 'GitHub', url: 'https://github.com/luke-zhang-cs-py', icon: 'github' },
@@ -78,7 +80,9 @@ var PROJECTS = [
     source: REPO + 'Almanac-Main-Full-Stack-Calendar',
     commits: 48,
     gif: { src: PAGES + 'Almanac-Main-Full-Stack-Calendar/demo.gif', w: 900, h: 700,
-           alt: 'Five set-ups running through the same slot engine: a full week, a block that clips one slot, an afternoon blocked off, a day booked solid, and today with the morning gone' }
+           alt: 'Five set-ups running through the same slot engine: a full week, a block that clips one slot, an afternoon blocked off, a day booked solid, and today with the morning gone' },
+    still: { src: 'stills/almanac.webp', w: 900, h: 700,
+             alt: "Almanac's slot engine on a full week, nine to five: the provider's weekly hours on the left, and the fifteen slots a guest may book on Thursday on the right" }
   },
   {
     id: 'chess', title: 'Dvoretsky Lab', kind: 'Game engine · search', since: '2026-09', dates: 'Sep 2026 – Present',
@@ -98,7 +102,9 @@ var PROJECTS = [
     source: REPO + 'Dvoerstky-AI-Chess-Coach',
     commits: 30,
     gif: { src: PAGES + 'Dvoerstky-AI-Chess-Coach/docs/demo.gif', w: 960, h: 795,
-           alt: 'The Strength tab re-measuring as the window narrows to 30 days, then a sparring game in which Stockfish grades 3.Bc4 a blunder' }
+           alt: 'The Strength tab re-measuring as the window narrows to 30 days, then a sparring game in which Stockfish grades 3.Bc4 a blunder' },
+    still: { src: 'stills/chess.webp', w: 960, h: 795,
+             alt: "Dvoretsky Lab's sparring room: 1. e4 c6 on the board against the mirror opponent, with Stockfish reading +0.42 and grading each move" }
   },
   {
     id: 'ipo', title: 'IPO Bot', kind: 'LLM agent · finance', since: '2026-10', dates: 'Oct 2026 – Present',
@@ -120,7 +126,9 @@ var PROJECTS = [
     source: REPO + 'IPO-and-Equity-Research-Agent',
     commits: 73,
     gif: { src: PAGES + 'IPO-and-Equity-Research-Agent/demo.gif', w: 960, h: 600,
-           alt: 'A price projection with bull, base and bear paths and 10-90% bands, then sizing a purchase as the stop-working price moves, then the memo checker catching a rating the numbers do not support' }
+           alt: 'A price projection with bull, base and bear paths and 10-90% bands, then sizing a purchase as the stop-working price moves, then the memo checker catching a rating the numbers do not support' },
+    still: { src: 'stills/ipo.webp', w: 960, h: 600,
+             alt: "IPO Bot's terminal: a twelve-month price projection fanning out from $50 into bull, base and bear paths of $80, $62 and $35, inside 10-90% bands" }
   },
   {
     id: 'faces', title: 'Face Recognition Attendance', kind: 'Computer vision · fairness', since: '2026-08', dates: 'Aug 2026 – Present',
@@ -139,7 +147,9 @@ var PROJECTS = [
     source: REPO + 'Facial-Recognition-Software',
     commits: 72,
     gif: { src: PAGES + 'Facial-Recognition-Software/demo.gif', w: 900, h: 570,
-           alt: 'A face tracked live: the instruction changes from No face detected to Move closer to Head upright to Ready, then a second person appears and the verdict becomes One person only' }
+           alt: 'A face tracked live: the instruction changes from No face detected to Move closer to Head upright to Ready, then a second person appears and the verdict becomes One person only' },
+    still: { src: 'stills/faces.webp', w: 900, h: 570,
+             alt: "Face Recognition's live guidance: a face mesh outlined in green, the verdict Ready, and every check on the list ticked" }
   },
   {
     id: 'spam', title: 'AI Spam Message Classifier', kind: 'Machine learning · NLP', since: '2026-07', dates: 'Jul 2026 – Present',
@@ -243,14 +253,42 @@ var THEMES = ['dark', 'light'];
     }).join('');
   }
   $('heroRole').innerHTML = PROFILE.role;
-  $('heroLede').textContent = PROFILE.lede;
   $('heroLinks').innerHTML = linkButtons(true);
   $('contactLinks').innerHTML = linkButtons(false);
-  $('avatar').innerHTML = PROFILE.photo ? '<img src="' + esc(PROFILE.photo) + '" alt="' + esc(PROFILE.name) + '">' : '<span aria-hidden="true">' + esc(PROFILE.initials) + '</span>';
-  $('who').innerHTML = '<b>' + esc(PROFILE.name) + '</b><span>' + esc(PROFILE.program) + '</span><span>' + esc(PROFILE.school) + '</span>' +
-    (PROFILE.status ? '<span class="open">' + esc(PROFILE.status) + '</span>' : '');
-  $('bio').innerHTML = PROFILE.bio.map(function (p) { return '<p>' + p + '</p>'; }).join('');
-  $('focus').innerHTML = PROFILE.focus.map(function (f) { return '<li><b>' + esc(f[0]) + '</b><span>' + esc(f[1]) + '</span></li>'; }).join('');
+
+  // ---- the intro lights up word by word as it moves up the screen (lightLede, below). The words are spans
+  // hidden from screen readers, which read a hidden copy of the sentence instead, so it's heard once and whole.
+  // With reduced motion it stays the plain paragraph.
+  var lede = $('heroLede'), ledeWords = [];
+  lede.textContent = PROFILE.lede;
+  if (!reducedMotion) {
+    lede.innerHTML = '<span class="visually-hidden">' + esc(PROFILE.lede) + '</span><span aria-hidden="true">' +
+      PROFILE.lede.split(/(\s+)/).map(function (w) { return /\S/.test(w) ? '<span class="word">' + esc(w) + '</span>' : w; }).join('') + '</span>';
+    ledeWords = [].slice.call(lede.querySelectorAll('.word'));
+    ledeWords.forEach(function (w, i) { w.style.setProperty('--i', i); });
+  }
+
+  // ---- about, as a scroll story: you, then one step per focus area with a still from the project behind it.
+  // Each step carries its own image (shown above it on phones); on wide screens those hide and one pinned
+  // column beside the steps shows the image of the step at the middle of the screen (watched below).
+  var photo = function (id) {
+    return '<figure class="avatar"' + id + ' aria-label="Photo of ' + esc(PROFILE.name) + '">' + (PROFILE.photo
+      ? '<img src="' + esc(PROFILE.photo) + '" alt="' + esc(PROFILE.name) + '">' : '<span aria-hidden="true">' + esc(PROFILE.initials) + '</span>') + '</figure>';
+  };
+  var steps = [{ image: photo, text: '<div class="who" id="who"><b>' + esc(PROFILE.name) + '</b><span>' + esc(PROFILE.program) + '</span><span>' +
+      esc(PROFILE.school) + '</span>' + (PROFILE.status ? '<span class="open">' + esc(PROFILE.status) + '</span>' : '') + '</div>' +
+      PROFILE.bio.slice(0, 2).map(function (p) { return '<p>' + p + '</p>'; }).join('') }]
+    .concat(PROFILE.focus.map(function (f) {
+      var p = PROJECTS.filter(function (x) { return x.id === f[2]; })[0];
+      return { image: function () {
+                 return '<figure><img src="' + esc(p.still.src) + '" width="' + p.still.w + '" height="' + p.still.h + '" loading="lazy" alt="' + esc(p.still.alt) + '"></figure>'; },
+               text: '<h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '.</p><p class="in">seen in <b>' + esc(p.title) + '</b></p>' };
+    }));
+  $('storySteps').innerHTML = steps.map(function (s, i) {
+    return '<li class="step"><div class="step-media">' + s.image(i ? '' : ' id="avatar"') + '</div><div class="step-text">' + s.text + '</div></li>';
+  }).join('');
+  $('storyMedia').innerHTML = steps.map(function (s, i) { return '<div class="frame' + (i ? '' : ' on') + '">' + s.image('') + '</div>'; }).join('');
+  $('storyCoda').innerHTML = PROFILE.bio.slice(2).join(' ');
 
   // ---- the headline figures are counted from the projects, never typed in
   var totalTests = 0;
@@ -277,7 +315,7 @@ var THEMES = ['dark', 'light'];
       '<img src="' + esc(p.gif.src) + '" width="' + p.gif.w + '" height="' + p.gif.h + '" loading="lazy" alt="' + esc(p.gif.alt) + '"></picture>' +
       '<button class="play" type="button" style="--ratio:' + p.gif.w + '/' + p.gif.h + '" aria-label="Play demo: ' + esc(p.title) + '" hidden>▶ Play demo</button></div>';
   }
-  // one row of the list: the project's text, then its demo beside it (below it on a narrow screen)
+  // one column of the row: the project's demo, then its text
   function row(p) {
     var list = function (items, cls, label) { return '<ul class="' + cls + '" aria-label="' + label + '">' + items + '</ul>'; };
     var body = '<p class="meta"><span class="kind">' + esc(p.kind) + '</span><time datetime="' + p.since + '">' + esc(p.dates) + '</time></p>' +
@@ -293,7 +331,7 @@ var THEMES = ['dark', 'light'];
       p.more.map(function (m) { return '<a class="btn" href="' + esc(m.url) + '">' + esc(m.label) + '</a>'; }).join('') +
       '<a class="btn" href="' + esc(p.source) + '">Source</a></div>';
     return '<article class="project' + (p.featured ? ' featured' : '') + '" id="' + p.id + '" aria-labelledby="h-' + p.id + '" data-categories="' +
-      esc(p.categories.join('|')) + '"><div class="body">' + body + '</div>' + demo(p) + '</article>';
+      esc(p.categories.join('|')) + '">' + demo(p) + '<div class="body">' + body + '</div></article>';
   }
   // the featured project leads the list, with its case study
   $('projectList').innerHTML = '<div class="list" data-reveal-items>' + PROJECTS.filter(function (p) { return p.featured; }).concat(
@@ -317,7 +355,15 @@ var THEMES = ['dark', 'light'];
     $('projectCount').textContent = category === 'All' ? PROJECTS.length + ' projects'
       : 'Showing ' + shown + ' of ' + PROJECTS.length + ' projects in ' + category;
   }
-  $('filters').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (b) applyFilter(b.dataset.filter); });
+  // a filter changes how far the row has to travel; when pinned, it starts again from the first project
+  $('filters').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip');
+    if (b) {
+      applyFilter(b.dataset.filter);
+      layoutRail();
+      if (railPinned) window.scrollTo({ top: Math.min(window.scrollY, railStart()), behavior: 'instant' });   // not 'auto': that's the page's smooth
+    }
+  });
   applyFilter('All');
 
   // ---- skills
@@ -386,11 +432,13 @@ var THEMES = ['dark', 'light'];
 
   // ---- the command palette: Ctrl/Cmd+K or "/" from anywhere
   var palette = $('palette'), input = $('paletteInput'), listEl = $('paletteList');
-  // a jump shows what it lands on at once, rather than as the smooth scroll goes by
+  // a jump shows what it lands on at once, rather than as the smooth scroll goes by. A project in the pinned
+  // row is reached by scrolling the page as far as the row has to move to bring it in.
   function go(id) {
     return function () {
-      var el = $(id);
-      el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+      var el = $(id), behavior = reducedMotion ? 'auto' : 'smooth';
+      if (railPinned && el.classList.contains('project')) showCard(el, behavior);
+      else el.scrollIntoView({ behavior: behavior, block: 'start', inline: 'start' });
       reveal(pieces.filter(function (p) { return el.contains(p); }));
     };
   }
@@ -400,7 +448,7 @@ var THEMES = ['dark', 'light'];
     { label: 'Skills', hint: 'section', run: go('skills') },
     { label: 'Contact', hint: 'section', run: go('contact') }
   ].concat(PROJECTS.map(function (p) {
-    return { label: p.title, hint: 'project', keywords: p.tags.concat(p.categories).join(' '), run: function () { applyFilter('All'); go(p.id)(); } };
+    return { label: p.title, hint: 'project', keywords: p.tags.concat(p.categories).join(' '), run: function () { applyFilter('All'); layoutRail(); go(p.id)(); } };
   }), PROJECTS.map(function (p) {
     return { label: 'Open the ' + p.title + ' demo', hint: 'live demo', keywords: p.tags.join(' '), run: function () { window.location.href = p.demo; } };
   }), [
@@ -479,17 +527,80 @@ var THEMES = ['dark', 'light'];
     root.classList.add('reveal-on');
   }
 
+  // Everything below that follows the scroll goes in onFrame, and runs at most once a frame (at the end).
+  var onFrame = [];
+  var bar = document.querySelector('.bar');
+  var scrollTimelines = CSS.supports('animation-timeline: scroll()');
+
   // ---- reading progress: the bar across the top fills as the page scrolls. With scroll-driven animations
-  // (animation-timeline) styles.css does it alone; without them this sets the same scale on every scroll.
-  if (!CSS.supports('animation-timeline: scroll()')) {
+  // (animation-timeline) styles.css does it alone; without them this sets the same scale every frame.
+  if (!scrollTimelines) {
     var progress = $('progress');
-    var setProgress = function () {
+    onFrame.push(function () {
       progress.style.transform = 'scaleX(' + Math.min(window.scrollY / Math.max(root.scrollHeight - window.innerHeight, 1), 1) + ')';
-    };
-    window.addEventListener('scroll', setProgress, { passive: true });
-    window.addEventListener('resize', setProgress);
-    setProgress();
+    });
   }
+
+  // ---- the hero: its dot grid drifts down at half the scroll speed, to --parallax-max at most, and the headline
+  // fades to 60% as it passes under the header. Scroll-driven animations in styles.css where the browser has
+  // them, this where it hasn't; reduced motion keeps both still.
+  if (!reducedMotion && !scrollTimelines) {
+    var hero = $('top'), headline = $('heroName');
+    var drift = parseFloat(getComputedStyle(root).getPropertyValue('--parallax-max'));
+    onFrame.push(function () {
+      hero.style.setProperty('--hero-shift', Math.min(window.scrollY / 2, drift) + 'px');
+      var r = headline.getBoundingClientRect();
+      hero.style.setProperty('--hero-fade', 1 - 0.4 * Math.min(Math.max((bar.offsetHeight - r.top) / r.height, 0), 1));
+    });
+  }
+
+  // ---- the intro's words: none lit at the top of the page, all lit once the paragraph has risen to 30% of the
+  // way down the screen (or after a quarter screen of scrolling, if it starts higher than that)
+  if (ledeWords.length) {
+    onFrame.push(function () {
+      var range = Math.max(lede.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3, window.innerHeight * 0.25);
+      lede.style.setProperty('--lit', Math.min(window.scrollY / range, 1) * ledeWords.length);
+    });
+  }
+
+  // ---- the About story's active step: the one crossing the middle of the screen, whose image the pinned
+  // column shows. Without IntersectionObserver the first image stays.
+  var frames = [].slice.call($('storyMedia').children), stepEls = [].slice.call($('storySteps').children);
+  if ('IntersectionObserver' in window) {
+    var middle = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) frames.forEach(function (f, i) { f.classList.toggle('on', i === stepEls.indexOf(e.target)); });
+      });
+    }, { rootMargin: '-50% 0px -50% 0px' });
+    stepEls.forEach(function (s) { middle.observe(s); });
+  }
+
+  // ---- the projects row. On a wide screen tall enough for the demos (820px) without reduced motion, the
+  // filters and the row pin under the header and the page's scroll moves the row left, one pixel across for each
+  // pixel down, releasing once the last project is in view; the wrapper is made tall enough for that. Anywhere
+  // else the row is a strip to swipe (styles.css), and the browser scrolls it to whatever gets focus.
+  var rail = $('rail'), railPin = rail.firstElementChild, strip = $('projectList'), row = strip.firstElementChild;
+  var railPinned = false, railTravel = 0;
+  function railStart() { return rail.getBoundingClientRect().top + window.scrollY - bar.offsetHeight; }
+  function layoutRail() {
+    railPinned = !reducedMotion && window.matchMedia('(min-width: 900px) and (min-height: 820px)').matches;
+    rail.classList.toggle('rail-pinned', railPinned);
+    var pad = getComputedStyle(strip);
+    railTravel = railPinned ? Math.max(0, row.scrollWidth - (strip.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight))) : 0;
+    rail.style.height = railPinned ? railPin.offsetHeight + railTravel + 'px' : '';
+    moveRail();
+  }
+  function moveRail() {
+    var x = Math.min(Math.max(window.scrollY - railStart(), 0), railTravel);
+    row.style.transform = railPinned ? 'translateX(' + -x + 'px)' : '';
+  }
+  // scrolls the page to where the pinned row shows a project at its start
+  function showCard(card, behavior) {
+    window.scrollTo({ top: railStart() + Math.min(card.offsetLeft - row.offsetLeft, railTravel), behavior: behavior });
+  }
+  // Tab can't scroll a pinned row (it's clipped, not scrollable), so a project that gets focus is brought in
+  row.addEventListener('focusin', function (e) { if (railPinned) showCard(e.target.closest('.project'), 'instant'); });
+  onFrame.push(moveRail);
 
   // ---- the nav marks the section being read: the last one whose top has passed a line
   // a third of the way down, or the last section once the page can scroll no further.
@@ -511,12 +622,20 @@ var THEMES = ['dark', 'light'];
       if (i === current) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
     });
   }
+  // ---- back to top: shown once the first screen is behind the reader. It's a plain link to #top, so the
+  // browser does the smooth scroll (styles.css), the hash and the history entry, as it does for the nav.
+  var toTop = $('toTop');
+  onFrame.push(markCurrent, function () { toTop.classList.toggle('show', window.scrollY > window.innerHeight); });
+
+  // ---- one scroll listener for all of the above, at most once a frame; a resize also re-lays the row
   var queued = false;
+  function frame() { queued = false; onFrame.forEach(function (f) { f(); }); }
   window.addEventListener('scroll', function () {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(function () { queued = false; markCurrent(); });
+    requestAnimationFrame(frame);
   }, { passive: true });
-  window.addEventListener('resize', markCurrent);
-  markCurrent();
+  window.addEventListener('resize', function () { layoutRail(); frame(); });
+  layoutRail();
+  frame();
 })();

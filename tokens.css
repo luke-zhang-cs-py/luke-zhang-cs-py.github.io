@@ -44,6 +44,9 @@
   /* scroll reveal: how far a piece rises as it fades in, and the gap between pieces that arrive together */
   --reveal-shift:24px; --reveal-stagger:80ms;
   --progress-h:3px;   /* the reading-progress bar across the top */
+  --parallax-max:72px;   /* the hero's dot grid drifts at half the scroll speed, this far at most (under 80px) */
+  --wrap-max:1120px;     /* the page's column, gutters included */
+  --card-w:min(30rem,82vw);   /* one project in the row */
 }
 
 /* ---- themes. :where(:root) has no specificity, so it is only the fallback for an

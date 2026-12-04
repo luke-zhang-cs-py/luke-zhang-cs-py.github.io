@@ -63,6 +63,7 @@
   <div class="wrap">
 
     <div class="hero" id="top">
+      <div class="hero-grid" aria-hidden="true"></div>
       <p class="status">$ status: <b>looking for Summer 2027 internships</b></p>
       <h1 id="heroName">Luke Zhang</h1>
       <p class="role" id="heroRole"></p>
@@ -77,24 +78,27 @@
     <section id="about" aria-labelledby="aboutTitle" data-reveal>
       <p class="eyebrow">about</p>
       <h2 class="title" id="aboutTitle">Engineering that can be checked</h2>
-      <div class="about" data-reveal-items>
-        <aside class="profile" aria-label="Profile">
-          <figure class="avatar" id="avatar" aria-label="Photo of Luke Zhang"></figure>
-          <div class="who" id="who"></div>
-        </aside>
-        <div class="about-main" data-reveal-items>
-          <div class="bio" id="bio"></div>
-          <ul class="focus" id="focus" aria-label="Focus areas" data-reveal-items></ul>
-        </div>
+      <!-- a scroll story (main.js): steps on the right; on wide screens the column on the left stays put and shows
+           the image of the step at the middle of the screen, on phones each step shows its own image above it -->
+      <div class="story" data-reveal-items>
+        <div class="story-media" id="storyMedia"></div>
+        <ol class="story-steps" id="storySteps" aria-label="About me" data-reveal-items></ol>
       </div>
+      <p class="story-coda" id="storyCoda"></p>
     </section>
 
     <section id="projects" aria-labelledby="projTitle" data-reveal>
       <p class="eyebrow">projects</p>
       <h2 class="title" id="projTitle">Selected work</h2>
-      <div class="filters" id="filters" role="toolbar" aria-label="Filter projects by category"></div>
-      <p class="count" id="projectCount" aria-live="polite"></p>
-      <div class="projects" id="projectList" data-reveal-items></div>
+      <!-- one row of projects (main.js): on wide screens the filters and the row pin under the header while the
+           page's scroll moves the row left, and it's a strip to swipe everywhere else -->
+      <div class="rail" id="rail" data-reveal-items>
+        <div class="rail-pin" data-reveal-items>
+          <div class="filters" id="filters" role="toolbar" aria-label="Filter projects by category"></div>
+          <p class="count" id="projectCount" aria-live="polite"></p>
+          <div class="projects" id="projectList" data-reveal-items></div>
+        </div>
+      </div>
     </section>
 
     <section id="skills" aria-labelledby="skillsTitle" data-reveal>
@@ -130,6 +134,8 @@
     <span>Demos are hosted on GitHub Pages. Every project is MIT-licensed, with CI on each push.</span>
   </div>
 </footer>
+
+<a class="btn to-top" id="toTop" href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Back to top</a>
 
 <dialog class="palette" id="palette" aria-label="Command palette">
   <input id="paletteInput" type="text" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list"

@@ -334,8 +334,8 @@ def check_palette(pg):
     pg.keyboard.press("Control+k"); pg.keyboard.type("tally")
     pg.locator("#paletteList li").first.click(); pg.wait_for_timeout(1500)
     tally = pg.evaluate("""[document.querySelectorAll('.project:not([hidden])').length,
-                            (r => r.top < innerHeight && r.bottom > 0)(document.getElementById('tally').getBoundingClientRect())]""")
-    check("clicking a project in the palette clears the filter and goes to its card", tally == [DEMOS, True] and not is_open(), tally)
+                            (r => r.top < innerHeight && r.bottom > 0 && r.left >= 0 && r.right <= innerWidth)(document.getElementById('tally').getBoundingClientRect())]""")
+    check("clicking a project in the palette clears the filter and goes to its card, in the pinned row too", tally == [DEMOS, True] and not is_open(), tally)
 
     theme = lambda: pg.evaluate(THEME_NOW)
     start, flips = theme(), []
@@ -491,9 +491,10 @@ def check_no_js(browser):
     return []
 
 
-# Anything a scroll reveal is still holding back: not fully opaque, or shifted off its place.
+# Anything a scroll reveal is still holding back: shown (not visibility:hidden, like the About story's other
+# frames) but not fully opaque, or shifted off its place.
 HELD_BACK = """[...document.querySelectorAll('main *')].filter(e => { const s = getComputedStyle(e);
-    return s.opacity !== '1' || (s.transform !== 'none' && new DOMMatrix(s.transform).m42 !== 0); })
+    return s.visibility !== 'hidden' && (s.opacity !== '1' || (s.transform !== 'none' && new DOMMatrix(s.transform).m42 !== 0)); })
   .map(e => e.tagName + (e.id ? '#' + e.id : ''))"""
 
 
@@ -538,11 +539,29 @@ def check_nav(pg):
             still = still + 1 if y == last else 0
             last = y
             if still >= 3: return
-    marks = {}
+    def glide(click):
+        """Click, look at the scroll a few times on the way, let it settle: (positions passed through between
+        start and end, end, hash, history entries added)."""
+        y0, h0 = pg.evaluate("[scrollY, history.length]")
+        click()
+        path = []
+        for _ in range(5):
+            pg.wait_for_timeout(40); path.append(pg.evaluate("scrollY"))
+        settle()
+        y1, hash_, h1 = pg.evaluate("[scrollY, location.hash, history.length]")
+        return len({y for y in path if min(y0, y1) < y < max(y0, y1)}), y1, hash_, h1 - h0
+    scroll_to(pg, 0)
+    marks, trips = {}, {}
     for sid in SECTIONS:
-        pg.click('.bar nav a[href="#%s"]' % sid); settle()
+        trip = glide(lambda: pg.click('.bar nav a[href="#%s"]' % sid))
         marks[sid] = current()
+        clear = pg.evaluate("""id => document.querySelector('#' + id + ' h2').getBoundingClientRect().top
+            - document.querySelector('.bar').getBoundingClientRect().bottom""", sid)
+        trips[sid] = (trip[0], trip[2], trip[3], round(clear))
     check("clicking each section in the nav marks that section", all(marks[s] == s for s in SECTIONS), marks)
+    check("a nav link glides to its section (no jump), lands the heading clear of the sticky header, and puts the "
+          "section in the URL as a history entry",
+          all(t[0] > 0 and t[1] == "#" + s and t[2] == 1 and t[3] >= 16 for s, t in trips.items()), trips)
     scroll_to(pg, 0); top = current()
     pg.mouse.wheel(0, 20000); settle(); bottom = current()
     check("scrolling marks Contact at the foot of the page, and nothing at the top", bottom == "contact" and top == "", (top, bottom))
@@ -552,6 +571,18 @@ def check_nav(pg):
         try { dispatchEvent(new Event('scroll')); dispatchEvent(new Event('scroll')); } finally { window.requestAnimationFrame = raf; }
         return n; }""")
     check("scroll events within one frame update the nav once", frames == 1, "%s frames asked for" % frames)
+    # Back to top: [visibility, opacity] in the corner
+    to_top = lambda: pg.evaluate("(s => [s.visibility, +s.opacity])(getComputedStyle(document.getElementById('toTop')))")
+    scroll_to(pg, 0); at_top = to_top()
+    scroll_to(pg, "innerHeight - 20"); on_first = to_top()
+    scroll_to(pg, "innerHeight + 20"); pg.wait_for_timeout(400); past = to_top()
+    fail = contrast_failures(pg)
+    check("Back to top stays hidden (and out of the tab order) through the first screen, appears just past it, and meets AA",
+          at_top == on_first == ["hidden", 0] and past == ["visible", 1] and not fail, (at_top, on_first, past, fail[:2]))
+    scroll_to(pg, "document.documentElement.scrollHeight")
+    trip = glide(lambda: pg.click("#toTop")); pg.wait_for_timeout(400)
+    check("clicking it glides back to the top, puts #top in the URL, and it hides again",
+          trip[0] > 0 and trip[1] == 0 and trip[2] == "#top" and to_top() == ["hidden", 0], (trip, to_top()))
 
 
 def check_meta(pg):
@@ -632,34 +663,29 @@ def check_layout(browser):
         check("no sideways scroll at %d px" % w, over <= 0, "%d px too wide" % over)
         visible = m.locator(".bar nav a:visible").count()
         check("at %d px the section links are still in the header" % w, visible == len(SECTIONS), "%d visible" % visible)
-        if SHOTS and w == 390:
-            m.screenshot(path=SHOTS + "/pf-390.png")
+        if w == 390:
+            strip = m.evaluate("""(el => [document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(el).overflowX,
+                getComputedStyle(el).scrollSnapType, getComputedStyle(document.querySelector('.project')).scrollSnapAlign,
+                el.scrollWidth > el.clientWidth, getComputedStyle(document.querySelector('.rail-pin')).position])(document.getElementById('projectList'))""")
+            check("at 390 px the projects are a strip to swipe that snaps to each one, and nothing pins",
+                  strip == [False, "auto", "x mandatory", "start", True, "static"], strip)
+            story = m.evaluate("""[getComputedStyle(document.getElementById('storyMedia')).display, [...document.querySelectorAll('.step')].map(s => {
+                const media = s.querySelector('.step-media'), m = media.getBoundingClientRect(), t = s.querySelector('.step-text').getBoundingClientRect();
+                return getComputedStyle(media).display === 'block' && m.height > 0 && m.bottom <= t.top + 1; })]""")
+            check("at 390 px the About story stacks: every step shows its own image above it, and nothing pins",
+                  story == ["none", [True] * 5], story)
+            if SHOTS:
+                m.screenshot(path=SHOTS + "/pf-390.png")
         errors += close_page(m)
     p = open_page(browser, viewport={"width": 1280, "height": 900})
-    rows = p.evaluate("""() => {
-      const list = document.querySelector('#projectList .list'), items = [...list.children], L = list.getBoundingClientRect();
-      const r = items.map(a => ({box: a.getBoundingClientRect(), body: a.querySelector(':scope > .body').getBoundingClientRect(),
-                                 shot: a.querySelector(':scope > .shot').getBoundingClientRect(), align: getComputedStyle(a.querySelector('h3')).textAlign,
-                                 pad: parseFloat(getComputedStyle(a).paddingTop) + parseFloat(getComputedStyle(a).paddingBottom) + 2}));
-      return {n: items.length, projects: items.every(a => a.matches('article.project')), first: items[0].id,
-              full: r.every(x => Math.abs(x.box.left - L.left) < 1 && Math.abs(x.box.width - L.width) < 1),
-              stacked: r.every((x, i) => !i || x.box.top >= r[i - 1].box.bottom - 1),
-              beside: r.every(x => x.body.right <= x.shot.left + 1 && Math.abs(x.body.left - x.box.left) < 1 && Math.abs(x.body.top - x.shot.top) < 1),
-              left: r.every(x => x.align === 'start' || x.align === 'left'),
-              tight: r.every(x => x.box.height <= Math.max(x.body.height, x.shot.height) + x.pad + 1)};
-    }""")
-    check("at 1280 px the projects are one list, transit first: a row each, every row the list's full width, none overlapping",
-          rows["n"] == DEMOS and rows["projects"] and rows["first"] == "transit" and rows["full"] and rows["stacked"], rows)
-    check("at 1280 px each project's text sits beside its demo, top- and left-aligned, and no row is taller than its content",
-          rows["beside"] and rows["left"] and rows["tight"], rows)
     broken = p.evaluate(DESIGN_RULES)
     check("DESIGN.md holds: radius 0 on layout and 4px at most on controls, a shadow only on the dialog, display type at 200 or 800, "
           "no banned fonts, and the headline left-aligned", not broken, broken[:4])
     if SHOTS:
         p.locator("#projectList").screenshot(path=SHOTS + "/pf-list.png")
     p.emulate_media(media="print"); p.wait_for_timeout(200)
-    check("print leaves out the header, the progress bar, demos and buttons, and holds nothing back for a reveal",
-          p.evaluate("['.bar', '.progress', '.shot', '.links'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
+    check("print leaves out the header, the progress bar, Back to top, demos and buttons, and holds nothing back for a reveal",
+          p.evaluate("['.bar', '.progress', '.to-top', '.shot', '.links'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
           and p.evaluate(HELD_BACK) == [], p.evaluate(HELD_BACK)[:4])
     return errors + close_page(p)
 
@@ -687,6 +713,12 @@ def check_motion(browser):
     check("reduced motion: no scroll reveal, every section is simply there",
           rm.evaluate("!document.documentElement.classList.contains('reveal-on') && document.querySelectorAll('.reveal:not(.in)').length === 0")
           and rm.evaluate(HELD_BACK) == [], rm.evaluate(HELD_BACK)[:4])
+    scroll_to(rm, 400)
+    still = rm.evaluate("""[new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42, +getComputedStyle(document.getElementById('heroName')).opacity,
+        document.querySelectorAll('#heroLede .word').length, document.getElementById('heroLede').textContent === PROFILE.lede,
+        document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(document.getElementById('projectList')).scrollSnapType]""")
+    check("reduced motion: the hero holds still (no drift, no fade), the intro is the plain paragraph, and the projects are a strip to swipe",
+          still == [0, 1, 0, True, False, "x mandatory"], still)
     return close_page(rm)
 
 
@@ -725,6 +757,78 @@ def check_reveal(browser):
     return close_page(pg)
 
 
+# Each word of the intro: 'lit' (text-primary), 'dim' (text-subtle) or 'mid'. Chrome gives color-mix() as
+# color(srgb ...) with 0-1 channels, so both forms are read.
+LEDE_WORDS = """(() => { const rgb = c => { const n = c.match(/[\\d.]+/g).map(Number); return c.startsWith('color(') ? n.slice(0, 3).map(v => Math.round(v * 255)) : n.slice(0, 3); };
+  const probe = t => { const i = document.createElement('i'); i.style.color = 'var(--color-text-' + t + ')'; document.body.append(i);
+                       const c = rgb(getComputedStyle(i).color); i.remove(); return c; };
+  const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 1), dim = probe('subtle'), lit = probe('primary');
+  return [...document.querySelectorAll('#heroLede .word')].map(w => { const c = rgb(getComputedStyle(w).color); return near(c, lit) ? 'lit' : near(c, dim) ? 'dim' : 'mid'; });
+})()"""
+
+
+def check_scrolling(browser):
+    """The hero's parallax, the intro lighting up, the About story and the projects row, as the browser's own
+    scroll-driven animations and IntersectionObserver draw them, at 1280 x 900."""
+    pg = open_page(browser, viewport={"width": 1280, "height": 900})
+    pg.wait_for_timeout(600)
+    hero = lambda: pg.evaluate("""[Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42 * 10) / 10,
+        Math.round(getComputedStyle(document.getElementById('heroName')).opacity * 100) / 100]""")
+    at = {}
+    for y in (0, 60, 120, 400, 900):
+        scroll_to(pg, y); at[y] = hero()
+    check("the hero's dot grid drifts down at half the scroll speed, 72px at most, and the headline fades only to 60% as it leaves",
+          at[0] == [0, 1] and abs(at[60][0] - 30) <= 1 and abs(at[120][0] - 60) <= 1 and at[400][0] == at[900][0] == 72 and at[900][1] == .6, at)
+
+    lede = pg.evaluate("PROFILE.lede")
+    split = pg.evaluate("""(p => [p.querySelectorAll('.word').length, PROFILE.lede.split(/\\s+/).length, p.querySelector('.visually-hidden').textContent,
+        p.querySelectorAll('[aria-hidden="true"] .word').length === p.querySelectorAll('.word').length])(document.getElementById('heroLede'))""")
+    spoken = pg.locator("#heroLede").aria_snapshot()
+    check("the intro is a span per word, hidden from screen readers, which read one hidden copy instead: the sentence once, whole",
+          split == [split[1], split[1], lede, True] and spoken.count(lede) == 1 and len(spoken.splitlines()) == 1, (split[:2], spoken[:90]))
+    scroll_to(pg, 0); top = pg.evaluate(LEDE_WORDS)
+    scroll_to(pg, 150); mid = pg.evaluate(LEDE_WORDS)
+    scroll_to(pg, "document.getElementById('heroLede').getBoundingClientRect().top + scrollY"); done = pg.evaluate(LEDE_WORDS)
+    order = ["lit", "mid", "dim"]
+    check("its words brighten in order as it rises: all dim at the top (text-subtle, still AA), first to last, all lit (text-primary) high up",
+          set(top) == {"dim"} and mid[0] == "lit" and mid[-1] == "dim" and mid == sorted(mid, key=order.index) and set(done) == {"lit"},
+          (top.count("dim"), mid, done.count("lit")))
+
+    seen = []
+    for i in range(5):
+        scroll_to(pg, "(e => e.getBoundingClientRect().top + scrollY + e.offsetHeight / 2 - innerHeight / 2)(document.querySelectorAll('.step')[%d])" % i)
+        pg.wait_for_timeout(700)
+        seen.append(pg.evaluate("""(() => { const on = [...document.querySelectorAll('.story-media .frame')].map(f => {
+            const s = getComputedStyle(f); return s.visibility === 'visible' && +s.opacity === 1; });
+            return [on.indexOf(true), on.filter(Boolean).length, Math.round(document.getElementById('storyMedia').getBoundingClientRect().top)]; })()"""))
+    # pinned through the middle steps (the column is still arriving at the first and leaving at the last)
+    check("About: the image column stays pinned beside the steps and shows each step's image as it reaches the middle of the screen",
+          [s[0] for s in seen] == list(range(5)) and all(s[1] == 1 for s in seen) and len({s[2] for s in seen[1:4]}) == 1, seen)
+
+    start = pg.evaluate("document.getElementById('rail').getBoundingClientRect().top + scrollY - document.querySelector('.bar').offsetHeight")
+    travel = pg.evaluate("document.getElementById('rail').offsetHeight - document.querySelector('.rail-pin').offsetHeight")
+    edge = pg.evaluate("(w => w.getBoundingClientRect().left + parseFloat(getComputedStyle(w).paddingLeft))(document.querySelector('.wrap'))")
+    rail = """(() => { const cards = [...document.querySelectorAll('.project')].map(c => c.getBoundingClientRect());
+        return [Math.round(document.querySelector('.rail-pin').getBoundingClientRect().top), Math.round(cards[0].left), Math.round(cards[cards.length - 1].right)]; })()"""
+    pos = {}
+    for k, y in (("start", start), ("on", start + 600), ("end", start + travel), ("after", start + travel + 300)):
+        scroll_to(pg, y); pos[k] = pg.evaluate(rail)
+    check("the projects pin under the header while scrolling down moves the row left, pixel for pixel, and release once the last one is in view",
+          all(abs(pos[k][0] - 64) <= 1 for k in ("start", "on", "end")) and abs(pos["start"][1] - edge) <= 1 and abs(pos["start"][1] - pos["on"][1] - 600) <= 1
+          and abs(pos["end"][2] - (1280 - edge)) <= 1 and abs(pos["after"][0] - (64 - 300)) <= 1 and pos["after"][1:] == pos["end"][1:], (pos, travel, edge))
+    scroll_to(pg, start)
+    cards = pg.evaluate("""[...document.querySelectorAll('.project')].map(c => { const s = getComputedStyle(c), r = c.getBoundingClientRect(),
+        shot = c.querySelector('.shot').getBoundingClientRect(), body = c.querySelector('.body').getBoundingClientRect();
+        return [c.id, s.borderTopWidth + ' ' + s.borderTopStyle, shot.bottom <= body.top + 1, Math.round(r.left), Math.round(r.right), Math.round(shot.height)]; })""")
+    check("each project is a column: a hairline on top, its demo (shown, 100px or more) above its text, Transit first, side by side without overlap",
+          len(cards) == DEMOS and cards[0][0] == "transit" and all(c[1] == "1px solid" and c[2] and c[5] >= 100 for c in cards)
+          and all(a[4] <= b[3] for a, b in zip(cards, cards[1:])), cards)
+    pg.focus("#tally .links a"); pg.wait_for_timeout(300)
+    reached = pg.evaluate("(r => [Math.round(r.left), Math.round(r.right), Math.round(document.querySelector('.rail-pin').getBoundingClientRect().top)])(document.getElementById('tally').getBoundingClientRect())")
+    check("Tab to a project off to the right of the pinned row brings it into view", reached[0] >= 0 and reached[1] <= 1280 and abs(reached[2] - 64) <= 1, reached)
+    return close_page(pg)
+
+
 # Storage that throws (a private window, blocked site data), a browser with no IntersectionObserver and
 # no scroll-driven animations (as far as the script can tell), and a clipboard that refuses the write.
 BLOCKED = """
@@ -749,6 +853,13 @@ def check_fallbacks(browser):
     f.keyboard.press("Control+k"); f.keyboard.type("copy my email"); f.keyboard.press("Enter"); f.wait_for_timeout(200)
     status = f.text_content("#formStatus")
     check("Copy my email address still answers when the clipboard refuses", "Copied zhang.l17@northeastern.edu" in status, status)
+    frames = f.evaluate("[...document.querySelectorAll('.story-media .frame')].map(fr => fr.classList.contains('on'))")
+    check("without IntersectionObserver the About story keeps its first image, and every step is there",
+          frames == [True, False, False, False, False] and f.locator(".step").count() == 5, frames)
+    hero = lambda: f.evaluate("(h => [h.style.getPropertyValue('--hero-shift'), h.style.getPropertyValue('--hero-fade')])(document.getElementById('top'))")
+    scroll_to(f, 0); a = hero(); scroll_to(f, 60); b = hero(); scroll_to(f, 900); c = hero()
+    check("without scroll-driven animations the script drives the hero instead: half-speed drift to 72px at most, the headline to 60%",
+          (a, b[0], c) == (["0px", "1"], "30px", ["72px", "0.6"]), (a, b, c))
     scale = "parseFloat(document.getElementById('progress').style.transform.replace('scaleX(', ''))"
     scroll_to(f, 0); top = f.evaluate(scale)
     scroll_to(f, "document.documentElement.scrollHeight"); bottom = f.evaluate(scale)
@@ -893,6 +1004,7 @@ with sync_playwright() as pw:
     errors += check_layout(browser)
     errors += check_motion(browser)
     errors += check_reveal(browser)
+    errors += check_scrolling(browser)
     errors += check_leaving(browser)
     errors += check_fallbacks(browser)
     errors += check_edited_content(browser)
