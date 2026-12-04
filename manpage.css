@@ -1,0 +1,46 @@
+/* manpage.css -- the man-page skin (the manpage branch only), loaded after styles.css. The whole page as a Unix
+   manual page: one monospaced face at one size for text, a header line (LUKE(1)  Portfolio  LUKE(1)) and a footer line
+   with the date it was last updated, every section's name in bold capitals flush with the left margin and its content
+   indented beneath it. Everything styles.css and main.js do still works; this only restyles. */
+:root{
+  --font-sans:var(--font-mono);   /* one face throughout, as a terminal shows a manual */
+  --man-indent:calc(var(--text-base) * 4.2);   /* where man(1) indents a section's body: 7 characters of the text
+                                                  (Plex Mono is .6em a character), the same for every size of type */
+  --text-display:var(--text-lg); --text-xl:var(--text-base);
+  --tracking-display:0; --tracking-tight:0;
+  --radius:0;                     /* a terminal draws no rounded corners */
+}
+body{font-size:var(--text-base)}
+/* the header and footer lines, as man(1) prints them: left, centre and right */
+.man-head,.man-foot{display:flex;justify-content:space-between;gap:var(--space-4);font:var(--text-base)/var(--leading-body) var(--font-mono);color:var(--color-text-primary)}
+.man-head{padding:var(--space-6) 0 0}
+.man-foot{flex-basis:100%;padding:0 0 var(--space-4);margin:0}
+.man-head span:nth-child(2),.man-foot span:nth-child(2){color:var(--color-text-muted)}
+
+/* every section: its name in bold capitals at the margin, everything else indented beneath it */
+.label{font:var(--weight-bold) var(--text-base)/var(--leading-body) var(--font-mono);color:var(--color-text-primary);text-transform:uppercase;margin:0 0 var(--space-2)}
+.section,.man-part{display:block;padding-top:var(--space-12)}
+.section > :not(.label),.man-part > :not(.label){margin-left:var(--man-indent)}
+.section > .title{font-size:var(--text-base);margin-bottom:var(--space-4)}
+.section > .title::before{content:"## " / "";color:var(--color-text-muted)}
+
+/* the hero as NAME and SYNOPSIS: no longer a screen of its own */
+.hero{min-height:0;display:block;padding:0}
+.hero h1{font-size:var(--text-base);line-height:var(--leading-body);margin:0}
+.hero h1 .title{display:inline;margin:0;font-size:var(--text-base);font-weight:var(--weight-regular)}
+.hero h1 .title::before{content:" \2014  " / "";}
+.prompt{max-width:none}
+.lede{font-size:var(--text-base);line-height:var(--leading-body);max-width:var(--measure)}
+.stats{border-top:0;padding:var(--space-6) 0 0;margin-left:var(--man-indent)}
+.stats b{font-size:var(--text-base)}
+.cta .btn,.btn{border-radius:0}
+
+/* items within a section: bold at the indent, as a manual's options are */
+.featured h3,.step h3,.skill h3,.contact h3,.who b{font-size:var(--text-base);font-weight:var(--weight-bold)}
+.who b{line-height:var(--leading-body)}
+
+/* on a phone the indent is narrower, so the text keeps its room */
+@media (max-width:799px){
+  :root{--man-indent:calc(var(--text-base) * 1.8)}   /* 3 characters */
+  .man-head,.man-foot{font-size:var(--text-sm)}
+}

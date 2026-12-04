@@ -24,7 +24,8 @@ OWN_SCRIPTS = {(ROOT / f).as_uri(): f for f in ("theme.js", "main.js")}
 SECTIONS = ["about", "projects", "skills", "contact"]
 SKILL_BLOCKS = 8
 PAGE_BG, AMBER = "#1D1815", "#FFB000"   # the palette's two fixed points (design/palettes.py): the dark page, the one accent
-MONO_PLACES = ".prompt, .palette, kbd, .tags, .ls, .skill ul"   # where the terminal's type belongs, and nowhere else
+MONO_PLACES = "body"   # the manual page is set in the terminal's type throughout (manpage.css)
+MAN_SECTIONS = ["NAME", "SYNOPSIS", "DESCRIPTION", "PROJECTS", "SKILLS", "CONTACT"]   # man(1)'s order
 WIDTHS = (1280, 820, 390, 360)
 DEMOS = 8
 NETWORK_CHECKS = 4          # the W3C validator, figures against the READMEs, commits against GitHub, and outbound links
@@ -256,12 +257,12 @@ def check_structure(pg):
         r.setStart(h.firstChild, 0); r.setEnd(h.firstChild, h.firstChild.textContent.trimEnd().length); const n = r.getBoundingClientRect();
         return [h.textContent.replace(/\\s+/g, ' ').trim(), getComputedStyle(h).fontWeight, s.fontWeight, s.fontSize, s.display,
                 Math.abs(t.left - h.getBoundingClientRect().left) <= 1 && t.top > (n.top + n.bottom) / 2]; })(document.querySelector('h1'))""")
-    check("the headline is the name, then 'Machine Learning and AI Engineer' on its own line, light (300) under the name's bold (700), a section heading's size",
-          head == ["Luke Zhang Machine Learning and AI Engineer", "700", "300", "40px", "block", True], head)
+    check("NAME: the name in bold, then \u2014 Machine Learning and AI Engineer, on the one line, as a manual names its command",
+          head[:5] == ["Luke Zhang Machine Learning and AI Engineer", "700", "400", "17px", "inline"] and head[5] is False, head)
     check("the page has one h1 and headings in order", pg.locator("h1").count() == 1 and
           pg.evaluate("[...document.querySelectorAll('h1,h2,h3')].every((h, i, a) => !i || +h.tagName[1] <= +a[i-1].tagName[1] + 1)"))
     check("every date is machine-readable (<time datetime>)",
-          pg.evaluate("[...document.querySelectorAll('time')].every(t => /^\\d{4}-\\d{2}$/.test(t.getAttribute('datetime') || ''))"))
+          pg.evaluate("[...document.querySelectorAll('time')].every(t => /^\\d{4}-\\d{2}(-\\d{2})?$/.test(t.getAttribute('datetime') || ''))"))
     # each project's own count, from its facts (the listing shows one fact a row, so not every count is on screen)
     parts = pg.evaluate("""PROJECTS.map(p => { const d = document.createElement('div'); d.innerHTML = p.impact.map(i => i.html).join(' ');
         const b = d.querySelector('[data-tests]'); return b ? +b.textContent.replace(/,/g, '') : null; }).filter(n => n !== null)""")
@@ -293,7 +294,7 @@ def check_components(pg):
     pg.click(".skill:nth-child(4) summary"); pg.focus(".skill:nth-child(6) summary"); pg.keyboard.press("Enter")
     check("skills are a row per group, all closed, the name an item heading with its count; a click or Enter opens one to list "
           "its skills, its + turned to a minus, and closes it again",
-          all(s == ["DETAILS", False, "22px", True, False, '"+" / ""'] for s in closed)
+          all(s == ["DETAILS", False, "17px", True, False, '"+" / ""'] for s in closed)
           and [s[1] for s in opened] == [False, False, False, True, False, True, False, False]
           and all(s[4] == s[1] and s[5] == ('"−" / ""' if s[1] else '"+" / ""') for s in opened)
           and not any(s[1] for s in skills()), (closed[:1], opened[3:6]))
@@ -700,8 +701,8 @@ DESIGN_RULES = r"""(places) => {
     if (text && !['Space Grotesk', 'IBM Plex Mono'].includes(family)) bad.push('font ' + family + ' on ' + name);
     if (text && family === 'IBM Plex Mono' && !el.closest(places)) bad.push('monospace outside the terminal on ' + name);
   }
-  const h1 = document.querySelector('h1'), wrap = h1.closest('.wrap');
-  const edge = wrap.getBoundingClientRect().left + parseFloat(getComputedStyle(wrap).paddingLeft);
+  // a manual's NAME line sits on its section's indent, like the rest of the page's text
+  const h1 = document.querySelector('h1'), edge = document.getElementById('heroStatus').getBoundingClientRect().left;
   if (!['start', 'left'].includes(getComputedStyle(h1).textAlign) || Math.abs(h1.getBoundingClientRect().left - edge) > 1) bad.push('headline not left-aligned');
   return bad;
 }"""
@@ -745,13 +746,14 @@ def check_layout(browser):
             # one column: each label above its heading, the same gap in every section, all on one left edge
             rhythm = m.evaluate(RHYTHM)
             gaps = {r["heading"][1] - r["label"][3] for r in rhythm}
-            check("below 800 px a single column: each section's label above its heading, the same gap in every one, every section on one left edge",
-                  len(gaps) == 1 and all(r["label"][0] == r["heading"][0] == rhythm[0]["left"] for r in rhythm), rhythm)
+            check("at 390 px each section's name sits at the margin and its content beneath it, the same gap and the same narrower indent in every one",
+                  len(gaps) == 1 and len({r["heading"][0] - r["label"][0] for r in rhythm}) == 1 and all(r["label"][0] == r["left"] for r in rhythm)
+                  and 0 < rhythm[0]["heading"][0] - rhythm[0]["label"][0] < 40, rhythm)
             m.evaluate("document.querySelectorAll('.ls-rows .project:not(.open) .ls-toggle').forEach(b => b.click())")   # the rows' links and Play buttons too
             small = m.evaluate(SMALL_TARGETS)
             check("at 390 px every control is at least 44 x 44 px", not small, small[:4])
             # the status wraps with a hanging indent: every line after the first starts where the text after "$ " does
-            prompt = m.evaluate("""(p => { const r = document.createRange(); r.selectNodeContents(p); const lines = [...new Set([...r.getClientRects()].map(x => Math.round(x.top)))];
+            prompt = m.evaluate("""(p => { const r = document.createRange(); r.setStart(p, 0); r.setEndBefore(p.querySelector('.cursor')); const lines = [...new Set([...r.getClientRects()].map(x => Math.round(x.top)))];
                 const left = t => Math.min(...[...r.getClientRects()].filter(x => Math.round(x.top) === t).map(x => x.left));
                 return [lines.length, Math.round(left(lines[0]) - p.getBoundingClientRect().left), lines.slice(1).map(t => Math.round(left(t) - p.getBoundingClientRect().left)),
                         Math.round(parseFloat(getComputedStyle(p).paddingLeft))]; })(document.getElementById('heroStatus'))""")
@@ -763,13 +765,15 @@ def check_layout(browser):
     # A laptop's maximised browser (1536 x 790: a 1920 x 1200 screen at 125%, less the taskbar and the toolbars): the
     # hero fills most of the first screen, its figures in view, the name on the same left edge as the sections' labels.
     lap = open_page(browser, viewport={"width": 1536, "height": 790}); lap.wait_for_timeout(400)
-    hero = lap.evaluate("""(h => [h.getBoundingClientRect().height / (innerHeight - document.querySelector('.bar').offsetHeight),
-        document.getElementById('stats').getBoundingClientRect().bottom <= innerHeight + 1,
-        Math.round(document.getElementById('heroName').getBoundingClientRect().left - document.querySelector('#about .label').getBoundingClientRect().left),
-        [...document.querySelectorAll('.hero .cta a')].slice(0, 2).map(a => [a.textContent.trim(), a.getAttribute('href')])])(document.getElementById('top'))""")
+    head = lap.evaluate("""(h => { const s = [...h.children].map(c => c.getBoundingClientRect()), w = h.closest('.wrap').getBoundingClientRect();
+        return [[...h.children].map(c => c.textContent), Math.round(s[0].left - w.left - parseFloat(getComputedStyle(h.closest('.wrap')).paddingLeft)),
+                Math.round(w.right - parseFloat(getComputedStyle(h.closest('.wrap')).paddingRight) - s[2].right), Math.round(s[1].left + s[1].width / 2 - (w.left + w.width / 2)),
+                h.getBoundingClientRect().top < document.getElementById('heroName').getBoundingClientRect().top,
+                [...document.querySelectorAll('.hero .cta a')].slice(0, 2).map(a => [a.textContent.trim(), a.getAttribute('href')])]; })(document.querySelector('.man-head'))""")
     errors += close_page(lap)
-    check("on a laptop (1536 x 790) the hero fills the first screen, its figures in view, on the sections' left edge, leading to See projects and Get in touch",
-          0.9 <= hero[0] <= 1.01 and hero[1] and hero[2] == 0 and hero[3] == [["See projects", "#projects"], ["Get in touch", "#contact"]], hero)
+    check("the manual's header line heads the page: LUKE(1) at the left margin, Portfolio in the middle, LUKE(1) at the right; then See projects and Get in touch",
+          head[0] == ["LUKE(1)", "Portfolio", "LUKE(1)"] and head[1] == 0 and head[2] == 0 and abs(head[3]) <= 2 and head[4]
+          and head[5] == [["See projects", "#projects"], ["Get in touch", "#contact"]], head)
     p = open_page(browser, viewport={"width": 1280, "height": 900})
     broken = p.evaluate(DESIGN_RULES, MONO_PLACES)
     check("DESIGN.md holds: one radius on everything that draws a box, a shadow only on the dialog, Space Grotesk with Plex Mono "
@@ -778,11 +782,17 @@ def check_layout(browser):
     # heading on one edge in the wide column, all within one column of 1,100 px
     rhythm = p.evaluate(RHYTHM)
     column = p.evaluate("(w => w.clientWidth - parseFloat(getComputedStyle(w).paddingLeft) - parseFloat(getComputedStyle(w).paddingRight))(document.querySelector('main .wrap'))")
-    check("from 800 px the same gap above every section, each lowercase label in a narrow left column level with its heading, "
-          "every heading on one edge, all in one 1,100 px column",
-          len({r["pad"] for r in rhythm}) == 1 and rhythm[0]["pad"] >= 96 and len({r["heading"][0] for r in rhythm}) == 1
-          and all(r["label"][0] == r["left"] and r["label"][1] < r["heading"][0] and r["label"][2] < r["heading"][2] and r["label"][3] > r["heading"][1]
-                  and r["text"] == r["id"] for r in rhythm) and column <= 1100, (rhythm[:2], column))
+    man = p.evaluate("""(() => { const labels = [...document.querySelectorAll('main .label')], s = l => getComputedStyle(l);
+        return {names: labels.map(l => s(l).textTransform === 'uppercase' ? l.textContent.toUpperCase() : l.textContent),
+                look: [...new Set(labels.map(l => s(l).fontWeight + ' ' + s(l).fontFamily.split(',')[0].replace(/"/g, '')))],
+                margin: [...new Set(labels.map(l => Math.round(l.getBoundingClientRect().left)))].length,
+                indent: [...new Set(labels.map(l => Math.round(l.nextElementSibling.getBoundingClientRect().left - l.getBoundingClientRect().left)))],
+                foot: (f => [[...f.children].map(c => c.textContent.trim()).join(' '), f.querySelector('time').getAttribute('datetime')])(document.querySelector('.man-foot'))}; })()""")
+    check("a manual's sections: NAME, SYNOPSIS, DESCRIPTION, PROJECTS, SKILLS, CONTACT in bold monospaced capitals at the left margin, each one's "
+          "content indented beneath it by 7 characters; all in one 1,100 px column; the footer line dated",
+          man["names"] == MAN_SECTIONS and man["look"] == ["700 IBM Plex Mono"] and man["margin"] == 1 and len(man["indent"]) == 1
+          and 68 <= man["indent"][0] <= 74 and column <= 1100 and re.fullmatch(r"Portfolio last updated (\d{4}-\d{2}-\d{2}) LUKE\(1\)", man["foot"][0])
+          and man["foot"][0].split()[3] == man["foot"][1], (man, column))
     if SHOTS:
         p.locator("#projectList").screenshot(path=SHOTS + "/pf-list.png")
     # a visitor opens one skill group, then prints (Chrome's print preview sends beforeprint, then afterprint)
@@ -901,9 +911,9 @@ def check_scrolling(browser):
         return {body: body, rivals: text.filter(e => e !== name && size(e) >= size(name)).map(e => e.className || e.tagName),
                 sizes: [...new Set(text.map(size))].sort((a, b) => a - b),
                 tight: ['h1', '.section > .title', '.featured h3'].map(s => parseFloat(getComputedStyle(document.querySelector(s)).letterSpacing) < 0)}; })()""")
-    check("type: body text at 17px with a 1.6 line height and lines of 70 characters at most, six sizes in all, the name the largest text on the page, large headings set tighter",
-          all(b == ["17px", "1.60", True] for b in kind["body"]) and len(kind["body"]) >= 5 and not kind["rivals"] and len(kind["sizes"]) <= 6 and all(kind["tight"]),
-          (kind["body"][:2], kind["rivals"][:3], kind["sizes"], kind["tight"]))
+    check("type, as a manual's: text at 17px with a 1.6 line height and lines of 70 characters at most, no more than four sizes, nothing larger than the text but the figures' kin",
+          all(b == ["17px", "1.60", True] for b in kind["body"]) and len(kind["body"]) >= 5 and len(kind["sizes"]) <= 4 and max(kind["sizes"]) <= 22,
+          (kind["body"][:2], kind["sizes"]))
     # the amber: on links (the nav's current item among them) and the buttons that are links, and nowhere else
     amber = pg.evaluate("""(() => { const probe = document.createElement('i'); probe.style.color = 'var(--color-accent)'; document.body.append(probe);
         const c = getComputedStyle(probe).color; probe.remove(); const bad = [];

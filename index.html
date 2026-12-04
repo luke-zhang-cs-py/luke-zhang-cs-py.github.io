@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="design/fonts.css">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="manpage.css">
 </head>
 <body>
 <div class="progress" id="progress" aria-hidden="true"></div>
@@ -62,28 +63,34 @@
 <main id="main">
   <div class="wrap">
 
-    <!-- the hero fills most of the first screen: the status as a terminal prompt, the name, the title, one sentence,
-         the two ways on, and the figures along its foot -->
+    <!-- the page as a Unix manual page (manpage.css): the header line, then NAME and SYNOPSIS where the hero was -->
+    <p class="man-head"><span>LUKE(1)</span><span>Portfolio</span><span>LUKE(1)</span></p>
     <div class="hero" id="top">
       <div class="hero-grid" aria-hidden="true"></div>
       <div class="hero-main">
-        <p class="prompt" id="heroStatus"><span class="ps1" aria-hidden="true">$ </span><span class="cmd">status:</span> looking for Summer 2027 internships<span class="cursor" aria-hidden="true"></span></p>
-        <h1 id="heroName">Luke Zhang <span class="title">Machine Learning and AI Engineer</span></h1>
-        <p class="lede" id="heroLede"></p>
-        <div class="cta" id="heroLinks">
-          <a class="btn primary" href="#projects">See projects</a>
-          <a class="btn" href="#contact">Get in touch</a>
+        <div class="man-part">
+          <p class="label">name</p>
+          <h1 id="heroName">Luke Zhang <span class="title">Machine Learning and AI Engineer</span></h1>
         </div>
-        <p class="hint">Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> to jump anywhere.</p>
+        <div class="man-part">
+          <p class="label">synopsis</p>
+          <p class="prompt" id="heroStatus"><span class="ps1" aria-hidden="true">$ </span><span class="cmd">status:</span> looking for Summer 2027 internships<span class="cursor" aria-hidden="true"></span></p>
+          <p class="lede" id="heroLede"></p>
+          <div class="cta" id="heroLinks">
+            <a class="btn primary" href="#projects">See projects</a>
+            <a class="btn" href="#contact">Get in touch</a>
+          </div>
+          <p class="hint">Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> to jump anywhere.</p>
+          <div class="stats" id="stats" role="group" aria-label="At a glance" data-reveal></div>
+        </div>
       </div>
-      <div class="stats" id="stats" role="group" aria-label="At a glance" data-reveal></div>
     </div>
 
     <!-- every section: its lowercase label (on a wide screen in a narrow column on the left), its heading, its content.
          data-reveal: a group whose children ease in one after another as they reach the viewport (main.js);
          data-reveal-items: a container whose children take its place in that order -->
     <section class="section" id="about" aria-labelledby="aboutTitle" data-reveal>
-      <p class="label">about</p>
+      <p class="label">description</p>
       <h2 class="title" id="aboutTitle">Engineering that can be checked</h2>
       <!-- who I am (main.js): the photo right beside the text, the pair centred on the page (on phones, the photo above) -->
       <div class="intro" id="intro" data-reveal-items></div>
@@ -135,6 +142,8 @@
 
 <footer>
   <div class="wrap">
+    <!-- the manual's footer line: its section, the date it was last updated, its name -->
+    <p class="man-foot"><span>Portfolio</span><span>last updated <time datetime="2026-12-04">2026-12-04</time></span><span>LUKE(1)</span></p>
     <span>© 2026 Luke Zhang</span>
     <span>Demos are hosted on GitHub Pages. Every project is MIT-licensed, with CI on each push.</span>
   </div>
