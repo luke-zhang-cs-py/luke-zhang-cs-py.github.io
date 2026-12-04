@@ -560,10 +560,11 @@ def check_demos(pg):
         scroll_to(pg, y)
     # Polled from here, not with wait_for_function: its string predicate is eval'd in the page, which the CSP refuses.
     for _ in range(240):
-        if pg.evaluate("[...document.querySelectorAll('.shot img')].every(i => i.complete && i.naturalWidth)"):
+        if pg.evaluate("[...document.querySelectorAll('.project .shot img')].every(i => i.complete && i.naturalWidth)"):
             break
         pg.wait_for_timeout(250)
-    imgs = pg.evaluate("[...document.querySelectorAll('.shot img')].map(i => ({src: i.src, w: i.naturalWidth, attr: +i.getAttribute('width')}))")
+    # the projects' GIFs (the About story's stills share the .shot frame, but are pictures of their own)
+    imgs = pg.evaluate("[...document.querySelectorAll('.project .shot img')].map(i => ({src: i.src, w: i.naturalWidth, attr: +i.getAttribute('width')}))")
     check("every demo GIF loads (%d)" % len(imgs), len(imgs) == DEMOS and all(i["w"] for i in imgs))
     check("each GIF's width attribute matches the file, so nothing jumps as it loads", all(i["w"] == i["attr"] for i in imgs),
           [(i["src"].split("/")[-2], i["w"], i["attr"]) for i in imgs if i["w"] != i["attr"]])
@@ -1051,8 +1052,8 @@ def check_fallbacks(browser):
     opened = theme()
     f.click("#themeBtn"); switched = theme()
     reload_page(f)
-    check("with storage blocked the page opens dark, the button still switches, and a reload is dark again",
-          (opened, switched, theme()) == ("dark", "light", "dark"), (opened, switched, theme()))
+    check("with storage blocked the page follows the system (light here), the button still switches, and a reload follows the system again",
+          (opened, switched, theme()) == ("light", "dark", "light"), (opened, switched, theme()))
     f.keyboard.press("Control+k"); f.keyboard.type("copy my email"); f.keyboard.press("Enter"); f.wait_for_timeout(200)
     status = f.text_content("#formStatus")
     check("Copy my email address still answers when the clipboard refuses", "Copied zhang.l17@northeastern.edu" in status, status)
