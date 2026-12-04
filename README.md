@@ -10,7 +10,7 @@ with its case study (problem, approach, result) a click away. Press <kbd>Ctrl</k
 
 ### ▶ [Open the portfolio →](https://luke-zhang-cs-py.github.io/)
 
-![Scrolling the portfolio in dark mode: the introduction, then Toronto Transit, Almanac, the chess coach, the IPO bot, face recognition, the spam classifier, Wallet FX and Tally, each with its own demo playing, then the skills and contact sections](docs/demo.gif)
+![Scrolling the portfolio in dark mode: the introduction; About, with the photo beside the text, then a still for each focus area; the projects pinned and moving sideways through Toronto Transit, Almanac, the chess coach, the IPO bot, face recognition, the spam classifier, Wallet FX and Tally, each with its own demo playing and the bar above counting them; Skills opening Data and ML and Computer vision; then contact](docs/demo.gif)
 
 *Above: the live site in dark mode, top to bottom. Each project's own demo plays beside its text as
 the rows ease in. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
@@ -44,7 +44,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 104 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 105 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -54,8 +54,8 @@ python tools/make_og.py           # re-render og.png, the link-preview image
 `check_site.py` covers:
 - every section and project link;
 - that all eight demo GIFs load at their declared sizes;
-- layout at 1280, 820, 390 and 360 px: the projects as one row that pins and moves sideways with the scroll on a wide
-  screen, a project at a time with its demo filling most of the window (Tab reaching one off to the right), with a bar
+- layout at 1280, 820, 390 and 360 px, and a laptop's maximised browser: the projects as one row that pins and moves
+  sideways with the scroll on a wide screen, a project at a time with its demo filling most of the window (Tab reaching one off to the right), with a bar
   that works as its scrollbar (dragged, clicked along, or the keys), and a strip to swipe on a phone; About opening with
   the photo right beside the text, the pair centred, then the story's pinned still, at least half the window wide,
   changing step by step, all stacked on a phone;

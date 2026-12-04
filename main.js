@@ -583,16 +583,18 @@ var THEMES = ['dark', 'light'];
     stepEls.forEach(function (s) { middle.observe(s); });
   }
 
-  // ---- the projects row. On a wide screen tall enough for the demos (820px) without reduced motion, the
-  // filters and the row pin under the header and the page's scroll moves the row left, one pixel across for each
-  // pixel down, releasing once the last project is in view; the wrapper is made tall enough for that. Anywhere
-  // else the row is a strip to swipe (styles.css), and the browser scrolls it to whatever gets focus.
+  // ---- the projects row. On a screen big enough for a panel's demo and its text side by side, without reduced
+  // motion, the filters and the row pin under the header and the page's scroll moves the row left, one pixel
+  // across for each pixel down, releasing once the last project is in view; the wrapper is made tall enough for
+  // that. Big enough is 900 x 820, or 1360 x 720: a wide window's text column is wide enough for its text to fit in
+  // less height, which takes in a laptop's maximised browser (1536 x 790 at 125%, or 1440 x 790). Anywhere else the
+  // row is a strip to swipe (styles.css), and the browser scrolls it to whatever gets focus.
   var rail = $('rail'), railPin = rail.firstElementChild, strip = $('projectList'), row = strip.firstElementChild;
   var railRange = $('railRange'), railAt = $('railAt');
   var railPinned = false, railTravel = 0, railShown = 0;
   function railStart() { return rail.getBoundingClientRect().top + window.scrollY - bar.offsetHeight; }
   function layoutRail() {
-    railPinned = !reducedMotion && window.matchMedia('(min-width: 900px) and (min-height: 820px)').matches;
+    railPinned = !reducedMotion && window.matchMedia('(min-width: 900px) and (min-height: 820px), (min-width: 1360px) and (min-height: 720px)').matches;
     rail.classList.toggle('rail-pinned', railPinned);
     var pad = getComputedStyle(strip);
     railShown = strip.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);

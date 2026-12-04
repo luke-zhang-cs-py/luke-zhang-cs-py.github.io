@@ -702,6 +702,18 @@ def check_layout(browser):
             if SHOTS:
                 m.screenshot(path=SHOTS + "/pf-390.png")
         errors += close_page(m)
+    # A laptop's maximised browser (1536 x 760: a 1920 x 1200 screen at 125%, less the taskbar and the toolbars)
+    # pins the row too, with its bar, every project's text fitting beside its demo without a scrollbar of its own;
+    # a 1280 x 720 window, narrower and shorter, keeps the strip.
+    lap = open_page(browser, viewport={"width": 1536, "height": 760}); lap.wait_for_timeout(300)
+    laptop = lap.evaluate("""[document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(document.getElementById('railRange')).display,
+        [...document.querySelectorAll('.project .body')].filter(b => b.scrollHeight > b.clientHeight + 1).map(b => b.parentElement.id)]""")
+    errors += close_page(lap)
+    small = open_page(browser, viewport={"width": 1280, "height": 720}); small.wait_for_timeout(300)
+    small_pinned = small.evaluate("document.getElementById('rail').classList.contains('rail-pinned')")
+    errors += close_page(small)
+    check("a laptop's maximised browser (1536 x 760) pins the row too, with its bar, every project's text fitting beside its demo; "
+          "a 1280 x 720 window keeps the strip", laptop == [True, "block", []] and small_pinned is False, (laptop, small_pinned))
     p = open_page(browser, viewport={"width": 1280, "height": 900})
     broken = p.evaluate(DESIGN_RULES)
     check("DESIGN.md holds: radius 0 on layout and 4px at most on controls, a shadow only on the dialog, display type at 200 or 800, "

@@ -13,8 +13,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 class FakePage:
-    """A page 3,000 px tall in an 800 px window, where every section's top is 1,000 px down."""
-    HEIGHT, VIEW, SECTION_TOP = 3000, 800, 1000.0
+    """A page 3,000 px tall in an 800 px window, where every section's top (and every place the recorder asks
+    for: a step's middle, a project's place in the row) is 1,000 px down, and About has four steps."""
+    HEIGHT, VIEW, SECTION_TOP, STEPS = 3000, 800, 1000.0, 4
 
     def __init__(self, log, **kw):
         self.log, self.y = log, 0.0
@@ -33,9 +34,13 @@ class FakePage:
         if js == "window.scrollY": return self.y
         if js == "document.body.scrollHeight": return self.HEIGHT
         if js == "document.body.scrollHeight - innerHeight": return self.HEIGHT - self.VIEW
-        if js.startswith("document.querySelector("): return self.SECTION_TOP
+        if js == "document.querySelectorAll('.step').length": return self.STEPS
+        if js.startswith(("document.querySelector(", "(e => ", "(c => ")): return self.SECTION_TOP
         assert js.startswith("window.scrollTo(0, "), js
         self.y = float(js[len("window.scrollTo(0, "):-1])
+
+    def click(self, selector):
+        self.log.append(("click", selector))
 
     def wait_for_timeout(self, ms):
         self.log.append(("wait", ms))
@@ -160,6 +165,42 @@ def test_top_of_asks_for_the_section_less_the_header(fakes):
     assert fakes[-1] == ("evaluate", "document.querySelector('#chess').getBoundingClientRect().top + window.scrollY - 90")
 
 
+def test_middle_of_puts_the_elements_middle_at_the_windows(fakes):
+    rec = load("record_demo")
+    page = FakePage(fakes)
+    assert rec.middle_of(page, ".step:nth-child(2)") == FakePage.SECTION_TOP
+    js = fakes[-1][1]
+    assert js.endswith("(document.querySelector('.step:nth-child(2)'))") and "e.offsetHeight / 2 - innerHeight / 2" in js
+
+
+def test_place_in_row_is_the_rows_start_plus_the_projects_place_at_most_the_travel(fakes):
+    # as main.js's showCard: the pinned start (the rail's top less the header) plus how far along the row the
+    # project starts, measured on screen, capped at how far the row can travel (the wrapper's height less the pin's)
+    rec = load("record_demo")
+    page = FakePage(fakes)
+    assert rec.place_in_row(page, "#ipo") == FakePage.SECTION_TOP
+    js = fakes[-1][1]
+    assert js.endswith("(document.querySelector('#ipo'))")
+    for part in ("rail.getBoundingClientRect().top + scrollY - document.querySelector('.bar').offsetHeight",
+                 "c.getBoundingClientRect().left - row.getBoundingClientRect().left",
+                 "rail.offsetHeight - rail.firstElementChild.offsetHeight", "Math.min("):
+        assert part in js
+
+
+def test_the_window_pins_the_projects_row_and_has_the_gifs_shape(fakes):
+    # main.js pins the row only in a window big enough (its matchMedia sizes); a smaller one would record the strip
+    rec = load("record_demo")
+    sizes = re.findall(r"\(min-width: (\d+)px\) and \(min-height: (\d+)px\)", (ROOT / "main.js").read_text(encoding="utf-8"))
+    assert sizes and any(rec.VIEW["width"] >= int(w) and rec.VIEW["height"] >= int(h) for w, h in sizes)
+    assert rec.VIEW["width"] * rec.SIZE[1] == rec.VIEW["height"] * rec.SIZE[0]   # scaled down, not squashed
+
+
+def test_the_skill_groups_opened_are_on_the_page_in_order(fakes):
+    groups = re.findall(r"^\s+\['([^']+)', \[", (ROOT / "main.js").read_text(encoding="utf-8"), re.M)
+    opened = load("record_demo").SKILLS_OPENED
+    assert opened and all(g in groups for g in opened) and sorted(opened, key=groups.index) == list(opened)
+
+
 def test_dwell_waits_between_frames(fakes):
     rec = load("record_demo")
     page, frames = FakePage(fakes), []
@@ -171,17 +212,24 @@ def test_dwell_waits_between_frames(fakes):
 def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     rec = load("record_demo")
     frames = rec.record("https://example.test/")
-    assert ("new_page", {"viewport": {"width": 1280, "height": 800}, "color_scheme": "dark"}) in fakes
+    assert ("new_page", {"viewport": {"width": 1440, "height": 900}, "color_scheme": "dark"}) in fakes
     assert ("goto", "https://example.test/", {"wait_until": "networkidle"}) in fakes
     # the warm-up scroll visits every 700 px of the 3,000 px page before recording starts
     whole = [e[1] for e in fakes if e[0] == "evaluate" and re.fullmatch(r"window\.scrollTo\(0, \d+\)", e[1])]
     assert whole == ["window.scrollTo(0, %d)" % y for y in (0, 700, 1400, 2100, 2800)] + ["window.scrollTo(0, 0)"]
     assert any(e[0] == "wait_for_function" and e[2] == 90000 for e in fakes)
-    # intro, then about, every project, skills and the end: four glide frames each, plus the dwells
-    projects = len(rec.PROJECT_IDS)
-    stops = 1 + projects + 1 + 1
-    assert len(frames) == 1 + 4 * stops + 1 + projects * rec.DEMO_FRAMES + 1 + 1
+    # the intro; About and each of its steps; every project along the row, its demo playing; Skills, then a frame
+    # for each group it opens; and the end. Each stop is a glide (frames by kind) and its dwell.
+    g, projects = rec.GLIDE, len(rec.PROJECT_IDS)
+    assert len(frames) == (1 + g["section"] + 1 + FakePage.STEPS * (g["step"] + 1) + projects * (g["row"] + rec.DEMO_FRAMES)
+                           + g["section"] + 1 + len(rec.SKILLS_OPENED) + g["section"] + 1)
     assert frames[0][1] == rec.HOLD_MS["intro"] and frames[-1][1] == rec.HOLD_MS["end"]
+    # every step, each by its place; every project, in order; the groups opened by name
+    steps = [e[1] for e in fakes if e[0] == "evaluate" and e[1].startswith("(e => ")]
+    assert [s.split("'")[-2] for s in steps] == [".step:nth-child(%d)" % i for i in range(1, FakePage.STEPS + 1)]
+    rows = [e[1] for e in fakes if e[0] == "evaluate" and e[1].startswith("(c => ")]
+    assert [r.split("'")[-2] for r in rows] == list(rec.PROJECT_IDS)
+    assert [e[1] for e in fakes if e[0] == "click"] == ['.skill summary:has-text("%s")' % n for n in rec.SKILLS_OPENED]
     assert fakes[-2:] == [("close",), ("stop",)]
 
 
