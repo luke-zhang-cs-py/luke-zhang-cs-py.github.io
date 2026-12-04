@@ -49,18 +49,19 @@ Each repo has **one dominant colour plus one accent**, drawn at random from a po
 is low-chroma and tints the background, surfaces, borders and text, so most of every palette is muted. The accent is
 the only stronger colour. No purple or indigo anywhere (OKLCH hue 255–330), and no gradients on white.
 
-**The portfolio is the exception (2026-12-04):** its palette is five colours its owner chose, `#3D52A0` `#7091E6`
-`#8697C4` `#ADBBDA` `#EDE8F5` (OKLCH hue 266–303, so inside the range banned above). `design/palettes.py` holds them as
-`CHOSEN` and uses each one as it is wherever it meets AA. In dark, the default, all five appear: `#EDE8F5` text,
-`#ADBBDA` muted text, `#8697C4` hints, `#7091E6` the accent and `#3D52A0` the hairlines, on a deep navy derived from
-`#3D52A0`. In light, `#EDE8F5` is the page, `#3D52A0` the accent and `#ADBBDA` the hairlines, and the text is navy
-fitted to AA. The ban still holds for the project repos.
+**The portfolio is the exception (2026-12-04):** its palette is its owner's (`WARM` in `design/palettes.py`): the warm
+near-black `#1D1815` as the page, a slightly lighter surface for panels, an off-white for text, one muted tone for
+secondary text, a hairline border, and **one** accent, amber `#FFB000` like an old terminal's screen, on links, focus
+rings and the active nav item only. Its light theme is a neutral off-white (no beige) with `#1D1815` as its text and the
+same amber hue deepened to `#9C6500` to pass AA there. See "The portfolio" below.
 
-Pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) and switch to light with the toggle.
+The project repos' pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) and switch to light
+with the toggle. The portfolio follows the visitor's system setting until they pick a theme (its markup still says
+dark, for a visit with no JavaScript).
 
 | Repo | Dominant | Accent | Dark bg | Dark text | Dark accent | Light bg | Light text | Light accent |
 |---|---|---|---|---|---|---|---|---|
-| portfolio | navy (chosen) | periwinkle (chosen) | `#0B1228` | `#EDE8F5` | `#7091E6` | `#EDE8F5` | `#1C2746` | `#3D52A0` |
+| portfolio | warm near-black (chosen) | amber (chosen) | `#1D1815` | `#EBE7E2` | `#FFB000` | `#F8F6F5` | `#1D1815` | `#9C6500` |
 | Toronto Transit | sage | cornflower | `#131C13` | `#E3EAE3` | `#83B7E4` | `#F1F8F1` | `#202920` | `#3B6E97` |
 | Almanac | slate | fern | `#101B21` | `#E1E9EE` | `#95BF8B` | `#EFF7FC` | `#1E282E` | `#4E7545` |
 | Wallet | olive | rust | `#1B1A0F` | `#E9E8E0` | `#DFA084` | `#F7F6EE` | `#28271D` | `#91583E` |
@@ -75,7 +76,8 @@ Pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) 
   hand-edit hex values.
 - The token contract is unchanged: `--color-bg/surface/surface-subtle/border/border-strong/text-primary/text-muted/`
   `text-subtle/accent/accent-hover/accent-subtle/text-on-accent/danger`, in `:where(:root),.theme-dark{}` and
-  `.theme-light{}`.
+  `.theme-light{}`. The portfolio uses a smaller set: `bg/surface/border/border-strong/text-primary/text-muted/accent/`
+  `text-on-accent/danger`.
 - A repo's extra tokens (status tags, tracks, chart series, board colours) are derived from its own dominant and accent
   and stay muted. Use the dominant's hue for neutrals; status colours keep their meaning (green ok, amber warn, red
   danger) at low chroma.
@@ -98,35 +100,43 @@ Pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) 
 - Shadows: only on things that float above the page (dialogs, menus, toasts), and no faint 0.1-opacity shadow on
   everything.
 
-## Terminal overlay (portfolio)
+## The portfolio (redesigned 2026-12-04)
 
-The portfolio wears the dev-terminal template (the ui-ux-pro-max skill's pick for a developer portfolio) in its own
-palette and type: the header is a path (`~/luke-zhang`), the hero runs `$ status` and `$ whoami`, the name answering
-with "Machine Learning and AI Engineer" under it in the light display weight and a block cursor after that, section labels are `$ cd ~/<section>`, primary buttons carry a `>` prompt (hidden from screen
-readers), and every demo and still sits in a window: a hairline box under a mono title bar showing its path, sized
-to the image's own ratio. Accent text gets a faint phosphor glow, `--glow`, in dark mode only (none in light). That
-glow is a text-shadow on accent type; box shadows are still only for what floats.
+The portfolio keeps its own system, set out in `tokens.css`; where it differs from the rules above, this section wins
+for the portfolio alone.
 
-## Motion (portfolio)
-
-- Motion follows the scroll and never plays on its own (the one exception: the hero's terminal cursor blinks, and
-  holds steady with reduced motion): sections ease in once as they arrive, a 3px accent bar fills
-  across the top, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the intro
-  lights up word by word, the About story swaps its pinned still step by step, and the projects row moves sideways
-  while its section is pinned. The pinned row also has a bar on the count's line that works as its scrollbar: drag
-  it, click along it or use the keys, and the page scrolls to match, so the wheel and the bar always agree.
-- Reduced motion turns every one of those off; the page is the same content, still.
-- Nothing is hidden until the script that will reveal it is running, so a page whose JavaScript fails shows everything.
-- AA holds at every step: the intro's words go from text-subtle to text-primary, never below.
-- The projects are one row, a hairline on top of each and square corners: a row to scroll through, not a grid of
-  cards (see Forbidden). Pinned on a wide screen it's a walkthrough, one project at a time: a panel nearly the window's
-  width, the demo filling two thirds of it at full height and the text beside it. In the strip each is a column.
-- Images and demos are big and reach out of the column toward the window's edges (the About story's stills, the
-  pinned row); text stays on the grid. The photo is shown no larger than its own 360px.
-- About opens with the photo right beside the who-am-I text, the pair centred on the page and level with each other
-  (the photo above the text on phones); the scroll story of focus areas and stills follows.
-- Skills are a row per group between hairlines, closed: the group's name in display type with its count, opening to
-  list the skills (all open for printing).
+- **Type.** Space Grotesk (variable, self-hosted) for headings and text: drawn from Space Mono, so it shares the
+  terminal's shapes without being monospaced. IBM Plex Mono only where the terminal belongs: the `$ status` prompt, the
+  command palette, code (`kbd`) and tech tags, and the projects listing, which is terminal output. Six sizes: 13 (the
+  palette's hints, kbd), 15 (labels, captions, chips, mono rows), 17 (body), 22 (item headings, the hero's sentence),
+  30-40 (section headings, the title under the name, the figures) and 52-112 (the name, the largest text on the page).
+  Body text at 1.6 line height, 68 characters at most. Large headings sit tighter (-0.022em, the name -0.045em).
+- **Colour.** The amber accent is only on links, focus rings and the active nav item (a filled primary button is a
+  link). Everything else is the off-white, the muted tone and the hairline; the reading-progress bar is the muted tone.
+- **Space and rhythm.** A 4px scale (`--space-1` to `--space-32`). One 1,100px column every section aligns to, the same
+  gap above every section (96-128px), and from 800px each section's lowercase label in a narrow left column level with
+  its heading; below 800px one column, the label the same distance above its heading in every section.
+- **Shape.** One radius, 6px, on everything that draws a box (buttons, chips, fields, kbd, the palette, screenshots,
+  the photo, focus rings). Hairlines between things, a shadow only on the palette.
+- **Hero.** Most of the first screen on a laptop: the status as a terminal prompt with a blinking block cursor (still
+  with reduced motion; a wrapped status hangs after its `$ `), the name, "Machine Learning and AI Engineer" light under
+  it, one sentence, "See projects" and "Get in touch" with the ways to reach me after them, the Ctrl K hint, and the
+  figures along its foot. Aligned to the sections' left edge.
+- **Projects.** The strongest project at full width with the largest screenshot and its case study; the rest as a
+  listing like `ls -l`: one row each (name, one result, main tech, demo and code links) in columns that line up. A click,
+  Enter, or (on a desktop) the pointer resting on a row for 200ms opens it on its screenshot and two more sentences; one
+  the pointer opened closes when it leaves unless it was clicked. On a phone each row stacks instead of squeezing.
+- **Details.** Links underlined a little below the text, thickening on hover; focus rings in the accent; controls at
+  least 44px each way on a phone; hovers that change in 180ms, and at once with reduced motion; every project screenshot
+  and still in the same 16:10 frame, hairline and radius.
+- **Motion** follows the scroll and never plays on its own (the cursor's blink aside): sections ease in once, the
+  progress bar fills, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the
+  sentence lights up word by word (from the muted tone to the text colour, AA at every step), and the About story swaps
+  its pinned still step by step. Reduced motion turns every one of those off. Nothing is hidden until the script that
+  will reveal it is running.
+- **About** opens with the photo (shown no larger than its own 360px) right beside the who-am-I text, the pair centred
+  in the column; the scroll story of focus areas and stills follows. **Skills** are a row per group between hairlines,
+  closed, each opening on its skills as tech tags (all open for printing).
 
 ## Components to reuse
 
@@ -135,11 +145,11 @@ These are the real shared pieces. Reuse them instead of hand-rolling new ones.
 | Piece | Where | Notes |
 |---|---|---|
 | Theme tokens | `tokens.css` (portfolio), `static/css/*.css` + `docs/app/**.css` (apps), `css/app.css` (Chess) | The two blocks above; each page has a `THEMES` list |
-| Theme toggle | `theme.js` + `.icon-btn` with `.sun` / `.moon` (portfolio); each repo's own `theme.js` | Saves to `'theme'`; the markup default is dark |
+| Theme toggle | `theme.js` + `.icon-btn` with `.sun` / `.moon` (portfolio); each repo's own `theme.js` | Saves to `'theme'`; the markup default is dark (the portfolio follows the system until a pick) |
 | Write-up page | `docs/index.html` in seven repos | Same structure in every copy, with each repo's own palette |
 | Type | `design/fonts.css` + `design/fonts/` | Copy alongside the CSS that uses it |
 | Palette source | `design/palettes.py` → `design/palettes.json` | The only place palette values come from |
-| Portfolio parts | `.hero` (+ `.hero-grid`), `.eyebrow`, `.lede`, `.stats`, `.intro`, `.story`, `.rail` + `.projects` + `.project`, `.filters`, `.rail-range`, `.skills` + `.skill`, `.contact` `.field` / `.form-status`, `.to-top` | In `index.html`, `styles.css`, `main.js` |
+| Portfolio parts | `.section` + `.label`, `.hero` (+ `.hero-grid`, `.prompt`, `.cursor`), `.lede`, `.stats`, `.intro`, `.story`, `.shot`, `.featured`, `.ls` + `.ls-rows` + `.project`, `.filters`, `.skills` + `.skill`, `.contact` `.field` / `.form-status`, `.to-top` | In `index.html`, `styles.css`, `main.js` |
 
 ## Forbidden
 

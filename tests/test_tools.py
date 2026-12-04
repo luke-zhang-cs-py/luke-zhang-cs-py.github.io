@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 class FakePage:
     """A page 3,000 px tall in an 800 px window, where every section's top (and every place the recorder asks
-    for: a step's middle, a project's place in the row) is 1,000 px down, and About has four steps."""
+    for: a step's middle, a row of the listing) is 1,000 px down, and About has four steps."""
     HEIGHT, VIEW, SECTION_TOP, STEPS = 3000, 800, 1000.0, 4
 
     def __init__(self, log, **kw):
@@ -35,7 +35,8 @@ class FakePage:
         if js == "document.body.scrollHeight": return self.HEIGHT
         if js == "document.body.scrollHeight - innerHeight": return self.HEIGHT - self.VIEW
         if js == "document.querySelectorAll('.step').length": return self.STEPS
-        if js.startswith(("document.querySelector(", "(e => ", "(c => ")): return self.SECTION_TOP
+        if js.startswith("document.querySelectorAll('.shot img').forEach("): return None
+        if js.startswith(("document.querySelector(", "(e => ")): return self.SECTION_TOP
         assert js.startswith("window.scrollTo(0, "), js
         self.y = float(js[len("window.scrollTo(0, "):-1])
 
@@ -173,25 +174,8 @@ def test_middle_of_puts_the_elements_middle_at_the_windows(fakes):
     assert js.endswith("(document.querySelector('.step:nth-child(2)'))") and "e.offsetHeight / 2 - innerHeight / 2" in js
 
 
-def test_place_in_row_is_the_rows_start_plus_the_projects_place_at_most_the_travel(fakes):
-    # as main.js's showCard: the pinned start (the rail's top less the header) plus how far along the row the
-    # project starts, measured on screen, capped at how far the row can travel (the wrapper's height less the pin's)
+def test_the_window_has_the_gifs_shape(fakes):
     rec = load("record_demo")
-    page = FakePage(fakes)
-    assert rec.place_in_row(page, "#ipo") == FakePage.SECTION_TOP
-    js = fakes[-1][1]
-    assert js.endswith("(document.querySelector('#ipo'))")
-    for part in ("rail.getBoundingClientRect().top + scrollY - document.querySelector('.bar').offsetHeight",
-                 "c.getBoundingClientRect().left - row.getBoundingClientRect().left",
-                 "rail.offsetHeight - rail.firstElementChild.offsetHeight", "Math.min("):
-        assert part in js
-
-
-def test_the_window_pins_the_projects_row_and_has_the_gifs_shape(fakes):
-    # main.js pins the row only in a window big enough (its matchMedia sizes); a smaller one would record the strip
-    rec = load("record_demo")
-    sizes = re.findall(r"\(min-width: (\d+)px\) and \(min-height: (\d+)px\)", (ROOT / "main.js").read_text(encoding="utf-8"))
-    assert sizes and any(rec.VIEW["width"] >= int(w) and rec.VIEW["height"] >= int(h) for w, h in sizes)
     assert rec.VIEW["width"] * rec.SIZE[1] == rec.VIEW["height"] * rec.SIZE[0]   # scaled down, not squashed
 
 
@@ -218,25 +202,29 @@ def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     whole = [e[1] for e in fakes if e[0] == "evaluate" and re.fullmatch(r"window\.scrollTo\(0, \d+\)", e[1])]
     assert whole == ["window.scrollTo(0, %d)" % y for y in (0, 700, 1400, 2100, 2800)] + ["window.scrollTo(0, 0)"]
     assert any(e[0] == "wait_for_function" and e[2] == 90000 for e in fakes)
-    # the intro; About and each of its steps; every project along the row, its demo playing; Skills, then a frame
-    # for each group it opens; and the end. Each stop is a glide (frames by kind) and its dwell.
-    g, projects = rec.GLIDE, len(rec.PROJECT_IDS)
-    assert len(frames) == (1 + g["section"] + 1 + FakePage.STEPS * (g["step"] + 1) + projects * (g["row"] + rec.DEMO_FRAMES)
-                           + g["section"] + 1 + len(rec.SKILLS_OPENED) + g["section"] + 1)
+    # the intro; About and each of its steps; the featured project's demo; each row opened on its demo; Skills,
+    # then a frame for each group it opens; and the end. Each stop is a glide (frames by kind) and its dwell.
+    g, rows = rec.GLIDE, len(rec.ROWS_OPENED)
+    assert len(frames) == (1 + g["section"] + 1 + FakePage.STEPS * (g["step"] + 1) + g["section"] + rec.DEMO_FRAMES
+                           + rows * (g["step"] + rec.DEMO_FRAMES) + g["section"] + 1 + len(rec.SKILLS_OPENED) + g["section"] + 1)
+    # every image asked to load before the wait for them
+    assert ("evaluate", "document.querySelectorAll('.shot img').forEach(i => { i.loading = 'eager'; })") in fakes
     assert frames[0][1] == rec.HOLD_MS["intro"] and frames[-1][1] == rec.HOLD_MS["end"]
-    # every step, each by its place; every project, in order; the groups opened by name
+    # every step, each by its place; each row opened and then closed, in order; the groups opened by name
     steps = [e[1] for e in fakes if e[0] == "evaluate" and e[1].startswith("(e => ")]
     assert [s.split("'")[-2] for s in steps] == [".step:nth-child(%d)" % i for i in range(1, FakePage.STEPS + 1)]
-    rows = [e[1] for e in fakes if e[0] == "evaluate" and e[1].startswith("(c => ")]
-    assert [r.split("'")[-2] for r in rows] == list(rec.PROJECT_IDS)
-    assert [e[1] for e in fakes if e[0] == "click"] == ['.skill summary:has-text("%s")' % n for n in rec.SKILLS_OPENED]
+    assert [e[1] for e in fakes if e[0] == "click"] == ["%s .ls-toggle" % r for r in rec.ROWS_OPENED for _ in "oc"] + [
+        '.skill summary:has-text("%s")' % n for n in rec.SKILLS_OPENED]
     assert fakes[-2:] == [("close",), ("stop",)]
 
 
-def test_record_pauses_on_every_project_on_the_page_in_order(fakes):
-    # the rows are PROJECTS in main.js; one missing here is scrolled past with no pause for its demo
-    ids = re.findall(r"^\s+id: '(\w+)'", (ROOT / "main.js").read_text(encoding="utf-8"), re.M)
-    assert load("record_demo").PROJECT_IDS == tuple("#" + i for i in ids)
+def test_the_rows_opened_are_rows_of_the_listing_in_order(fakes):
+    # rows of PROJECTS in main.js, not the featured one (it has no row), in the order they're listed
+    text = (ROOT / "main.js").read_text(encoding="utf-8")
+    ids = re.findall(r"^\s+id: '(\w+)'", text, re.M)
+    featured = re.findall(r"^\s+id: '(\w+)', featured: true", text, re.M)
+    opened = [r.lstrip("#") for r in load("record_demo").ROWS_OPENED]
+    assert opened and all(r in ids and r not in featured for r in opened) and sorted(opened, key=ids.index) == opened
 
 
 def test_the_gif_wait_is_a_function_so_the_pages_csp_allows_it(fakes):

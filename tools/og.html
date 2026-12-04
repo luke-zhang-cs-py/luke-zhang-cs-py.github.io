@@ -1,14 +1,16 @@
 <!DOCTYPE html><html class="theme-dark"><head><meta charset="utf-8"><link rel="stylesheet" href="../design/fonts.css"><link rel="stylesheet" href="../tokens.css"><style>
-  /* the portfolio's dark theme (its own tokens, so the image keeps up with the palette) and type (DESIGN.md);
-     the headline as on the page: the name heavy, the title under it in the light weight */
+  /* the portfolio's dark theme and type (its own tokens, so the image keeps up with them); the headline as on the
+     page: the name bold, the title under it light; the status as a prompt */
+  .prompt{font:24px var(--font-mono);color:var(--color-text-muted);margin:0 0 24px;max-width:none !important}
+  .prompt b{font-weight:400;color:var(--color-text-primary)}
   body{margin:0;width:1200px;height:630px;background:var(--color-bg);color:var(--color-text-primary);font-family:var(--font-sans);display:flex;flex-direction:column;justify-content:center;padding:0 90px;box-sizing:border-box}
-  h1{font-family:var(--font-display);font-weight:800;font-size:128px;margin:0;letter-spacing:-.035em;line-height:1}
-  h1 span{display:block;font-weight:200;font-size:48px;letter-spacing:-.02em;line-height:1.15;margin:14px 0 30px}
-  h1 span::after{content:"";display:inline-block;width:.3em;height:.7em;margin-left:.08em;background:var(--color-accent)}
+  h1{font-family:var(--font-sans);font-weight:var(--weight-bold);font-size:120px;margin:0;letter-spacing:var(--tracking-display);line-height:1}
+  h1 span{display:block;font-weight:var(--weight-light);font-size:46px;letter-spacing:var(--tracking-tight);line-height:1.15;margin:14px 0 30px}
   p{font-size:30px;color:var(--color-text-muted);margin:0 0 36px;max-width:40ch;line-height:1.3}
   ul{display:flex;gap:12px;padding:0;margin:0;list-style:none;flex-wrap:wrap}
-  li{border:2px solid var(--color-border-strong);border-radius:4px;padding:7px 15px;font-family:var(--font-mono);font-size:20px;color:var(--color-text-primary)}
+  li{border:2px solid var(--color-border-strong);border-radius:var(--radius);padding:7px 15px;font-family:var(--font-mono);font-size:20px;color:var(--color-text-primary)}
 </style></head><body>
+  <p class="prompt">$ status: <b>looking for Summer 2027 internships</b></p>
   <h1>Luke Zhang <span>Machine Learning and AI Engineer</span></h1>
   <p>CS and Business Administration, Northeastern. Backend, data, machine learning, and Python + AI.</p>
   <ul><li>Transit routing</li><li>Booking platform</li><li>Chess engine</li><li>IPO research agent</li><li>Face recognition</li><li>Spam classifier</li><li>Wallet FX</li><li>Tally</li></ul>

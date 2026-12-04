@@ -1,97 +1,103 @@
-/* tokens.css -- design tokens for luke-zhang-cs-py.github.io. Load before styles.css. */
+/* tokens.css -- design tokens for luke-zhang-cs-py.github.io. Load before styles.css.
 
-/* ======================================================================
-   DESIGN TOKENS
-   1. Theme-independent tokens (spacing, type, shape, motion) live on :root.
-   2. Colour tokens live in one block per theme, keyed on a class on <html>.
-      The class is in the markup, so the page is themed with no JavaScript.
-   3. Components (styles.css) read semantic tokens only, never a raw colour.
-   To add a theme: copy a theme block, rename it .theme-<name>, set every
-   token in it, and add <name> to THEMES in main.js. Nothing else changes,
-   and tests/check_site.py checks the new theme's pairings for WCAG AA.
-   ====================================================================== */
+   1. Theme-independent tokens (type, spacing, layout, shape, motion) live on :root.
+   2. Colour tokens live in one block per theme, keyed on a class on <html>. The class is in the markup (dark), and
+      theme.js swaps it before first paint for a visitor whose system is light or who chose a theme.
+   3. Components (styles.css) read these tokens only, never a raw value.
+   To add a theme: copy a theme block, rename it .theme-<name>, set every token in it, and add <name> to THEMES in
+   main.js; tests/check_site.py checks the new theme's pairings for WCAG AA. */
 :root{
-  /* spacing: --space-N is N x 4px, and only even N are used (DESIGN.md's 8px rhythm) */
-  --space-2:8px; --space-4:16px; --space-6:24px; --space-8:32px; --space-10:40px; --space-12:48px; --space-14:56px;
-  --space-16:64px; --space-24:96px; --space-28:112px;
-  /* fluid layout spacing, built from the scale: each grows with the viewport between two steps */
+  /* ---- type. Space Grotesk for headings and text (drawn from Space Mono, so it shares the terminal's shapes
+     without being monospaced); IBM Plex Mono only where the terminal belongs: the status prompt, the command palette,
+     code and tech tags, and the projects listing. Self-hosted in design/fonts.css. A stack ends at the generic family. */
+  --font-sans:"Space Grotesk",sans-serif;
+  --font-mono:"IBM Plex Mono",monospace;
+  /* six sizes. xs: the palette's hints, kbd. sm: labels, captions, chips, mono rows. base: body text. lg: item
+     headings and the hero's sentence. xl: section headings, the title under the name, the figures. display: the name,
+     and nothing else that large. */
+  --text-xs:13px;
+  --text-sm:15px;
+  --text-base:17px;
+  --text-lg:22px;
+  --text-xl:clamp(30px,3.6vw,40px);
+  --text-display:clamp(52px,9vw,112px);
+  --weight-light:300; --weight-regular:400; --weight-medium:500; --weight-bold:700;
+  --leading-none:1; --leading-tight:1.05; --leading-snug:1.3; --leading-body:1.6;
+  --tracking-display:-.045em; --tracking-tight:-.022em;   /* large headings sit tighter than text */
+  --measure:68ch;   /* the longest line of body text */
+
+  /* ---- spacing: a 4px scale. --space-N is N x 4px. */
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
+  --space-10:40px; --space-12:48px; --space-16:64px; --space-24:96px; --space-32:128px;
+  --space-hair:2px;   /* the one step below the scale: the case study's inset */
+  /* fluid, each between two steps of the scale */
   --space-gutter:clamp(var(--space-4),4vw,var(--space-8));
-  --space-section:clamp(var(--space-16),9vw,var(--space-24));   /* a section gets 64px or more above it */
   --space-gap-s:clamp(var(--space-2),1.2vw,var(--space-4));
   --space-gap-m:clamp(var(--space-4),2vw,var(--space-6));
   --space-gap-l:clamp(var(--space-6),4vw,var(--space-12));
+  --space-pair:clamp(var(--space-8),4vw,var(--space-12));   /* between a photo or still and its text */
+  --space-foot-top:clamp(var(--space-8),4vw,var(--space-10)); --space-foot-bottom:clamp(var(--space-10),6vw,var(--space-16));
 
-  /* typography (DESIGN.md): self-hosted in design/fonts.css. Display is variable but only 200 and 800 are used.
-     A stack ends at the generic family: no system fonts in between. */
-  --font-display:"Bricolage Grotesque",sans-serif;
-  --font-sans:"IBM Plex Sans",sans-serif;
-  --font-mono:"IBM Plex Mono",monospace;
-  /* the scale: each step 3x the one below. sm is mono meta only (counts, labels); base is body copy and controls;
-     xl the section headings, project names and headline figures; display the one headline per page. */
-  --text-sm:13px;
-  --text-base:16px;
-  --text-xl:48px;
-  --text-display:clamp(64px,14vw,144px);
-  --leading-display:1.02; --leading-tight:1.15; --leading-snug:1.4; --leading-body:1.65; --leading-relaxed:1.7;
-  --weight-semibold:600; --weight-display:800; --weight-display-light:200;
-  --tracking-display:-.035em; --tracking-tight:-.02em; --tracking-snug:-.01em; --tracking-caps:.06em;
-
-  /* shape and motion: 4px on controls (buttons, fields, chips) and the dialog, 0 on layout blocks */
-  --radius-control:4px;
+  /* ---- layout: one 1100px column every section aligns to, the same gap above every section, and on a wide screen
+     a narrow column on its left for the section's label */
+  --container:1100px;
+  --wrap-max:calc(var(--container) + 2 * var(--space-gutter));
+  --section-gap:clamp(var(--space-24),10vw,var(--space-32));
+  --label-col:8rem; --col-gap:var(--space-12); --label-gap:var(--space-3);
   --bar-h:64px;
+  --photo-w:300px; --photo-w-s:240px;   /* the photo is 360px wide, so it's never shown larger */
+  --column-min:200px;   /* the figures' narrowest column */
+  --shot-ratio:16 / 10;   /* every project screenshot and still */
+
+  /* ---- shape: one radius for everything that draws a box; hairlines, rings and underlines */
+  --radius:6px;
+  --line:1px; --line-thick:2px; --focus-ring:3px; --focus-offset:3px;
+  --underline:1px; --underline-hover:2px; --underline-offset:.24em;
+  --tap:44px;   /* the smallest a control gets on a phone */
+  --control-size:44px; --icon-s:16px; --icon-m:18px;
+
+  /* ---- motion */
   --ease:cubic-bezier(.2,.7,.2,1);
-  --duration-fast:.2s; --duration:.3s; --duration-slow:.6s;
-  /* scroll reveal: how far a piece rises as it fades in, and the gap between pieces that arrive together */
-  --reveal-shift:24px; --reveal-stagger:80ms;
-  --progress-h:3px;   /* the reading-progress bar across the top */
-  --parallax-max:72px;   /* the hero's dot grid drifts at half the scroll speed, this far at most (under 80px) */
-  --wrap-max:1120px;     /* the page's column, gutters included */
-  --edge:calc(max(0px, (100vw - var(--wrap-max)) / 2) + var(--space-gutter));   /* how far the column's text sits in from the window */
-  --frame-bar:var(--space-6);   /* the title bar on a demo's or still's window */
-  --card-w:min(40rem,86vw);   /* one project in the strip to swipe (pinned, styles.css makes each nearly a window wide) */
+  --duration-fast:180ms;   /* hovers */
+  --duration:.3s;          /* the theme cross-fade */
+  --duration-slow:.6s;     /* reveals and the story's stills */
+  --reveal-shift:24px; --reveal-stagger:80ms;   /* scroll reveal: how far a piece rises, the gap between pieces */
+  --progress-h:3px;        /* the reading-progress bar across the top */
+  --parallax-max:72px;     /* the hero's dot grid drifts at half the scroll speed, this far at most */
+  --hover-intent:200ms;    /* how long the pointer rests on a project row before it opens */
 }
 
-/* ---- themes. :where(:root) has no specificity, so it is only the fallback for an
-   <html> carrying no theme class or an unknown one; any .theme-* block wins over it.
-   The colours are the palette the user chose (#3D52A0 #7091E6 #8697C4 #ADBBDA #EDE8F5), from
-   design/palettes.json ("portfolio"): each used as it is where it meets AA, the rest derived from them. */
+/* ---- themes. :where(:root) has no specificity, so it is only the fallback for an <html> carrying no theme class or
+   an unknown one; any .theme-* block wins over it. The colours are design/palettes.json's "portfolio": the warm
+   near-black #1D1815 kept as the page, one amber accent (links, focus rings and the active nav item, nothing else),
+   and a light theme on a neutral off-white, the same amber deepened to pass AA there. */
 :where(:root),.theme-dark{
   color-scheme:dark;
-  --color-bg:#0B1228;              /* the page behind everything: a deep navy from #3D52A0 */
-  --color-surface:#121A33;         /* the command palette */
-  --color-surface-subtle:#17213D;  /* demo frames, skill pills, kbd */
-  --color-border:#3D52A0;          /* separators and card edges */
-  --color-border-strong:#5D70A1;   /* form fields: 3:1 against bg and surface */
-  --color-text-primary:#EDE8F5;
-  --color-text-muted:#ADBBDA;
-  --color-text-subtle:#8697C4;     /* meta, hints, footer */
-  --color-accent:#7091E6;
-  --color-accent-hover:#99B2F5;
-  --color-accent-subtle:#263359;   /* tinted backgrounds that carry text */
-  --color-text-on-accent:#111932;
-  --color-danger:#DF7F78;
-  --color-scrim:rgba(5,8,20,.65);    /* behind the palette dialog: the bg, darker */
+  --color-bg:#1D1815;              /* the page */
+  --color-surface:#28211D;         /* panels: the command palette, Back to top, screenshot frames */
+  --color-border:#3A3430;          /* hairlines between things */
+  --color-border-strong:#746D68;   /* a control's edge: 3:1 against bg and surface */
+  --color-text-primary:#EBE7E2;    /* off-white text */
+  --color-text-muted:#B1A9A2;      /* secondary text */
+  --color-accent:#FFB000;          /* amber, like an old terminal's screen */
+  --color-text-on-accent:#1D1815;
+  --color-danger:#E47C72;
+  --color-scrim:rgba(13,10,8,.6);    /* behind the palette dialog: the page, darker */
   --shadow-float:0 2px 4px rgba(0,0,0,.35),0 26px 48px -20px rgba(0,0,0,.8);   /* only what floats: the palette */
   --icon-moon:none; --icon-sun:inline;   /* the toggle shows where it will take you */
-  --glow:0 0 12px color-mix(in srgb,var(--color-accent) 45%,transparent);   /* the terminal's faint phosphor glow on accent text */
 }
 .theme-light{
   color-scheme:light;
-  --color-bg:#EDE8F5;
-  --color-surface:#F7F6FC;
-  --color-surface-subtle:#DDDEF0;
-  --color-border:#ADBBDA;
-  --color-border-strong:#7785AB;
-  --color-text-primary:#1C2746;
-  --color-text-muted:#4C5775;
-  --color-text-subtle:#58637E;
-  --color-accent:#3D52A0;
-  --color-accent-hover:#273C81;
-  --color-accent-subtle:#CCD7F3;
-  --color-text-on-accent:#EDE8F5;
-  --color-danger:#A83634;
-  --color-scrim:rgba(28,39,70,.5);   /* text-primary's navy, so the shade stays in the palette */
-  --shadow-float:0 2px 4px rgba(28,39,70,.08),0 22px 44px -18px rgba(28,39,70,.35);
+  --color-bg:#F8F6F5;
+  --color-surface:#FFFFFF;
+  --color-border:#E2DFDD;
+  --color-border-strong:#938E8B;
+  --color-text-primary:#1D1815;
+  --color-text-muted:#635C57;
+  --color-accent:#9C6500;
+  --color-text-on-accent:#FFFFFF;
+  --color-danger:#AF3C3A;
+  --color-scrim:rgba(29,24,21,.45);
+  --shadow-float:0 2px 4px rgba(29,24,21,.08),0 22px 44px -18px rgba(29,24,21,.3);
   --icon-moon:inline; --icon-sun:none;
-  --glow:none;   /* a glow on a light page only blurs the text */
 }

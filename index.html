@@ -8,7 +8,7 @@
 <meta name="author" content="Luke Zhang">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://luke-zhang-cs-py.github.io; base-uri 'none'; form-action 'none'">
 <link rel="canonical" href="https://luke-zhang-cs-py.github.io/">
-<meta name="theme-color" content="#0B1228">
+<meta name="theme-color" content="#1D1815">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Luke Zhang · Machine Learning and AI Engineer">
 <meta property="og:description" content="Backend, data and machine-learning projects, each with a live demo that runs in the browser.">
@@ -42,7 +42,7 @@
 
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Luke Zhang"><span>~/</span>luke-zhang</a>
+    <a class="brand" href="#top">Luke Zhang</a>
     <nav aria-label="Sections">
       <a href="#about">About</a>
       <a href="#projects">Projects</a>
@@ -62,22 +62,28 @@
 <main id="main">
   <div class="wrap">
 
+    <!-- the hero fills most of the first screen: the status as a terminal prompt, the name, the title, one sentence,
+         the two ways on, and the figures along its foot -->
     <div class="hero" id="top">
       <div class="hero-grid" aria-hidden="true"></div>
-      <p class="status">$ status: <b>looking for Summer 2027 internships</b></p>
-      <p class="whoami" aria-hidden="true">$ whoami</p>
-      <h1 id="heroName">Luke Zhang <span class="title">Machine Learning and AI Engineer</span></h1>
-      <p class="role" id="heroRole"></p>
-      <p class="lede" id="heroLede"></p>
-      <div class="cta" id="heroLinks"></div>
-      <p class="hint">Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> to jump anywhere.</p>
+      <div class="hero-main">
+        <p class="prompt" id="heroStatus"><span class="ps1" aria-hidden="true">$ </span><span class="cmd">status:</span> looking for Summer 2027 internships<span class="cursor" aria-hidden="true"></span></p>
+        <h1 id="heroName">Luke Zhang <span class="title">Machine Learning and AI Engineer</span></h1>
+        <p class="lede" id="heroLede"></p>
+        <div class="cta" id="heroLinks">
+          <a class="btn primary" href="#projects">See projects</a>
+          <a class="btn" href="#contact">Get in touch</a>
+        </div>
+        <p class="hint">Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> to jump anywhere.</p>
+      </div>
       <div class="stats" id="stats" role="group" aria-label="At a glance" data-reveal></div>
     </div>
 
-    <!-- data-reveal: a group whose children ease in one after another as they reach the viewport (main.js);
+    <!-- every section: its lowercase label (on a wide screen in a narrow column on the left), its heading, its content.
+         data-reveal: a group whose children ease in one after another as they reach the viewport (main.js);
          data-reveal-items: a container whose children take its place in that order -->
-    <section id="about" aria-labelledby="aboutTitle" data-reveal>
-      <p class="eyebrow">about</p>
+    <section class="section" id="about" aria-labelledby="aboutTitle" data-reveal>
+      <p class="label">about</p>
       <h2 class="title" id="aboutTitle">Engineering that can be checked</h2>
       <!-- who I am (main.js): the photo right beside the text, the pair centred on the page (on phones, the photo above) -->
       <div class="intro" id="intro" data-reveal-items></div>
@@ -90,34 +96,24 @@
       <p class="story-coda" id="storyCoda"></p>
     </section>
 
-    <section id="projects" aria-labelledby="projTitle" data-reveal>
-      <p class="eyebrow">projects</p>
+    <section class="section" id="projects" aria-labelledby="projTitle" data-reveal>
+      <p class="label">projects</p>
       <h2 class="title" id="projTitle">Selected work</h2>
-      <!-- one row of projects (main.js): on wide screens the filters and the row pin under the header while the
-           page's scroll moves the row left, and it's a strip to swipe everywhere else -->
-      <div class="rail" id="rail" data-reveal-items>
-        <div class="rail-pin" data-reveal-items>
-          <div class="filters" id="filters" role="toolbar" aria-label="Filter projects by category"></div>
-          <!-- pinned, the count shares its line with a bar that is the row's scrollbar: drag it, click along it, or
-               use the keys (main.js); the wheel moves the row as before -->
-          <div class="rail-meta">
-            <p class="count" id="projectCount" aria-live="polite"></p>
-            <input class="rail-range" id="railRange" type="range" min="0" max="1000" value="0" aria-label="Move through the projects" aria-controls="projectList">
-            <span class="rail-at" id="railAt" aria-hidden="true"></span>
-          </div>
-          <div class="projects" id="projectList" data-reveal-items></div>
-        </div>
-      </div>
+      <div class="filters" id="filters" role="toolbar" aria-label="Filter projects by category"></div>
+      <p class="count" id="projectCount" aria-live="polite"></p>
+      <!-- (main.js) the strongest project at full width with a large screenshot, then the rest as terminal output,
+           one row each in columns like ls -l; a click on a row, or resting the pointer on it, opens its screenshot -->
+      <div class="work" id="projectList" data-reveal-items></div>
     </section>
 
-    <section id="skills" aria-labelledby="skillsTitle" data-reveal>
-      <p class="eyebrow">skills</p>
+    <section class="section" id="skills" aria-labelledby="skillsTitle" data-reveal>
+      <p class="label">skills</p>
       <h2 class="title" id="skillsTitle">Technical skills</h2>
       <div class="skills" id="skillList" data-reveal-items></div>
     </section>
 
-    <section id="contact" aria-labelledby="contactTitle" data-reveal>
-      <p class="eyebrow">contact</p>
+    <section class="section" id="contact" aria-labelledby="contactTitle" data-reveal>
+      <p class="label">contact</p>
       <h2 class="title" id="contactTitle">Get in touch</h2>
       <div class="contact" data-reveal-items>
         <div>

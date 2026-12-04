@@ -1,12 +1,13 @@
 # Luke Zhang — Software Engineering Portfolio
 
 [![checks](https://github.com/luke-zhang-cs-py/luke-zhang-cs-py.github.io/actions/workflows/checks.yml/badge.svg)](https://github.com/luke-zhang-cs-py/luke-zhang-cs-py.github.io/actions/workflows/checks.yml)
-[![Live site](https://img.shields.io/badge/live-luke--zhang--cs--py.github.io-3D52A0.svg)](https://luke-zhang-cs-py.github.io/)
+[![Live site](https://img.shields.io/badge/live-luke--zhang--cs--py.github.io-9C6500.svg)](https://luke-zhang-cs-py.github.io/)
 [![No build step](https://img.shields.io/badge/HTML%20%2B%20CSS-no%20build%20step-blue.svg)](index.html)
 
 Eight projects in one place, each with a live demo that runs in your browser, what it does, what was measured,
-and links to its write-up and source, in one list you can filter by category, each project's text beside its demo; the featured project leads,
-with its case study (problem, approach, result) a click away. Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> on the site to jump anywhere.
+and links to its write-up and source, filterable by category. The strongest leads at full width with its case study
+(problem, approach, result); the rest are a listing styled like `ls -l`, a row each that opens on its demo.
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> on the site to jump anywhere.
 
 ### ▶ [Open the portfolio →](https://luke-zhang-cs-py.github.io/)
 
@@ -44,7 +45,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 107 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 115 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -54,17 +55,21 @@ python tools/make_og.py           # re-render og.png, the link-preview image
 `check_site.py` covers:
 - every section and project link;
 - that all eight demo GIFs load at their declared sizes;
-- layout at 1280, 820, 390 and 360 px, and a laptop's maximised browser: the projects as one row that pins and moves
-  sideways with the scroll on a wide screen, a project at a time with its demo filling most of the window (Tab reaching one off to the right), with a bar
-  that works as its scrollbar (dragged, clicked along, or the keys), and a strip to swipe on a phone; About opening with
-  the photo right beside the text, the pair centred, then the story's pinned still, at least half the window wide,
-  changing step by step, all stacked on a phone;
-- the hero's parallax (half speed, 72px at most, the headline to 60%) and the intro lighting up word by word, read
-  whole by screen readers;
-- the terminal overlay: the `~/` brand, `$ whoami` and the cursor (steady with reduced motion), `$ cd` labels, every
-  demo and still in a window titled with its path that fits the image, and the glow in dark mode only;
-- DESIGN.md's rules on the rendered page: radius, shadows, display weights, no banned fonts, a left-aligned headline;
-- dark mode and that it's remembered, that the page is themed with JavaScript off, and that a saved theme since removed falls back to dark;
+- layout at 1280, 820, 390 and 360 px, and a laptop's maximised browser: the hero filling the first screen; the same gap
+  above every section, each label in a narrow left column level with its heading, all in one 1,100 px column, and one
+  column on a phone; the featured project at full width, then the `ls -l` listing with its columns lined up, a row
+  opening on a click, Enter, or the pointer resting on it (never a passing one, nor on a touch screen), and each row
+  stacked on a phone; About's photo beside its text, then the story's pinned still changing step by step;
+- the hero: the status as a terminal prompt with a blinking cursor, wrapping cleanly on a phone; the parallax (half speed,
+  72px at most, the headline to 60%); the sentence lighting up word by word, read whole by screen readers;
+- type: Space Grotesk, with IBM Plex Mono only where the terminal belongs; body text at 17px, 1.6 line height and 70
+  characters at most; six sizes; the name the largest text on the page;
+- colour: the warm near-black page and one amber accent, on links, the current nav item and link buttons only;
+- the small details: underlines that thicken on hover, an accent focus ring, one radius, controls of 44 px on a phone,
+  150-200 ms hovers (none with reduced motion), and every screenshot in the same 16:10 frame;
+- DESIGN.md's rules on the rendered page: one radius, shadows, the two families, no banned fonts, a left-aligned headline;
+- the theme following the visitor's system until they pick one, a pick remembered over the system, the page themed
+  with JavaScript off, and a saved theme since removed falling back to the system's;
 - that every theme in `THEMES` has a complete token block, and every foreground/background token pairing meets WCAG AA in each;
 - reduced motion;
 - the scroll reveal: sections waiting 24px down, their items easing in 80 ms apart, once each, and nothing held back with
@@ -96,7 +101,7 @@ browser starts; CI fails below 100% of their lines and branches.
 index.html        the markup, themed dark by the class on <html> with no JavaScript needed
 tokens.css        design tokens: spacing, type, and one colour block per theme (add a theme here and in THEMES)
 styles.css        the components, which read only the tokens
-theme.js          restores a theme the visitor chose, before first paint
+theme.js          puts on the theme the visitor chose, or else their system's, before first paint
 main.js           the content arrays and the code that renders them
 404.html          GitHub Pages' not-found page
 og.png            1200×630 link preview (from tools/og.html)

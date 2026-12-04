@@ -23,7 +23,8 @@ PAGE = (ROOT / "index.html").as_uri()
 OWN_SCRIPTS = {(ROOT / f).as_uri(): f for f in ("theme.js", "main.js")}
 SECTIONS = ["about", "projects", "skills", "contact"]
 SKILL_BLOCKS = 8
-CHOSEN = ("#3D52A0", "#7091E6", "#8697C4", "#ADBBDA", "#EDE8F5")   # the palette chosen for the site (design/palettes.py)
+PAGE_BG, AMBER = "#1D1815", "#FFB000"   # the palette's two fixed points (design/palettes.py): the dark page, the one accent
+MONO_PLACES = ".prompt, .palette, kbd, .tags, .ls, .skill ul"   # where the terminal's type belongs, and nowhere else
 WIDTHS = (1280, 820, 390, 360)
 DEMOS = 8
 NETWORK_CHECKS = 4          # the W3C validator, figures against the READMEs, commits against GitHub, and outbound links
@@ -246,22 +247,24 @@ def check_structure(pg):
           pg.locator(".skill").count() == SKILL_BLOCKS and pg.evaluate("[...document.querySelectorAll('.skill')].every(s => s.querySelector('h3') && s.querySelectorAll('li').length >= 4)"))
     check("%d projects, each with a live demo, a write-up or guide, and its source" % DEMOS,
           pg.locator(".project").count() == DEMOS and pg.evaluate("""[...document.querySelectorAll('.project')].every(p => {
-              const hrefs = [...p.querySelectorAll('.links a')].map(a => a.href);
-              return p.querySelector('.links .btn.primary') && hrefs.some(h => /github\\.com\\/luke-zhang-cs-py\\/[^/]+$/.test(h)) && hrefs.length >= 3; })"""))
+              const hrefs = [...p.querySelectorAll('a')].map(a => a.href), demo = PROJECTS.find(x => x.id === p.id).demo;
+              return hrefs.includes(demo) && hrefs.some(h => /github\\.com\\/luke-zhang-cs-py\\/[^/]+$/.test(h)) && hrefs.length >= 3; })"""))
     check("the first thing Tab reaches is Skip to content", pg.evaluate("document.querySelector('a[href], button').className") == "skip")
     # the title is a line of its own: it starts at the headline's left edge, below the middle of the name's text (the
-    # h1's first text node). Not "below the name's box": at 144px the font's own box runs a few px past its line.
+    # h1's first text node). Not "below the name's box": at display size the font's own box runs a few px past its line.
     head = pg.evaluate("""(h => { const t = h.querySelector('.title').getBoundingClientRect(), s = getComputedStyle(h.querySelector('.title')), r = document.createRange();
         r.setStart(h.firstChild, 0); r.setEnd(h.firstChild, h.firstChild.textContent.trimEnd().length); const n = r.getBoundingClientRect();
         return [h.textContent.replace(/\\s+/g, ' ').trim(), getComputedStyle(h).fontWeight, s.fontWeight, s.fontSize, s.display,
                 Math.abs(t.left - h.getBoundingClientRect().left) <= 1 && t.top > (n.top + n.bottom) / 2]; })(document.querySelector('h1'))""")
-    check("the headline is the name, then 'Machine Learning and AI Engineer' on its own line in the light display weight under the name's heavy one",
-          head == ["Luke Zhang Machine Learning and AI Engineer", "800", "200", "48px", "block", True], head)
+    check("the headline is the name, then 'Machine Learning and AI Engineer' on its own line, light (300) under the name's bold (700), a section heading's size",
+          head == ["Luke Zhang Machine Learning and AI Engineer", "700", "300", "40px", "block", True], head)
     check("the page has one h1 and headings in order", pg.locator("h1").count() == 1 and
           pg.evaluate("[...document.querySelectorAll('h1,h2,h3')].every((h, i, a) => !i || +h.tagName[1] <= +a[i-1].tagName[1] + 1)"))
     check("every date is machine-readable (<time datetime>)",
           pg.evaluate("[...document.querySelectorAll('time')].every(t => /^\\d{4}-\\d{2}$/.test(t.getAttribute('datetime') || ''))"))
-    parts = pg.evaluate("[...document.querySelectorAll('[data-tests]')].map(b => +b.textContent.replace(/,/g, ''))")
+    # each project's own count, from its facts (the listing shows one fact a row, so not every count is on screen)
+    parts = pg.evaluate("""PROJECTS.map(p => { const d = document.createElement('div'); d.innerHTML = p.impact.map(i => i.html).join(' ');
+        const b = d.querySelector('[data-tests]'); return b ? +b.textContent.replace(/,/g, '') : null; }).filter(n => n !== null)""")
     total = pg.evaluate("+document.querySelector('[data-tests-total]').textContent.replace(/,/g, '')")
     check("the test total (%d) is the sum of the projects' own counts" % total, len(parts) == DEMOS and sum(parts) == total, "%s = %d" % (parts, sum(parts)))
 
@@ -288,9 +291,9 @@ def check_components(pg):
     pg.click(".skill:nth-child(4) summary"); pg.focus(".skill:nth-child(6) summary"); pg.keyboard.press("Enter")
     opened = skills()
     pg.click(".skill:nth-child(4) summary"); pg.focus(".skill:nth-child(6) summary"); pg.keyboard.press("Enter")
-    check("skills are a row per group, all closed, the name in display type with its count; a click or Enter opens one to list "
+    check("skills are a row per group, all closed, the name an item heading with its count; a click or Enter opens one to list "
           "its skills, its + turned to a minus, and closes it again",
-          all(s == ["DETAILS", False, "48px", True, False, '"+" / ""'] for s in closed)
+          all(s == ["DETAILS", False, "22px", True, False, '"+" / ""'] for s in closed)
           and [s[1] for s in opened] == [False, False, False, True, False, True, False, False]
           and all(s[4] == s[1] and s[5] == ('"−" / ""' if s[1] else '"+" / ""') for s in opened)
           and not any(s[1] for s in skills()), (closed[:1], opened[3:6]))
@@ -356,12 +359,17 @@ def check_palette(pg):
     pg.mouse.click(4, 4)   # the backdrop
     check("clicks inside the palette leave it open, and a click on the backdrop closes it", inside and not is_open(), inside)
 
-    pg.click('.chip[data-filter="Computer vision"]')
-    pg.keyboard.press("Control+k"); pg.keyboard.type("tally")
-    pg.locator("#paletteList li").first.click(); pg.wait_for_timeout(1500)
-    tally = pg.evaluate("""[document.querySelectorAll('.project:not([hidden])').length,
-                            (r => r.top < innerHeight && r.bottom > 0 && r.left >= 0 && r.right <= innerWidth)(document.getElementById('tally').getBoundingClientRect())]""")
-    check("clicking a project in the palette clears the filter and goes to its card, in the pinned row too", tally == [DEMOS, True] and not is_open(), tally)
+    # a row of the listing (filtered out first) and the featured project: [projects shown, in view, row opened]
+    went = {}
+    for query, pid in (("tally", "tally"), ("toronto", "transit")):
+        pg.click('.chip[data-filter="Computer vision"]')
+        pg.keyboard.press("Control+k"); pg.keyboard.type(query)
+        pg.locator("#paletteList li").first.click(); pg.wait_for_timeout(1500)
+        went[pid] = pg.evaluate("""id => (p => [document.querySelectorAll('.project:not([hidden])').length,
+            (r => r.top < innerHeight && r.bottom > 0)(p.getBoundingClientRect()),
+            p.querySelector('.ls-toggle') ? p.querySelector('.ls-toggle').getAttribute('aria-expanded') === 'true' && !p.querySelector('.ls-more').hidden : null])(document.getElementById(id))""", pid)
+    check("clicking a project in the palette clears the filter and goes to it, opening it if it's a row of the listing",
+          went == {"tally": [DEMOS, True, True], "transit": [DEMOS, True, None]} and not is_open(), went)
 
     theme = lambda: pg.evaluate(THEME_NOW)
     start, flips = theme(), []
@@ -439,14 +447,11 @@ THEME_NOW = r"(document.documentElement.className.match(/(?:^|\s)theme-(\S+)/) |
 # Every foreground/background pairing the stylesheet uses, by token. Text needs 4.5:1 (WCAG 1.4.3); form-field
 # edges and the focus ring need 3:1 (1.4.11). Checked from the tokens rather than the rendered page, so pairs that
 # only show up in a state the DOM scan never sees (the palette's selected row, an error) are covered too.
-TEXT_PAIRS = [(f, b) for f in ("text-primary", "text-muted", "text-subtle", "accent")
-              for b in ("bg", "surface", "surface-subtle")]
-# accent-subtle (the status pill, the results row, the palette's selected row) carries only these; the palettes in
-# design/palettes.json guarantee text-primary on it, and text-subtle and accent fall short there in light. That
-# the stylesheet really keeps to these is held by the rendered scan of the open palette in check_tokens, and of
-# the page in check_theme.
-TEXT_PAIRS += [(f, "accent-subtle") for f in ("text-primary", "text-muted", "accent-hover")]
-TEXT_PAIRS += [("text-on-accent", "accent"), ("text-on-accent", "accent-hover"), ("danger", "surface"), ("danger", "bg")]
+# Every text colour on every ground it's used on: the page and the surface (panels). The stylesheet's mixes (the
+# palette's selected row, a hovered primary button) are held by the rendered scans in check_tokens and check_theme.
+TEXT_PAIRS = [(f, b) for f in ("text-primary", "text-muted", "accent") for b in ("bg", "surface")]
+TEXT_PAIRS += [("text-on-accent", "accent"), ("danger", "surface"), ("danger", "bg")]
+# a control's edge and the focus ring, 3:1 against what's around them
 UI_PAIRS = [("border-strong", "bg"), ("border-strong", "surface"), ("accent", "bg"), ("accent", "surface"), ("danger", "bg")]
 
 
@@ -486,9 +491,13 @@ def check_tokens(browser):
     check("every theme in THEMES has a .theme-<name> block setting the same tokens as the default (%s)" % ", ".join(themes),
           all(t in blocks and blocks[t] == first for t in themes) and len(first) > 10,
           {t: sorted(blocks.get(t, set()) ^ first) for t in themes})
-    dark = re.search(r"\.theme-dark\s*\{([^}]*)\}", (ROOT / "tokens.css").read_text(encoding="utf-8")).group(1).upper()
-    check("the dark theme, the default, is the palette chosen for the site: each of %s used as it is" % " ".join(CHOSEN),
-          all(c in dark for c in CHOSEN), [c for c in CHOSEN if c not in dark])
+    css = (ROOT / "tokens.css").read_text(encoding="utf-8")
+    tok = lambda block, name: re.search(r"--color-%s:(#[0-9A-Fa-f]{6})" % name, re.search(r"\.theme-%s\s*\{([^}]*)\}" % block, css).group(1)).group(1).upper()
+    dark = {n: tok("dark", n) for n in ("bg", "accent")}
+    light_accent = tok("light", "accent")
+    hue = lambda h: (lambda r, g, b: (60 * (((g - b) / (max(r, g, b) - min(r, g, b))) % 6)) if max(r, g, b) == r else None)(*(int(h[i:i + 2], 16) for i in (1, 3, 5)))
+    check("the palette keeps the warm near-black %s as the page and one amber accent %s, deepened in light but the same hue" % (PAGE_BG, AMBER),
+          dark == {"bg": PAGE_BG, "accent": AMBER} and abs(hue(light_accent) - hue(AMBER)) < 3, (dark, light_accent, hue(light_accent), hue(AMBER)))
     short = {}
     for t in themes:
         short[t] = token_contrast(pg, t)
@@ -511,7 +520,7 @@ def check_no_js(browser):
         getComputedStyle(document.documentElement).colorScheme,
         [...document.querySelectorAll('#themeBtn svg')].map(s => getComputedStyle(s).display).join()]""")
     check("with JavaScript off the page is still themed dark: the class, background, colour-scheme and toggle icon",
-          seen == ["theme-dark", "rgb(11, 18, 40)", "dark", "none,block"], seen)   # svg in a flex box: block
+          seen == ["theme-dark", "rgb(29, 24, 21)", "dark", "none,block"], seen)   # svg in a flex box: block
     fail = contrast_failures(pg)
     check("with JavaScript off, the text that's there meets WCAG AA contrast", not fail, fail[:4])
     check("with JavaScript off nothing waits hidden for a scroll reveal: every element is at full opacity, none moved",
@@ -530,20 +539,22 @@ HELD_BACK = """[...document.querySelectorAll('main *')].filter(e => { const s = 
 def check_script_fails(browser):
     """JavaScript on, but main.js never arrives (a dropped connection, a blocked file): theme.js has run, and
     nothing may be left hidden waiting for a reveal that will never come."""
-    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    context = browser.new_context(viewport={"width": 1280, "height": 900}, color_scheme="dark")
     context.route(lambda url: url.endswith("/main.js"), lambda route: route.abort())
     pg = context.new_page()
     pg.goto(PAGE); pg.wait_for_timeout(300)
     seen = pg.evaluate("[typeof PROFILE, document.documentElement.className]")
     held = pg.evaluate(HELD_BACK)
     # theme.js alone must leave a first visit's class as it is (it once made it theme-null, which main.js hid)
-    check("if main.js fails to load, every section is still shown, and theme.js alone keeps the page theme-dark",
+    check("if main.js fails to load, every section is still shown, and theme.js alone puts on the system's theme (dark here)",
           seen == ["undefined", "theme-dark js"] and held == [], (seen, held[:4]))
     context.close()   # its console holds the failed load, on purpose, so it isn't counted
     return []
 
 
 def check_demos(pg):
+    # a row's GIF loads once its row is open (nothing is fetched for a closed one), so open them all first
+    pg.evaluate("document.querySelectorAll('.ls-rows .project:not(.open) .ls-toggle').forEach(b => b.click())")
     for y in range(0, pg.evaluate("document.body.scrollHeight"), 500):
         scroll_to(pg, y)
     # Polled from here, not with wait_for_function: its string predicate is eval'd in the page, which the CSP refuses.
@@ -570,9 +581,9 @@ def check_nav(pg):
             if still >= 3: return
     def glide(click):
         """Click, look at the scroll every 40 ms for 600 ms on the way, let it settle: (positions passed through
-        between start and end, end, hash, history entries added). A smooth scroll eases in, so a long one (Projects
-        to Skills crosses the pinned row, ~9,400 px) covers little in its first 200 ms, and on a slow runner none
-        at all; a jump passes through nothing however long it's watched."""
+        between start and end, end, hash, history entries added). A smooth scroll eases in, so a long one covers
+        little in its first 200 ms, and on a slow runner none at all; a jump passes through nothing however long
+        it's watched."""
         y0, h0 = pg.evaluate("[scrollY, history.length]")
         click()
         path = []
@@ -628,61 +639,84 @@ def check_meta(pg):
 
 
 def check_theme(browser):
+    """The visitor's system setting decides the theme until they pick one on the toggle; a pick is kept, over the system."""
     pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="light")
     theme = lambda: pg.evaluate(THEME_NOW)
     toolbar = lambda: pg.evaluate("[...document.querySelectorAll('meta[name=\"theme-color\"]')].map(m => m.content).join()")
-    check("the page opens in dark mode, even on a system set to light", theme() == "dark")
+    check("a visitor whose system is light gets the light theme, the browser's toolbar to match", (theme(), toolbar()) == ("light", "#F8F6F5"), (theme(), toolbar()))
     pg.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))"); pg.wait_for_timeout(700)
+    light_fail = contrast_failures(pg)
+    check("light mode: all text meets WCAG AA contrast", not light_fail, light_fail[:4])
+    pg.emulate_media(color_scheme="dark"); pg.wait_for_timeout(400)
+    to_dark = (theme(), toolbar())
     dark_fail = contrast_failures(pg)
+    pg.emulate_media(color_scheme="light"); pg.wait_for_timeout(400)
+    to_light = (theme(), toolbar())
+    check("until the visitor picks, a change to the system's setting is followed, both ways",
+          (to_dark, to_light) == (("dark", PAGE_BG), ("light", "#F8F6F5")), (to_dark, to_light))
     check("dark mode: all text meets WCAG AA contrast", not dark_fail, dark_fail[:4])
-    pg.emulate_media(color_scheme="dark"); pg.emulate_media(color_scheme="light"); pg.wait_for_timeout(100)
-    check("a system theme change doesn't override it", theme() == "dark")
     before = pg.evaluate("getComputedStyle(document.body).backgroundColor")
     pg.click("#themeBtn"); pg.wait_for_timeout(400)
     after = pg.evaluate("getComputedStyle(document.body).backgroundColor")
-    check("the theme button switches to light", theme() == "light" and before != after, (before, after))
-    check("the browser toolbar colour follows the chosen theme", toolbar() == "#EDE8F5", toolbar())
-    light_fail = contrast_failures(pg)
-    check("light mode: all text meets WCAG AA contrast", not light_fail, light_fail[:4])
-    reload_page(pg)
-    check("a choice of light is remembered after a reload", theme() == "light")
+    check("the theme button switches to dark, and the pick is saved",
+          theme() == "dark" and before != after and pg.evaluate("localStorage.getItem('theme')") == "dark", (before, after))
+    pg.emulate_media(color_scheme="dark"); pg.emulate_media(color_scheme="light"); pg.wait_for_timeout(200)
+    check("once picked, a change to the system's setting leaves the theme alone", theme() == "dark")
+    reload_page(pg)   # the system still light
+    check("a pick of dark is remembered after a reload, over a light system", theme() == "dark")
     pg.click("#themeBtn"); pg.wait_for_timeout(400)
-    check("the button switches back to dark, and remembers that too",
-          theme() == "dark" and pg.evaluate("localStorage.getItem('theme')") == "dark" and toolbar() == "#0B1228", toolbar())
+    check("the button switches back to light, and remembers that too",
+          theme() == "light" and pg.evaluate("localStorage.getItem('theme')") == "light" and toolbar() == "#F8F6F5", toolbar())
     if SHOTS:
         scroll_to(pg, "document.getElementById('projects').getBoundingClientRect().top + scrollY"); pg.wait_for_timeout(1200)
-        pg.screenshot(path=SHOTS + "/pf-dark.png")
+        pg.screenshot(path=SHOTS + "/pf-light.png")
     errors = close_page(pg)
     d = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
-    check("a visitor whose system is dark gets dark mode too", d.evaluate(THEME_NOW) == "dark")
+    check("a visitor whose system is dark gets dark mode", d.evaluate(THEME_NOW) == "dark")
     errors += close_page(d)
     # a theme saved by an older version of the site, since removed
-    s = open_page(browser, init="localStorage.setItem('theme', 'sepia')", viewport={"width": 1280, "height": 900})
+    s = open_page(browser, init="localStorage.setItem('theme', 'sepia')", viewport={"width": 1280, "height": 900}, color_scheme="dark")
     seen = s.evaluate("[document.documentElement.className.match(/theme-\\S+/g).join(), getComputedStyle(document.body).backgroundColor, "
                       "document.getElementById('themeBtn').getAttribute('aria-label')]")
-    check("a saved theme that no longer exists opens dark instead, with the button offering light",
-          seen == ["theme-dark", "rgb(11, 18, 40)", "Switch to light theme"], seen)
+    check("a saved theme that no longer exists falls back to the system's (dark here), with the button offering light",
+          seen == ["theme-dark", "rgb(29, 24, 21)", "Switch to light theme"], seen)
     return errors + close_page(s)
 
 
-# DESIGN.md's rules, read off every element of the rendered page: the list of what breaks them.
-DESIGN_RULES = r"""() => {
-  const controls = 'button, input, textarea, select, a.btn, .chip, kbd, .skip, dialog', bad = [];
-  const banned = /\b(inter|roboto|open sans|arial|system-ui|-apple-system|segoe ui|helvetica)\b/i;
+# DESIGN.md's rules, read off every element of the rendered page: the list of what breaks them. One radius for
+# everything that draws a box; a shadow only on the dialog; the site's two families and no banned ones; the terminal's
+# type only in its places (passed in); the headline on the column's left edge.
+DESIGN_RULES = r"""(places) => {
+  const bad = [], banned = /\b(inter|roboto|open sans|arial|system-ui|-apple-system|segoe ui|helvetica)\b/i;
+  const radius = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--radius'));
   for (const el of document.querySelectorAll('body, body *')) {
     const s = getComputedStyle(el), name = el.tagName + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '');
-    const radius = Math.max(...[s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomLeftRadius, s.borderBottomRightRadius]
-                                .flatMap(v => v.split(' ').map(parseFloat)));
-    if (radius > (el.matches(controls) ? 4 : 0)) bad.push('radius ' + radius + ' on ' + name);
+    const radii = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomLeftRadius, s.borderBottomRightRadius].flatMap(v => v.split(' ').map(parseFloat));
+    if (radii.some(r => r && r !== radius)) bad.push('radius ' + radii.join('/') + ' on ' + name);
     if (s.boxShadow !== 'none' && !el.matches('dialog')) bad.push('shadow on ' + name);
     if (banned.test(s.fontFamily)) bad.push('banned font on ' + name + ': ' + s.fontFamily);
-    if (/bricolage/i.test(s.fontFamily.split(',')[0]) && !['200', '800'].includes(s.fontWeight)) bad.push('display weight ' + s.fontWeight + ' on ' + name);
+    const text = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && el.getClientRects().length;
+    const family = s.fontFamily.split(',')[0].replace(/"/g, '');
+    if (text && !['Space Grotesk', 'IBM Plex Mono'].includes(family)) bad.push('font ' + family + ' on ' + name);
+    if (text && family === 'IBM Plex Mono' && !el.closest(places)) bad.push('monospace outside the terminal on ' + name);
   }
   const h1 = document.querySelector('h1'), wrap = h1.closest('.wrap');
   const edge = wrap.getBoundingClientRect().left + parseFloat(getComputedStyle(wrap).paddingLeft);
   if (!['start', 'left'].includes(getComputedStyle(h1).textAlign) || Math.abs(h1.getBoundingClientRect().left - edge) > 1) bad.push('headline not left-aligned');
   return bad;
 }"""
+
+# Every control a phone shows, with its size: the ones under 44 x 44 px.
+SMALL_TARGETS = """[...document.querySelectorAll('.btn, .chip, .icon-btn, .bar nav a, .ls-toggle, .ls-links a, .ls-extra a, .skill summary, details.inside summary, .field input, .field textarea')]
+    .filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
+    .map(e => { const r = e.getBoundingClientRect(); return [e.className || e.tagName, Math.round(r.width), Math.round(r.height)]; })
+    .filter(([, w, h]) => w < 44 || h < 44)"""
+
+# Per section: its top padding, label box, heading box, and the label's text (rounded px).
+RHYTHM = """[...document.querySelectorAll('main section')].map(s => { const l = s.querySelector('.label').getBoundingClientRect(), h = s.querySelector('h2').getBoundingClientRect(),
+    r = s.getBoundingClientRect(); return {id: s.id, pad: parseFloat(getComputedStyle(s).paddingTop), left: Math.round(r.left), right: Math.round(r.right),
+    label: [Math.round(l.left), Math.round(l.right), Math.round(l.top), Math.round(l.bottom)], heading: [Math.round(h.left), Math.round(h.top), Math.round(h.bottom)],
+    text: s.querySelector('.label').textContent}; })"""
 
 
 def check_layout(browser):
@@ -695,16 +729,11 @@ def check_layout(browser):
         visible = m.locator(".bar nav a:visible").count()
         check("at %d px the section links are still in the header" % w, visible == len(SECTIONS), "%d visible" % visible)
         if w == 390:
-            strip = m.evaluate("""(el => [document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(el).overflowX,
-                getComputedStyle(el).scrollSnapType, getComputedStyle(document.querySelector('.project')).scrollSnapAlign,
-                el.scrollWidth > el.clientWidth, getComputedStyle(document.querySelector('.rail-pin')).position,
-                [...document.querySelectorAll('.project')].every(c => { const card = c.getBoundingClientRect(), s = c.querySelector('.shot').getBoundingClientRect(),
-                    w = c.querySelector('.window').getBoundingClientRect();
-                    return Math.abs(s.width - card.width) <= 1 && (Math.abs(w.width - s.width) <= 1 || Math.abs(w.height - s.height) <= 1); }),
-                getComputedStyle(document.getElementById('railRange')).display])(document.getElementById('projectList'))""")
-            check("at 390 px the projects are a strip to swipe that snaps to each one, nothing pins, no bar (the strip has the browser's own), "
-                  "and each demo spans its card (or the screen's height)",
-                  strip == [False, "auto", "x mandatory", "start", True, "static", True, "none"], strip)
+            # each row of the listing stacks its name, result, tech and links, nothing cut short
+            rows = m.evaluate("""[...document.querySelectorAll('.ls-rows .project')].map(li => {
+                const parts = ['.ls-name', '.ls-result', '.ls-tech', '.ls-links'].map(s => li.querySelector(s).getBoundingClientRect());
+                return parts.every((r, i) => !i || r.top >= parts[i - 1].bottom - 1) && li.querySelector('.ls-result').scrollWidth <= li.querySelector('.ls-result').clientWidth + 1; })""")
+            check("at 390 px each row of the listing stacks its name, result, tech and links instead of squeezing them", rows == [True] * (DEMOS - 1), rows)
             story = m.evaluate("""[getComputedStyle(document.getElementById('storyMedia')).display, [...document.querySelectorAll('.step')].map(s => {
                 const media = s.querySelector('.step-media'), m = media.getBoundingClientRect(), t = s.querySelector('.step-text').getBoundingClientRect();
                 return getComputedStyle(media).display === 'block' && m.height > 0 && m.bottom <= t.top + 1; })]""")
@@ -713,33 +742,55 @@ def check_layout(browser):
             intro = m.evaluate("""(a => { const t = document.querySelector('.intro-text').getBoundingClientRect(), h = document.getElementById('aboutTitle').getBoundingClientRect();
                 return [Math.round(a.width), a.bottom <= t.top, Math.abs(a.left - h.left) <= 1, Math.abs(t.left - h.left) <= 1]; })(document.getElementById('avatar').getBoundingClientRect())""")
             check("at 390 px About opens with the photo (240 px) above the who-am-I text, both on the column's edge", intro == [240, True, True, True], intro)
+            # one column: each label above its heading, the same gap in every section, all on one left edge
+            rhythm = m.evaluate(RHYTHM)
+            gaps = {r["heading"][1] - r["label"][3] for r in rhythm}
+            check("below 800 px a single column: each section's label above its heading, the same gap in every one, every section on one left edge",
+                  len(gaps) == 1 and all(r["label"][0] == r["heading"][0] == rhythm[0]["left"] for r in rhythm), rhythm)
+            m.evaluate("document.querySelectorAll('.ls-rows .project:not(.open) .ls-toggle').forEach(b => b.click())")   # the rows' links and Play buttons too
+            small = m.evaluate(SMALL_TARGETS)
+            check("at 390 px every control is at least 44 x 44 px", not small, small[:4])
+            # the status wraps with a hanging indent: every line after the first starts where the text after "$ " does
+            prompt = m.evaluate("""(p => { const r = document.createRange(); r.selectNodeContents(p); const lines = [...new Set([...r.getClientRects()].map(x => Math.round(x.top)))];
+                const left = t => Math.min(...[...r.getClientRects()].filter(x => Math.round(x.top) === t).map(x => x.left));
+                return [lines.length, Math.round(left(lines[0]) - p.getBoundingClientRect().left), lines.slice(1).map(t => Math.round(left(t) - p.getBoundingClientRect().left)),
+                        Math.round(parseFloat(getComputedStyle(p).paddingLeft))]; })(document.getElementById('heroStatus'))""")
+            check("at 390 px the status line wraps cleanly: its later lines line up after the \"$ \", like a terminal's",
+                  prompt[0] >= 2 and prompt[1] == 0 and all(abs(x - prompt[3]) <= 1 for x in prompt[2]), prompt)
             if SHOTS:
                 m.screenshot(path=SHOTS + "/pf-390.png")
         errors += close_page(m)
-    # A laptop's maximised browser (1536 x 760: a 1920 x 1200 screen at 125%, less the taskbar and the toolbars)
-    # pins the row too, with its bar, every project's text fitting beside its demo without a scrollbar of its own;
-    # a 1280 x 720 window, narrower and shorter, keeps the strip.
-    lap = open_page(browser, viewport={"width": 1536, "height": 760}); lap.wait_for_timeout(300)
-    laptop = lap.evaluate("""[document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(document.getElementById('railRange')).display,
-        [...document.querySelectorAll('.project .body')].filter(b => b.scrollHeight > b.clientHeight + 1).map(b => b.parentElement.id)]""")
+    # A laptop's maximised browser (1536 x 790: a 1920 x 1200 screen at 125%, less the taskbar and the toolbars): the
+    # hero fills most of the first screen, its figures in view, the name on the same left edge as the sections' labels.
+    lap = open_page(browser, viewport={"width": 1536, "height": 790}); lap.wait_for_timeout(400)
+    hero = lap.evaluate("""(h => [h.getBoundingClientRect().height / (innerHeight - document.querySelector('.bar').offsetHeight),
+        document.getElementById('stats').getBoundingClientRect().bottom <= innerHeight + 1,
+        Math.round(document.getElementById('heroName').getBoundingClientRect().left - document.querySelector('#about .label').getBoundingClientRect().left),
+        [...document.querySelectorAll('.hero .cta a')].slice(0, 2).map(a => [a.textContent.trim(), a.getAttribute('href')])])(document.getElementById('top'))""")
     errors += close_page(lap)
-    small = open_page(browser, viewport={"width": 1280, "height": 720}); small.wait_for_timeout(300)
-    small_pinned = small.evaluate("document.getElementById('rail').classList.contains('rail-pinned')")
-    errors += close_page(small)
-    check("a laptop's maximised browser (1536 x 760) pins the row too, with its bar, every project's text fitting beside its demo; "
-          "a 1280 x 720 window keeps the strip", laptop == [True, "block", []] and small_pinned is False, (laptop, small_pinned))
+    check("on a laptop (1536 x 790) the hero fills the first screen, its figures in view, on the sections' left edge, leading to See projects and Get in touch",
+          0.9 <= hero[0] <= 1.01 and hero[1] and hero[2] == 0 and hero[3] == [["See projects", "#projects"], ["Get in touch", "#contact"]], hero)
     p = open_page(browser, viewport={"width": 1280, "height": 900})
-    broken = p.evaluate(DESIGN_RULES)
-    check("DESIGN.md holds: radius 0 on layout and 4px at most on controls, a shadow only on the dialog, display type at 200 or 800, "
-          "no banned fonts, and the headline left-aligned", not broken, broken[:4])
+    broken = p.evaluate(DESIGN_RULES, MONO_PLACES)
+    check("DESIGN.md holds: one radius on everything that draws a box, a shadow only on the dialog, Space Grotesk with Plex Mono "
+          "only where the terminal belongs, no banned fonts, and the headline left-aligned", not broken, broken[:4])
+    # the rhythm: the same gap above every section, each label in a narrow left column level with its heading, every
+    # heading on one edge in the wide column, all within one column of 1,100 px
+    rhythm = p.evaluate(RHYTHM)
+    column = p.evaluate("(w => w.clientWidth - parseFloat(getComputedStyle(w).paddingLeft) - parseFloat(getComputedStyle(w).paddingRight))(document.querySelector('main .wrap'))")
+    check("from 800 px the same gap above every section, each lowercase label in a narrow left column level with its heading, "
+          "every heading on one edge, all in one 1,100 px column",
+          len({r["pad"] for r in rhythm}) == 1 and rhythm[0]["pad"] >= 96 and len({r["heading"][0] for r in rhythm}) == 1
+          and all(r["label"][0] == r["left"] and r["label"][1] < r["heading"][0] and r["label"][2] < r["heading"][2] and r["label"][3] > r["heading"][1]
+                  and r["text"] == r["id"] for r in rhythm) and column <= 1100, (rhythm[:2], column))
     if SHOTS:
         p.locator("#projectList").screenshot(path=SHOTS + "/pf-list.png")
     # a visitor opens one skill group, then prints (Chrome's print preview sends beforeprint, then afterprint)
     p.click(".skill:nth-child(2) summary")
     p.evaluate("dispatchEvent(new Event('beforeprint'))")
     p.emulate_media(media="print"); p.wait_for_timeout(200)
-    check("print leaves out the header, the progress bar, Back to top, demos, buttons, the photo and the row's bar, and holds nothing back for a reveal",
-          p.evaluate("['.bar', '.progress', '.to-top', '.shot', '.links', '#avatar', '#railRange'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
+    check("print leaves out the header, the progress bar, Back to top, screenshots, buttons, the photo and the listing's links, and holds nothing back for a reveal",
+          p.evaluate("['.bar', '.progress', '.to-top', '.shot', '.links', '#avatar', '.ls-links'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
           and p.evaluate(HELD_BACK) == [], p.evaluate(HELD_BACK)[:4])
     printed = p.evaluate("[...document.querySelectorAll('.skill')].map(d => d.open && d.querySelector('ul').checkVisibility())")
     p.evaluate("dispatchEvent(new Event('afterprint'))"); p.emulate_media(media="screen")
@@ -753,7 +804,7 @@ def check_motion(browser):
     rm = open_page(browser, viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
     rm.wait_for_timeout(300)
     loaded = rm.evaluate("[...document.querySelectorAll('.shot img')].filter(i => i.currentSrc.endsWith('.gif')).length")
-    buttons = rm.locator(".play:visible").count()
+    buttons = rm.evaluate("[...document.querySelectorAll('.play')].filter(b => !b.hidden).length")   # the rows' among them, in closed rows
     # Buttons all named "Play demo" are indistinguishable in a screen reader's list of buttons.
     names = set(rm.evaluate("[...document.querySelectorAll('.play')].map(b => b.getAttribute('aria-label') || '')"))
     check("reduced motion: no GIF plays by itself, each has a Play button", loaded == 0 and buttons == DEMOS and len(names) == DEMOS and "" not in names,
@@ -765,7 +816,7 @@ def check_motion(browser):
     rm.set_viewport_size({"width": 1280, "height": 900}); rm.wait_for_timeout(300)
     rm.locator(".play").first.click(); rm.wait_for_timeout(800)
     check("reduced motion: Play shows that demo",
-          rm.evaluate("document.querySelector('.shot img').currentSrc.endsWith('.gif') && !document.querySelector('.shot img').hidden"))
+          rm.evaluate("document.querySelector('.featured .shot img').currentSrc.endsWith('.gif') && !document.querySelector('.featured .shot img').hidden"))
     rm.keyboard.press("Control+k"); rm.keyboard.type("skills"); rm.keyboard.press("Enter"); rm.wait_for_timeout(100)
     check("reduced motion: the palette jumps to a section at once, with no smooth scroll",
           rm.evaluate("Math.abs(document.getElementById('skills').getBoundingClientRect().top) < 120"))
@@ -775,10 +826,10 @@ def check_motion(browser):
     scroll_to(rm, 400)
     still = rm.evaluate("""[new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42, +getComputedStyle(document.getElementById('heroName')).opacity,
         document.querySelectorAll('#heroLede .word').length, document.getElementById('heroLede').textContent === PROFILE.lede,
-        document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(document.getElementById('projectList')).scrollSnapType,
-        getComputedStyle(document.querySelector('#heroName .title'), '::after').animationName, getComputedStyle(document.getElementById('railRange')).display]""")
-    check("reduced motion: the hero holds still (no drift, no fade, the cursor steady), the intro is the plain paragraph, and the projects are a strip to swipe, with no bar",
-          still == [0, 1, 0, True, False, "x mandatory", "none", "none"], still)
+        getComputedStyle(document.querySelector('.cursor')).animationName,
+        ['a', '.btn', '.chip', '.bar nav a', '.ls-toggle'].every(s => getComputedStyle(document.querySelector(s)).transitionDuration.split(',').every(d => parseFloat(d) === 0))]""")
+    check("reduced motion: the hero holds still (no drift, no fade, the cursor steady), the sentence is the plain paragraph, and hovers change at once",
+          still == [0, 1, 0, True, "none", True], still)
     return close_page(rm)
 
 
@@ -808,52 +859,61 @@ def check_reveal(browser):
           all(s[:3] == [True, 1, 0] for s in again), again[:3])
     bar = lambda: pg.evaluate("""(() => { const c = getComputedStyle(document.getElementById('progress'));
         return [new DOMMatrix(c.transform).a, c.position, c.top, c.height, c.backgroundColor]; })()""")
-    accent = pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim()")
-    rgb = "rgb(%d, %d, %d)" % tuple(int(accent[i:i + 2], 16) for i in (1, 3, 5))
+    muted = pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim()")   # the accent is kept for links
+    rgb = "rgb(%d, %d, %d)" % tuple(int(muted[i:i + 2], 16) for i in (1, 3, 5))
     scroll_to(pg, 0); top = bar()
     scroll_to(pg, "(document.documentElement.scrollHeight - innerHeight) / 2"); mid = bar()
     scroll_to(pg, "document.documentElement.scrollHeight"); end = bar()
     css_only = pg.evaluate("CSS.supports('animation-timeline: scroll()') && document.getElementById('progress').style.transform === ''")
-    check("the progress bar is a 3px accent line fixed to the top that fills with the scroll, in CSS alone: empty, half, full",
+    check("the progress bar is a 3px line in the muted tone fixed to the top that fills with the scroll, in CSS alone: empty, half, full",
           css_only and top[1:] == ["fixed", "0px", "3px", rgb] and top[0] < .01 and abs(mid[0] - .5) < .03 and end[0] > .99,
           (css_only, top, mid[0], end[0]))
     return close_page(pg)
 
 
-# Each word of the intro: 'lit' (text-primary), 'dim' (text-subtle) or 'mid'. Chrome gives color-mix() as
+# Each word of the intro: 'lit' (text-primary), 'dim' (text-muted) or 'mid'. Chrome gives color-mix() as
 # color(srgb ...) with 0-1 channels, so both forms are read.
 LEDE_WORDS = """(() => { const rgb = c => { const n = c.match(/[\\d.]+/g).map(Number); return c.startsWith('color(') ? n.slice(0, 3).map(v => Math.round(v * 255)) : n.slice(0, 3); };
   const probe = t => { const i = document.createElement('i'); i.style.color = 'var(--color-text-' + t + ')'; document.body.append(i);
                        const c = rgb(getComputedStyle(i).color); i.remove(); return c; };
-  const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 1), dim = probe('subtle'), lit = probe('primary');
+  const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 1), dim = probe('muted'), lit = probe('primary');
   return [...document.querySelectorAll('#heroLede .word')].map(w => { const c = rgb(getComputedStyle(w).color); return near(c, lit) ? 'lit' : near(c, dim) ? 'dim' : 'mid'; });
 })()"""
 
 
 def check_scrolling(browser):
-    """The hero's parallax, the intro lighting up, the About story and the projects row, as the browser's own
-    scroll-driven animations and IntersectionObserver draw them, at 1280 x 900."""
-    pg = open_page(browser, viewport={"width": 1280, "height": 900})
+    """The hero, its parallax and its sentence lighting up, the type, the accent, the About story, the projects listing
+    and the small details, at 1280 x 900, as the browser's own scroll-driven animations and IntersectionObserver draw them."""
+    pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
     pg.wait_for_timeout(600)
-    # the terminal overlay: a window "hugs" its image when its inside (less the title bar and hairlines) has the image's ratio
-    term = pg.evaluate("""(() => { const brand = document.querySelector('.brand'), h1 = document.getElementById('heroName'), who = h1.previousElementSibling;
-        const hugs = w => { const r = w.getBoundingClientRect(), img = w.querySelector('img');
-            return Math.abs((r.width - 2) / (r.height - 26) / (img.getAttribute('width') / img.getAttribute('height')) - 1) < 0.02; };
-        return {brand: [brand.textContent, getComputedStyle(brand).fontFamily.split(',')[0].replace(/"/g, ''), brand.getAttribute('aria-label')],
-                whoami: [who.textContent, who.getAttribute('aria-hidden')], cursor: getComputedStyle(h1.querySelector('.title'), '::after').animationName,
-                label: getComputedStyle(document.querySelector('.eyebrow'), '::before').content,
-                demos: [...document.querySelectorAll('.project')].map(p => { const w = p.querySelector('.shot .window'); return w.dataset.path === '~/' + p.id + '/demo.gif' && hugs(w); }),
-                stills: [...document.querySelectorAll('.story-media .window')].map(w => w.dataset.path),
-                glow: getComputedStyle(document.querySelector('.eyebrow')).textShadow !== 'none'}; })()""")
-    pg.click("#themeBtn"); pg.wait_for_timeout(300)
-    light_glow = pg.evaluate("getComputedStyle(document.querySelector('.eyebrow')).textShadow")
-    pg.click("#themeBtn"); pg.wait_for_timeout(300)
-    check("the terminal overlay: a ~/ path for the brand, $ whoami (silent to screen readers) over the name and a blinking cursor after the title, "
-          "$ cd labels, every demo and still in a window titled with its path and hugging it, a glow in dark mode only",
-          term["brand"] == ["~/luke-zhang", "IBM Plex Mono", "Luke Zhang"] and term["whoami"] == ["$ whoami", "true"] and term["cursor"] == "cursor"
-          and term["label"] == '"$ cd ~/"' and term["demos"] == [True] * DEMOS
-          and term["stills"] == ["~/almanac/still.webp", "~/ipo/still.webp", "~/faces/still.webp", "~/chess/still.webp"]
-          and term["glow"] and light_glow == "none", (term, light_glow))
+    # the terminal where it belongs: the status as a prompt in mono, its "$ " silent to screen readers, a blinking cursor
+    term = pg.evaluate("""(p => [p.textContent, getComputedStyle(p).fontFamily.split(',')[0].replace(/"/g, ''), p.querySelector('.ps1').getAttribute('aria-hidden'),
+        getComputedStyle(p.querySelector('.cursor')).animationName, document.querySelector('.brand').textContent])(document.getElementById('heroStatus'))""")
+    check("the status is a terminal prompt: in mono, its \"$ \" silent to screen readers, a blinking block cursor after it",
+          term == ["$ status: looking for Summer 2027 internships", "IBM Plex Mono", "true", "cursor", "Luke Zhang"], term)
+    # the type: body text, how many sizes, the name the largest, large headings tighter
+    kind = pg.evaluate("""(() => { const body = [...document.querySelectorAll('.intro p, .step p:not(.in), .pitch, .contact p, .story-coda')].map(p => { const s = getComputedStyle(p);
+            const probe = document.createElement('span'); probe.textContent = '0'.repeat(70); probe.style.cssText = 'position:absolute;white-space:nowrap;font:' + s.font;
+            document.body.append(probe); const seventy = probe.getBoundingClientRect().width; probe.remove();
+            return [s.fontSize, (parseFloat(s.lineHeight) / parseFloat(s.fontSize)).toFixed(2), p.getBoundingClientRect().width <= seventy + 1]; });
+        const text = [...document.querySelectorAll('body *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length);
+        const name = document.getElementById('heroName'), size = e => parseFloat(getComputedStyle(e).fontSize);
+        return {body: body, rivals: text.filter(e => e !== name && size(e) >= size(name)).map(e => e.className || e.tagName),
+                sizes: [...new Set(text.map(size))].sort((a, b) => a - b),
+                tight: ['h1', '.section > .title', '.featured h3'].map(s => parseFloat(getComputedStyle(document.querySelector(s)).letterSpacing) < 0)}; })()""")
+    check("type: body text at 17px with a 1.6 line height and lines of 70 characters at most, six sizes in all, the name the largest text on the page, large headings set tighter",
+          all(b == ["17px", "1.60", True] for b in kind["body"]) and len(kind["body"]) >= 5 and not kind["rivals"] and len(kind["sizes"]) <= 6 and all(kind["tight"]),
+          (kind["body"][:2], kind["rivals"][:3], kind["sizes"], kind["tight"]))
+    # the amber: on links (the nav's current item among them) and the buttons that are links, and nowhere else
+    amber = pg.evaluate("""(() => { const probe = document.createElement('i'); probe.style.color = 'var(--color-accent)'; document.body.append(probe);
+        const c = getComputedStyle(probe).color; probe.remove(); const bad = [];
+        for (const el of document.querySelectorAll('body, body *')) { if (!el.getClientRects().length) continue; const s = getComputedStyle(el), name = el.className || el.tagName;
+          if (s.color === c && !el.matches('a:not(.btn)')) bad.push('text: ' + name);
+          if (s.backgroundColor === c && !el.matches('.btn.primary, .skip')) bad.push('background: ' + name);
+          if ([s.borderTopColor, s.borderBottomColor].includes(c) && parseFloat(s.borderTopWidth) && !el.matches('.btn.primary')) bad.push('border: ' + name); }
+        return [bad, c, getComputedStyle(document.querySelector('.bar nav a[aria-current]') || document.body).color]; })()""")
+    check("the amber accent is only on links (the current nav item among them) and the buttons that are links", not amber[0], amber[0][:4])
+
     hero = lambda: pg.evaluate("""[Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42 * 10) / 10,
         Math.round(getComputedStyle(document.getElementById('heroName')).opacity * 100) / 100]""")
     at = {}
@@ -866,108 +926,100 @@ def check_scrolling(browser):
     split = pg.evaluate("""(p => [p.querySelectorAll('.word').length, PROFILE.lede.split(/\\s+/).length, p.querySelector('.visually-hidden').textContent,
         p.querySelectorAll('[aria-hidden="true"] .word').length === p.querySelectorAll('.word').length])(document.getElementById('heroLede'))""")
     spoken = pg.locator("#heroLede").aria_snapshot()
-    check("the intro is a span per word, hidden from screen readers, which read one hidden copy instead: the sentence once, whole",
+    check("the sentence is a span per word, hidden from screen readers, which read one hidden copy instead: the sentence once, whole",
           split == [split[1], split[1], lede, True] and spoken.count(lede) == 1 and len(spoken.splitlines()) == 1, (split[:2], spoken[:90]))
     scroll_to(pg, 0); top = pg.evaluate(LEDE_WORDS)
     scroll_to(pg, 150); mid = pg.evaluate(LEDE_WORDS)
     scroll_to(pg, "document.getElementById('heroLede').getBoundingClientRect().top + scrollY"); done = pg.evaluate(LEDE_WORDS)
     order = ["lit", "mid", "dim"]
-    check("its words brighten in order as it rises: all dim at the top (text-subtle, still AA), first to last, all lit (text-primary) high up",
+    check("its words brighten in order as it rises: all dim at the top (text-muted, still AA), first to last, all lit (text-primary) high up",
           set(top) == {"dim"} and mid[0] == "lit" and mid[-1] == "dim" and mid == sorted(mid, key=order.index) and set(done) == {"lit"},
           (top.count("dim"), mid, done.count("lit")))
 
-    # About opens with the photo right beside the who-am-I text: the space either side of the pair equal, so it's
-    # centred on the page, and the middles of the two level
+    # About opens with the photo right beside the who-am-I text: the pair centred in the column and level
     scroll_to(pg, "document.getElementById('about').getBoundingClientRect().top + scrollY - 64"); pg.wait_for_timeout(1300)
     intro = pg.evaluate("""(() => { const p = document.getElementById('avatar').getBoundingClientRect(), t = document.querySelector('.intro-text').getBoundingClientRect(),
-        vw = document.documentElement.clientWidth;
-        return {gap: Math.round(t.left - p.right), sides: Math.round(p.left - (vw - t.right)), level: Math.round((p.top + p.bottom - t.top - t.bottom) / 2),
+        i = document.getElementById('intro').getBoundingClientRect();
+        return {gap: Math.round(t.left - p.right), sides: Math.round((p.left - i.left) - (i.right - t.right)), level: Math.round((p.top + p.bottom - t.top - t.bottom) / 2),
                 photo: Math.round(p.width)}; })()""")
-    check("About opens with the photo (360 px) right beside the who-am-I text, 48 px apart at most, the pair centred on the page and level with each other",
-          0 < intro["gap"] <= 48 and abs(intro["sides"]) <= 1 and abs(intro["level"]) <= 1 and intro["photo"] == 360, intro)
-
+    check("About opens with the photo (300 px) right beside the who-am-I text, 48 px apart at most, the pair centred in the column and level with each other",
+          0 < intro["gap"] <= 48 and abs(intro["sides"]) <= 1 and abs(intro["level"]) <= 1 and intro["photo"] == 300, intro)
     seen = []
     for i in range(4):
         scroll_to(pg, "(e => e.getBoundingClientRect().top + scrollY + e.offsetHeight / 2 - innerHeight / 2)(document.querySelectorAll('.step')[%d])" % i)
         pg.wait_for_timeout(700)
         seen.append(pg.evaluate("""(() => { const on = [...document.querySelectorAll('.story-media .frame')].map(f => {
             const s = getComputedStyle(f); return s.visibility === 'visible' && +s.opacity === 1; });
-            return [on.indexOf(true), on.filter(Boolean).length, Math.round(document.getElementById('storyMedia').getBoundingClientRect().top),
-                    Math.round(document.querySelector('.story-media .frame.on img').getBoundingClientRect().width)]; })()"""))
-    # pinned through the middle steps (the column is still arriving at the first and leaving at the last); the
-    # projects' stills fill at least half the window's width
-    check("About: the still column stays pinned beside the steps, shows each step's still as it reaches the middle of the screen, "
-          "and the stills fill half the window or more",
-          [s[0] for s in seen] == list(range(4)) and all(s[1] == 1 for s in seen) and len({s[2] for s in seen[1:3]}) == 1
-          and all(s[3] >= 640 for s in seen), seen)
+            const m = document.getElementById('storyMedia').getBoundingClientRect(), shot = document.querySelector('.story-media .frame.on .shot').getBoundingClientRect();
+            return [on.indexOf(true), on.filter(Boolean).length, Math.round(m.top), Math.abs(shot.width - m.width) <= 1]; })()"""))
+    # pinned through the middle steps (the column is still arriving at the first and leaving at the last)
+    check("About: the still column stays pinned beside the steps, shows each step's still as it reaches the middle of the screen, the still across the column",
+          [s[0] for s in seen] == list(range(4)) and all(s[1] == 1 for s in seen) and len({s[2] for s in seen[1:3]}) == 1 and all(s[3] for s in seen), seen)
 
-    start = pg.evaluate("document.getElementById('rail').getBoundingClientRect().top + scrollY - document.querySelector('.bar').offsetHeight")
-    travel = pg.evaluate("document.getElementById('rail').offsetHeight - document.querySelector('.rail-pin').offsetHeight")
-    edge = pg.evaluate("parseFloat(getComputedStyle(document.getElementById('projectList')).paddingLeft)")   # pinned, the row starts at the gutter
-    rail = """(() => { const cards = [...document.querySelectorAll('.project')].map(c => c.getBoundingClientRect());
-        return [Math.round(document.querySelector('.rail-pin').getBoundingClientRect().top), Math.round(cards[0].left), Math.round(cards[cards.length - 1].right)]; })()"""
-    pos = {}
-    for k, y in (("start", start), ("on", start + 600), ("end", start + travel), ("after", start + travel + 300)):
-        scroll_to(pg, y); pos[k] = pg.evaluate(rail)
-    check("the projects pin under the header while scrolling down moves the row left, pixel for pixel, and release once the last one is in view",
-          all(abs(pos[k][0] - 64) <= 1 for k in ("start", "on", "end")) and abs(pos["start"][1] - edge) <= 1 and abs(pos["start"][1] - pos["on"][1] - 600) <= 1
-          and abs(pos["end"][2] - (1280 - edge)) <= 1 and abs(pos["after"][0] - (64 - 300)) <= 1 and pos["after"][1:] == pos["end"][1:], (pos, travel, edge))
-    scroll_to(pg, start)
-    cards = pg.evaluate("""[...document.querySelectorAll('.project')].map(c => { const s = getComputedStyle(c), r = c.getBoundingClientRect(),
-        shot = c.querySelector('.shot').getBoundingClientRect(), body = c.querySelector('.body'), b = body.getBoundingClientRect();
-        return [c.id, s.borderTopWidth + ' ' + s.borderTopStyle, shot.right <= b.left + 1, Math.round(r.left), Math.round(r.right),
-                Math.round(shot.width), Math.round(shot.height), body.scrollHeight <= body.clientHeight + 1]; })""")
-    check("pinned, each project is a panel one at a time: a hairline on top, its demo filling half the window's width and 70% of its height "
-          "or more, the text beside it with room to spare, Transit first, none overlapping",
-          len(cards) == DEMOS and cards[0][0] == "transit" and all(c[1] == "1px solid" and c[2] and c[5] >= 640 and c[6] >= 630 and c[7] for c in cards)
-          and all(a[4] <= b[3] for a, b in zip(cards, cards[1:])), cards)
-    # a project mid-row (the last one's place is clamped to the row's end, which hid an 80px error once)
-    pg.focus("#ipo .links a"); pg.wait_for_timeout(300)
-    reached = pg.evaluate("(r => [Math.round(r.left), Math.round(r.right), Math.round(document.querySelector('.rail-pin').getBoundingClientRect().top)])(document.getElementById('ipo').getBoundingClientRect())")
-    check("Tab to a project off to the right of the pinned row brings it in, at the row's start", abs(reached[0] - edge) <= 1 and reached[1] <= 1280
-          and abs(reached[2] - 64) <= 1, (reached, edge))
+    # the projects: the strongest at full width with the largest screenshot, then the rest as ls -l output
+    scroll_to(pg, "document.getElementById('projects').getBoundingClientRect().top + scrollY - 64"); pg.wait_for_timeout(800)
+    pg.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))"); pg.wait_for_timeout(700)
+    work = pg.evaluate("""(() => { const list = document.getElementById('projectList').getBoundingClientRect(), f = document.querySelector('.featured');
+        const rows = [...document.querySelectorAll('.ls-rows .project')];
+        return {featured: [f.id, f.compareDocumentPosition(document.querySelector('.ls')) & 4 ? 'above' : 'below', Math.round(f.getBoundingClientRect().width - list.width)],
+                ls: [document.querySelector('.ls-cmd').textContent, document.querySelector('.ls-total').textContent, getComputedStyle(document.querySelector('.ls')).fontFamily.split(',')[0].replace(/"/g, '')],
+                columns: new Set(rows.map(li => ['.ls-name', '.ls-result', '.ls-tech', '.ls-links'].map(s => Math.round(li.querySelector(s).getBoundingClientRect().left)).join())).size,
+                closed: rows.every(li => li.querySelector('.ls-toggle').getAttribute('aria-expanded') === 'false' && li.querySelector('.ls-more').hidden)}; })()""")
+    row = lambda sel: pg.evaluate("""s => (li => [li.querySelector('.ls-toggle').getAttribute('aria-expanded'), !li.querySelector('.ls-more').hidden,
+        li.querySelectorAll('.ls-more .shot img').length, (li.querySelector('.ls-more p').textContent.match(/[.!?](\\s|$)/g) || []).length])(document.querySelector(s))""", sel)
+    pg.click("#almanac .ls-toggle"); pg.mouse.move(2, 2); pg.wait_for_timeout(400); clicked = row("#almanac")
+    sizes = pg.evaluate("[document.querySelector('.featured .shot').getBoundingClientRect().width, document.querySelector('#almanac .shot').getBoundingClientRect().width]")
+    pg.click("#almanac .ls-toggle"); pg.mouse.move(2, 2); pg.wait_for_timeout(400); again = row("#almanac")
+    pg.focus("#chess .ls-toggle"); pg.keyboard.press("Enter"); keyed = row("#chess"); pg.keyboard.press("Enter"); unkeyed = row("#chess")
+    check("the strongest project leads at full width with the largest screenshot, then the rest as `ls -l` output in mono, every column lined up, every row closed",
+          work == {"featured": ["transit", "above", 0], "ls": ["$ ls -l ~/projects", "total %d" % (DEMOS - 1), "IBM Plex Mono"], "columns": 1, "closed": True}
+          and sizes[0] > sizes[1], (work, sizes))
+    check("a click, or Enter, opens a row on its screenshot and two more sentences, and closes it again",
+          clicked == ["true", True, 1, clicked[3]] and clicked[3] >= 2 and again[:2] == ["false", False] and keyed[:2] == ["true", True] and unkeyed[:2] == ["false", False],
+          (clicked, again, keyed, unkeyed))
+    # the pointer: resting opens a row (after the hover intent), a quick pass doesn't, leaving closes what resting
+    # opened, a click meanwhile keeps it open, and resting on an open row changes nothing
+    at_row = lambda sel: pg.evaluate("s => (r => [r.left + 40, r.top + r.height / 2])(document.querySelector(s + ' .ls-toggle').getBoundingClientRect())", sel)
+    pg.mouse.move(*at_row("#spam")); pg.wait_for_timeout(80); pg.mouse.move(2, 2); pg.wait_for_timeout(400); passed = row("#spam")[0]
+    pg.mouse.move(*at_row("#ipo")); pg.wait_for_timeout(80); early = row("#ipo")[0]; pg.wait_for_timeout(400); rested = row("#ipo")[0]
+    pg.mouse.move(2, 2); pg.wait_for_timeout(300); gone = row("#ipo")[0]
+    pg.mouse.move(*at_row("#ipo")); pg.wait_for_timeout(500); pg.mouse.down(); pg.mouse.up(); pg.mouse.move(2, 2); pg.wait_for_timeout(300); kept = row("#ipo")[0]
+    pg.mouse.move(*at_row("#ipo")); pg.wait_for_timeout(500); pg.mouse.move(2, 2); pg.wait_for_timeout(300); still_open = row("#ipo")[0]
+    check("on a desktop a row opens once the pointer rests on it (not on a quick pass), closes when it leaves, and stays open if it was clicked",
+          (passed, early, rested, gone, kept, still_open) == ("false", "false", "true", "false", "true", "true"), (passed, early, rested, gone, kept, still_open))
 
-    # The bar on the count's line, the pinned row's scrollbar: its value is the place along the row in thousandths,
-    # its thumb is to it as the window is to the row, and it names the project the row is at.
-    bar = """(() => { const r = document.getElementById('railRange'), b = r.getBoundingClientRect(), c = document.getElementById('projectCount').getBoundingClientRect(),
-        list = document.getElementById('projectList'), pad = getComputedStyle(list), cards = [...document.querySelectorAll('.project')];
-        return {value: +r.value, said: r.getAttribute('aria-valuetext'), at: document.getElementById('railAt').textContent, y: Math.round(scrollY),
-                names: cards.map(p => p.querySelector('h3').textContent), cards: cards.map(p => Math.round(p.getBoundingClientRect().left)),
-                thumb: parseFloat(r.style.getPropertyValue('--thumb')),
-                want: b.width * (list.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight)) / list.firstElementChild.scrollWidth,
-                track: [b.left, b.right, b.top + b.height / 2], beside: b.left > c.right && Math.abs(b.top + b.bottom - c.top - c.bottom) <= 2}; })()"""
-    marks = {}
-    for k, y in (("start", start), ("half", start + travel / 2), ("end", start + travel)):
-        scroll_to(pg, y); marks[k] = pg.evaluate(bar)
-    s, h, e = marks["start"], marks["half"], marks["end"]
-    names, n = s["names"], len(s["names"])
-    check("pinned, a bar on the count's line is the row's scrollbar: its thumb is to it as the window is to the row, it follows the wheel, "
-          "and it names the project the row is at",
-          s["beside"] and abs(s["thumb"] - s["want"]) <= 1 and abs(h["value"] - 500) <= 1
-          and (s["value"], s["at"], s["said"]) == (0, "1 / %d" % n, "%s, project 1 of %d" % (names[0], n))
-          and (e["value"], e["at"], e["said"]) == (1000, "%d / %d" % (n, n), "%s, project %d of %d" % (names[-1], n, n)),
-          {k: {x: v[x] for x in ("value", "at", "said", "thumb", "want", "beside")} for k, v in marks.items()})
-    # dragged by its thumb three quarters along, then clicked a quarter along: the page goes to that place in the
-    # row, and the row with it (its first project that far left of the row's start)
-    left, right, mid = s["track"]; run = right - left - s["thumb"]
-    pg.mouse.move(left + s["thumb"] / 2, mid); pg.mouse.down()
-    pg.mouse.move(left + s["thumb"] / 2 + run * .75, mid, steps=10); pg.mouse.up(); pg.wait_for_timeout(300)
-    dragged = pg.evaluate(bar)
-    pg.mouse.click(left + s["thumb"] / 2 + run * .25, mid); pg.wait_for_timeout(300)
-    clicked = pg.evaluate(bar)
-    check("dragging the bar's thumb, or clicking along the bar, moves the page to that place in the row, and the row with it",
-          all(abs(b["y"] - (start + f * travel)) <= 10 and abs(b["cards"][0] - (edge - f * travel)) <= 10 for b, f in ((dragged, .75), (clicked, .25))),
-          (dragged["y"], dragged["cards"][0], clicked["y"], clicked["cards"][0], start, travel, edge))
-    # the keys: an arrow goes a project at a time, to its start; Home and End go to the ends
-    pg.focus("#railRange"); keyed = []
-    for key, wait in (("Home", 300), ("ArrowRight", 1200), ("ArrowLeft", 1200), ("End", 300)):
-        pg.keyboard.press(key); pg.wait_for_timeout(wait); keyed.append(pg.evaluate(bar))
-    home, nxt, back, end = keyed
-    check("on the bar the arrow keys go a project at a time, each to the row's start, and Home and End go to the first and the last",
-          abs(home["y"] - start) <= 1 and home["at"] == "1 / %d" % n and (nxt["at"], back["at"]) == ("2 / %d" % n, "1 / %d" % n)
-          and abs(nxt["cards"][1] - edge) <= 1 and abs(back["cards"][0] - edge) <= 1 and abs(end["y"] - (start + travel)) <= 1 and end["at"] == "%d / %d" % (n, n),
-          [(k["y"], k["at"]) for k in keyed])
+    # the small details: links, focus, hovers, screenshots
+    link = "document.querySelector('#ipo .ls-links a')"
+    looks = lambda: pg.evaluate("(s => [s.textDecorationLine, s.textDecorationThickness, parseFloat(s.textUnderlineOffset) > 2])(getComputedStyle(%s))" % link)
+    resting = looks(); pg.hover("#ipo .ls-links a"); pg.wait_for_timeout(400); hovered = looks(); pg.mouse.move(2, 2)
+    check("links: the accent, underlined a little below the text, the line thickening on hover", resting == ["underline", "1px", True] and hovered[:2] == ["underline", "2px"],
+          (resting, hovered))
+    scroll_to(pg, 0); pg.mouse.click(2, 300)   # a click on the page, then Tab, twice: the next two controls
+    rings = []
+    for _ in range(2):
+        pg.keyboard.press("Tab"); rings.append(pg.evaluate("(s => [document.activeElement.className, s.outlineStyle, s.outlineWidth, s.outlineColor === " + json.dumps(amber[1]) + "])(getComputedStyle(document.activeElement))"))
+    check("focus: what Tab reaches gets a 3px ring in the accent", all(r[1:] == ["solid", "3px", True] for r in rings) and rings[0][0] != rings[1][0], rings)
+    timing = pg.evaluate("""['a', '.btn', '.chip', '.icon-btn', '.bar nav a', 'details.inside summary'].map(s => [s, getComputedStyle(document.querySelector(s)).transitionDuration.split(',').map(parseFloat)])
+        .filter(([, ds]) => !ds.some(d => d >= .15 && d <= .2) || ds.some(d => d > .2 && d !== .3))""")
+    check("hovers change in 150-200 ms (the theme's cross-fade aside)", not timing, timing)
+    pg.evaluate("document.querySelectorAll('.ls-rows .project:not(.open) .ls-toggle').forEach(b => b.click())"); pg.wait_for_timeout(300)
+    shots = pg.evaluate("""[...document.querySelectorAll('.shot')].filter(s => s.getClientRects().length).map(s => { const c = getComputedStyle(s), r = s.getBoundingClientRect();
+        return [Math.round(r.width / r.height * 100) / 100, c.borderTopWidth + ' ' + c.borderTopStyle + ' ' + c.borderTopColor, c.borderTopLeftRadius]; })""")
+    check("every project screenshot and still: the same 16:10 frame, hairline and radius (%d on screen)" % len(shots),
+          len(shots) >= DEMOS and len({tuple(s[1:]) for s in shots}) == 1 and all(abs(s[0] - 1.6) <= .01 for s in shots), shots[:3])
     return close_page(pg)
+
+
+def check_touch(browser):
+    """A touch screen has no pointer to rest: a passing touch-pointer doesn't open a row, a tap does."""
+    t = open_page(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    t.wait_for_timeout(400)
+    t.dispatch_event("#tally", "mouseenter"); t.wait_for_timeout(400)
+    rested = t.evaluate("document.querySelector('#tally .ls-toggle').getAttribute('aria-expanded')")
+    t.tap("#tally .ls-toggle"); t.wait_for_timeout(300)
+    tapped = t.evaluate("document.querySelector('#tally .ls-toggle').getAttribute('aria-expanded')")
+    check("on a touch screen a row opens on a tap, never on a passing pointer", (rested, tapped) == ("false", "true"), (rested, tapped))
+    return close_page(t)
 
 
 # Storage that throws (a private window, blocked site data), a browser with no IntersectionObserver and
@@ -1025,16 +1077,17 @@ def check_edited_content(browser):
         status: !!document.querySelector('#who .open'), linkedin: !!document.querySelector('a[href*="linkedin.com"]'),
         first: document.querySelector('#stats span').textContent,
         total: +document.querySelector('[data-tests-total]').textContent.replace(/,/g, ''),
-        parts: [...document.querySelectorAll('[data-tests]')].map(b => +b.textContent.replace(/,/g, '')),
-        commits: document.querySelector('[data-commits]').textContent,
+        parts: PROJECTS.map(p => { const d = document.createElement('div'); d.innerHTML = p.impact.map(i => i.html).join(' ');
+            const b = d.querySelector('[data-tests]'); return b ? +b.textContent.replace(/,/g, '') : null; }).filter(n => n !== null),
+        commits: document.querySelector('[data-commits]').textContent, tally: document.querySelector('#tally .ls-links').textContent,
         floor: Math.floor(PROJECTS.reduce((n, p) => n + (p.commits || 0), 0) / 10) * 10})""")
     e.keyboard.press("Control+k"); e.keyboard.type("open ")
     links = e.evaluate("[...document.querySelectorAll('#paletteList li')].map(li => li.firstChild.textContent).filter(t => /^Open (GitHub|LinkedIn)$/.test(t))")
     check("edited content: no photo shows the initials, no status shows none, and a removed link takes its command with it",
           (v["avatar"], v["photo"], v["status"], v["linkedin"], links) == ("LZ", False, False, False, ["Open GitHub"]), (v, links))
-    check("edited content: a project with no test or commit count adds nothing to the totals, and one with no demo drops the live-demos claim",
+    check("edited content: a project with no test or commit count adds nothing to the totals, and one with no demo drops the live-demos claim and its row's demo link",
           len(v["parts"]) == DEMOS - 1 and v["total"] == sum(v["parts"]) and v["commits"] == "{:,}+".format(v["floor"])
-          and v["first"] == "open-source projects", v)
+          and v["first"] == "open-source projects" and v["tally"] == "code", v)
     return close_page(e)
 
 
@@ -1144,13 +1197,13 @@ with sync_playwright() as pw:
     if SHOTS:
         scroll_to(pg, 0); pg.screenshot(path=SHOTS + "/pf-light.png")
     links = sorted(set(pg.evaluate("[...document.querySelectorAll('a[href^=\"http\"]')].map(a => a.href)")))
-    # a figure the page derives (a sum of several README numbers) carries data-derived and is skipped;
-    # a number in the results row outside any <b> (Almanac's "of 2,733 statements") is checked too,
-    # but not the 1 of "F1"
+    # every figure on screen: the featured project's results and each row's one result. A figure the page derives
+    # (a sum of several README numbers) carries data-derived and is skipped; a number outside any <b> (Almanac's
+    # "of 2,743 statements") is checked too, but not the 1 of "F1"
     cards = pg.evaluate("""[...document.querySelectorAll('.project')].map(p => [
-        [...p.querySelectorAll('.links a')].pop().href.split('/')[4],
-        [...p.querySelectorAll('.impact b:not([data-derived])')].map(b => b.textContent).concat(
-            [...p.querySelectorAll('.impact li')].flatMap(li => {
+        [...p.querySelectorAll('.links a, .ls-links a')].pop().href.split('/')[4],
+        [...p.querySelectorAll('.impact b:not([data-derived]), .ls-result b:not([data-derived])')].map(b => b.textContent).concat(
+            [...p.querySelectorAll('.impact li, .ls-result')].flatMap(li => {
                 const bare = li.cloneNode(true); bare.querySelectorAll('b').forEach(b => b.remove());
                 return bare.textContent.match(/(?<![A-Za-z])\\d(?:[\\d,.]*\\d)?/g) || []; }))])""")
     commits = pg.evaluate("[PROJECTS.map(p => [p.source.split('/').pop(), p.commits || 0]), document.querySelector('[data-commits]').textContent]")
@@ -1163,6 +1216,7 @@ with sync_playwright() as pw:
     errors += check_motion(browser)
     errors += check_reveal(browser)
     errors += check_scrolling(browser)
+    errors += check_touch(browser)
     errors += check_leaving(browser)
     errors += check_fallbacks(browser)
     errors += check_edited_content(browser)

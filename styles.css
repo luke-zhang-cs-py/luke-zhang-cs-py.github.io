@@ -1,79 +1,91 @@
-/* styles.css -- components. Reads the tokens in tokens.css only; no raw colours here.
-   Hierarchy comes from type and space (DESIGN.md): no card boxes, a single hairline where a rule is needed,
-   radius 4px on controls and 0 on layout, and a shadow only on what floats (the palette). */
+/* styles.css -- components. Reads the tokens in tokens.css only; no raw values here.
+   Hierarchy comes from type and space (DESIGN.md): hairlines rather than boxes, one radius for everything that draws a
+   box, a shadow only on what floats (the palette), and the amber accent only on links, focus rings and the active nav
+   item. Monospace only where the terminal belongs: the status prompt, the palette, code (kbd) and tech tags, and the
+   projects listing, which is terminal output. */
 
 *,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}   /* a component's display never outranks hidden */
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar-h) + var(--space-4))}
-body{margin:0;background:var(--color-bg);color:var(--color-text-primary);font:var(--text-base)/var(--leading-body) var(--font-sans);-webkit-font-smoothing:antialiased}
-a{color:inherit;text-underline-offset:3px}
-button,input,textarea{font:inherit}   /* not the browser's own control font (Arial) */
-b,strong{font-weight:var(--weight-semibold)}   /* Plex Sans ships 400 and 600 */
-/* display type: Bricolage Grotesque at 800 for headings and names (200 is the only other weight used) */
-h1,h2,h3{font-family:var(--font-display);font-weight:var(--weight-display)}
-a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--color-accent);outline-offset:3px;border-radius:var(--radius-control)}
-.skip{position:absolute;left:-9999px;top:var(--space-2);background:var(--color-accent);color:var(--color-text-on-accent);padding:var(--space-2) var(--space-4);border-radius:var(--radius-control);z-index:10}
+body{margin:0;background:var(--color-bg);color:var(--color-text-primary);font:var(--weight-regular) var(--text-base)/var(--leading-body) var(--font-sans);-webkit-font-smoothing:antialiased}
+p{margin:0}
+/* links: the accent, underlined a little below the text, the line thickening on hover */
+a{color:var(--color-accent);text-decoration-line:underline;text-decoration-thickness:var(--underline);text-underline-offset:var(--underline-offset);
+  transition:text-decoration-thickness var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
+a:hover{text-decoration-thickness:var(--underline-hover)}
+button,input,textarea{font:inherit;color:inherit}
+b,strong{font-weight:var(--weight-bold)}
+h1,h2,h3{font-family:var(--font-sans);font-weight:var(--weight-bold);margin:0}
+/* focus: an accent ring on everything that takes it from the keyboard */
+:focus-visible{outline:var(--focus-ring) solid var(--color-accent);outline-offset:var(--focus-offset);border-radius:var(--radius)}
+.skip{position:absolute;left:-9999px;top:var(--space-2);background:var(--color-accent);color:var(--color-text-on-accent);padding:var(--space-2) var(--space-4);border-radius:var(--radius);z-index:10}
 .skip:focus{left:var(--space-4)}
 .wrap{max-width:var(--wrap-max);margin:0 auto;padding:0 var(--space-gutter)}
-/* the hero's grid and the projects row run the full width of the window; clip (not hidden) keeps a window
-   scrollbar's width from adding a sideways scroll, without making main a scroll box that would break sticky */
+/* the hero's grid runs the full width of the window; clip (not hidden) keeps a window scrollbar's width from adding a
+   sideways scroll, without making main a scroll box that would break sticky */
 main{overflow-x:clip}
-section{padding:var(--space-section) 0 0}
-/* the terminal overlay (the dev-terminal template, in this site's own palette and type): section labels are shell
-   commands, the header is a path, the hero is a whoami with a cursor after the title, demos and stills sit in windows
-   titled with their path, and accent text has a faint phosphor glow in dark mode (--glow; none in light) */
-.eyebrow{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-accent);margin:0 0 var(--space-4)}
-.eyebrow::before{content:"$ cd ~/";color:var(--color-text-subtle)}
-.eyebrow,.status b,.meta .kind,.who .open,.step .in b,.brand span{text-shadow:var(--glow)}
-h2.title{font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-gap-l)}
-kbd{font:var(--text-sm) var(--font-mono);border:1px solid var(--color-border-strong);border-radius:var(--radius-control);padding:0 var(--space-2);color:var(--color-text-muted)}
+kbd{font:var(--text-xs) var(--font-mono);border:var(--line) solid var(--color-border-strong);border-radius:var(--radius);padding:0 var(--space-2);color:var(--color-text-muted)}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* the theme cross-fades rather than snapping */
 body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition:background-color var(--duration) var(--ease),border-color var(--duration) var(--ease),color var(--duration) var(--ease)}
 
-/* header */
-.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--color-bg) 86%,transparent);backdrop-filter:blur(12px) saturate(1.2);border-bottom:1px solid var(--color-border)}
+/* ---- sections: the same gap above every one. Each opens with its lowercase label and its heading the same distance
+   apart; from 800px the label moves into a narrow column on the left, level with the heading, and everything else
+   takes the wide column. */
+.section{padding-top:var(--section-gap)}
+.label{font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--color-text-muted);margin:0 0 var(--label-gap)}
+.section > .title{font-size:var(--text-xl);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-10)}
+@media (min-width:800px){
+  .section{display:grid;grid-template-columns:var(--label-col) minmax(0,1fr);column-gap:var(--col-gap)}
+  .section > *{grid-column:2}
+  .section > .label{grid-column:1;grid-row:1;margin:0;align-self:baseline}
+  .section > .title{grid-row:1;align-self:baseline}
+}
+
+/* ---- header */
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--color-bg) 86%,transparent);backdrop-filter:blur(12px) saturate(1.2);border-bottom:var(--line) solid var(--color-border)}
 .bar .wrap{display:flex;align-items:center;gap:var(--space-gap-m);height:var(--bar-h)}
-.brand{text-decoration:none;white-space:nowrap;font-family:var(--font-mono);font-weight:var(--weight-semibold)}
-.brand span{color:var(--color-accent)}
-.bar nav{display:flex;gap:var(--space-gap-m);flex:1;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.brand{color:var(--color-text-primary);text-decoration:none;white-space:nowrap;font-weight:var(--weight-bold);letter-spacing:var(--tracking-tight)}
+.bar nav{display:flex;gap:var(--space-gap-m);flex:1;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - var(--space-6)),transparent)}
 .bar nav::-webkit-scrollbar{display:none}
-.bar nav a{color:var(--color-text-muted);text-decoration:none;white-space:nowrap;padding:var(--space-2) 0;background:linear-gradient(var(--color-accent),var(--color-accent)) no-repeat 0 100%/0 2px;transition:background-size .25s var(--ease),color var(--duration-fast)}
-.bar nav a:hover,.bar nav a[aria-current="true"]{color:var(--color-text-primary)}
-.bar nav a[aria-current="true"]{background-size:100% 2px}
-.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:var(--radius-control);border:1px solid var(--color-border-strong);background:none;color:var(--color-text-primary);cursor:pointer;flex:none}
-.icon-btn:hover{border-color:var(--color-accent)}
-.icon-btn svg{width:18px;height:18px}
+/* the section being read is the one nav item in the accent, underlined */
+.bar nav a{display:inline-flex;align-items:center;color:var(--color-text-muted);text-decoration:none;white-space:nowrap;padding:var(--space-2) 0;
+  background:linear-gradient(currentColor,currentColor) no-repeat 0 100%/0 var(--line-thick);transition:background-size var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
+.bar nav a:hover{color:var(--color-text-primary)}
+.bar nav a[aria-current="true"]{color:var(--color-accent);background-size:100% var(--line-thick)}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:var(--control-size);height:var(--control-size);padding:0;border-radius:var(--radius);border:var(--line) solid var(--color-border-strong);background:none;color:var(--color-text-primary);cursor:pointer;flex:none;
+  transition:border-color var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
+.icon-btn:hover{border-color:var(--color-text-primary)}
+.icon-btn svg{width:var(--icon-m);height:var(--icon-m)}
 .icon-btn .moon{display:var(--icon-moon)}
 .icon-btn .sun{display:var(--icon-sun)}
 
-/* hero: left-aligned on the page's grid, the one display-size headline */
-.hero{padding:clamp(var(--space-14),10vw,var(--space-28)) 0 0}
-.status{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-6)}
-.status b{color:var(--color-accent)}
-.hero h1{font-size:var(--text-display);line-height:var(--leading-display);letter-spacing:var(--tracking-display);margin:0 0 var(--space-6)}
-.whoami{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-subtle);margin:0 0 var(--space-2)}
-/* the title under the name, part of the one h1: the light display weight against the name's heavy one, a section
-   heading's size, on its own line */
-.hero h1 .title{display:block;margin-top:var(--space-2);font-size:var(--text-xl);font-weight:var(--weight-display-light);
-  line-height:var(--leading-tight);letter-spacing:var(--tracking-tight)}
-/* a block cursor after the title, blinking like a terminal's; still with reduced motion */
-.hero h1 .title::after{content:"";display:inline-block;width:.3em;height:.7em;margin-left:.08em;background:var(--color-accent);animation:cursor 1.1s steps(1) infinite}
+/* ---- hero: most of the first screen, on the column's left edge. The status as a terminal prompt with a block
+   cursor; the name, the largest type on the page; the title; one sentence; the two ways on; the figures at its foot. */
+.hero{position:relative;isolation:isolate;min-height:calc(100svh - var(--bar-h));display:flex;flex-direction:column;justify-content:space-between;
+  gap:var(--space-8);padding:clamp(var(--space-6),6vh,var(--space-24)) 0 0}
+/* a hanging indent: a wrapped status lines up after the "$ ", as in a terminal */
+.prompt{font:var(--text-sm)/var(--leading-body) var(--font-mono);margin:0 0 var(--space-6);padding-left:2ch;text-indent:-2ch;max-width:var(--measure)}
+.prompt .ps1,.prompt .cmd{color:var(--color-text-muted)}
+/* the block cursor blinks like a terminal's; with reduced motion it holds still */
+.cursor{display:inline-block;width:.62em;height:1.15em;margin-left:.2em;vertical-align:-.2em;background:var(--color-text-primary);animation:cursor 1.1s steps(1) infinite}
 @keyframes cursor{50%{opacity:0}}
-.hero .role{color:var(--color-text-muted);margin:0 0 var(--space-4);max-width:52ch}
-.hero .role strong{color:var(--color-text-primary)}
-.hero .lede{max-width:62ch;color:var(--color-text-muted);margin:0 0 var(--space-8)}
-/* the intro, lit word by word as it rises (main.js splits it into .word spans and sets --lit, how many are lit):
-   each word blends from text-subtle to text-primary, both AA on the page, so every step stays readable */
-.lede .word{color:color-mix(in srgb,var(--color-text-primary) calc(clamp(0,var(--lit,0) - var(--i),1) * 100%),var(--color-text-subtle))}
-.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-
+.hero h1{font-size:var(--text-display);line-height:var(--leading-tight);letter-spacing:var(--tracking-display);margin:0 0 var(--space-6)}
+/* the title under the name, part of the one h1: light against the name's bold, a section heading's size */
+.hero h1 .title{display:block;margin-top:var(--space-3);font-size:var(--text-xl);font-weight:var(--weight-light);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
+.lede{font-size:var(--text-lg);line-height:var(--leading-snug);color:var(--color-text-muted);max-width:56ch;margin:0 0 var(--space-8)}
+/* the sentence, lit word by word as it rises (main.js splits it into .word spans and sets --lit, how many are lit):
+   each word blends from the muted tone to the text colour, both AA on the page, so every step stays readable */
+.lede .word{color:color-mix(in srgb,var(--color-text-primary) calc(clamp(0,var(--lit,0) - var(--i),1) * 100%),var(--color-text-muted))}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3)}
+.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-5) 0 0}
 /* the hero's backdrop: a faint dot grid across the window, fading out downwards. It drifts down at half the scroll
    speed for the first 144px, so --parallax-max (72px) at most, and the headline fades to 60% as it passes under
    the header. Scroll-driven animations where the browser has them; main.js sets --hero-shift and --hero-fade
    instead where it doesn't. Reduced motion: neither moves. */
-.hero{position:relative;isolation:isolate}
 .hero-grid{position:absolute;z-index:-1;top:calc(-1 * (var(--bar-h) + var(--parallax-max)));bottom:0;left:calc(50% - 50vw);width:100vw;
-  pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--color-border) 50%,transparent) 1.5px,transparent 2px) 0 0/var(--space-6) var(--space-6);
+  pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--color-border) 70%,transparent) 1.5px,transparent 2px) 0 0/var(--space-6) var(--space-6);
   mask-image:linear-gradient(#000 30%,transparent 95%);transform:translateY(var(--hero-shift,0px))}
 .hero h1{opacity:var(--hero-fade,1)}
 @media (prefers-reduced-motion:no-preference){
@@ -84,241 +96,225 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 }
 @keyframes hero-drift{from{transform:translateY(0)}to{transform:translateY(var(--parallax-max))}}
 @keyframes hero-fade{from{opacity:1}to{opacity:.6}}
-.cta{display:flex;flex-wrap:wrap;gap:var(--space-gap-s)}
-.btn{display:inline-flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-4);border-radius:var(--radius-control);font:var(--weight-semibold) var(--text-base)/1.5 var(--font-sans);text-decoration:none;border:1px solid var(--color-border-strong);background:none;color:var(--color-text-primary);cursor:pointer}
-.btn:hover{border-color:var(--color-accent)}
-.btn.primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-text-on-accent)}
-.btn.primary:hover{background:var(--color-accent-hover);border-color:var(--color-accent-hover)}
-.btn svg{width:16px;height:16px;flex:none}
-.btn.primary::before{content:">" / "";font-family:var(--font-mono)}   /* a prompt, silent to screen readers */
-.hint{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-subtle);margin:var(--space-6) 0 0}
-/* the figures: a spec-sheet row under one hairline, measured numbers in mono */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:var(--space-6) var(--space-gap-l);margin:var(--space-16) 0 0;padding:var(--space-6) 0 0;border-top:1px solid var(--color-border)}
-.stats b{display:block;font:var(--weight-semibold) var(--text-xl)/1.1 var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:var(--tracking-tight)}
-.stats span{display:block;margin-top:var(--space-2);font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-muted)}
+/* the figures: a spec-sheet row under one hairline, the numbers in tabular figures */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--column-min)),1fr));gap:var(--space-6) var(--space-gap-l);padding:var(--space-6) 0 var(--space-8);border-top:var(--line) solid var(--color-border)}
+.stats b{display:block;font-size:var(--text-xl);line-height:var(--leading-tight);font-variant-numeric:tabular-nums;letter-spacing:var(--tracking-tight)}
+.stats span{display:block;margin-top:var(--space-2);font-size:var(--text-sm);color:var(--color-text-muted)}
 
-/* about opens with you: the photo right beside who you are, the pair centred on the page and on each other's
-   middle. On phones the photo sits above the text. */
-.intro{display:grid;grid-template-columns:minmax(0,360px) minmax(0,56ch);justify-content:center;align-items:center;
-  gap:clamp(var(--space-8),4vw,var(--space-12));margin:0 0 var(--space-16)}
-.intro p:last-child{margin-bottom:0}
-/* then a scroll story: the steps scroll past on the right while the column on the left stays put and shows the
-   still of the step at the middle of the screen (main.js marks its frame .on; the frames cross-fade). On phones
-   that column goes, and every step shows its own still above it. */
-/* the story reaches out to the window's left gutter, so on a wide screen the images grow with it; the text stays on the grid */
-.story{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(var(--space-8),4vw,var(--space-12));align-items:start;
-  margin-left:calc(var(--space-gutter) - var(--edge))}
+/* ---- buttons: links and actions in a box. The primary one is the accent (it is a link); the rest are outlined. */
+.btn{display:inline-flex;align-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-5);border-radius:var(--radius);
+  font:var(--weight-medium) var(--text-base)/var(--leading-snug) var(--font-sans);text-decoration:none;border:var(--line) solid var(--color-border-strong);background:none;color:var(--color-text-primary);cursor:pointer;
+  transition:background-color var(--duration-fast) var(--ease),border-color var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
+.btn:hover{border-color:var(--color-text-primary)}
+.btn.primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-text-on-accent)}
+.btn.primary:hover{background:color-mix(in srgb,var(--color-accent) 85%,var(--color-text-primary));border-color:transparent}
+.btn svg{width:var(--icon-s);height:var(--icon-s);flex:none}
+/* the smaller buttons after the hero's two: the ways to reach me, set off by a hairline before the first */
+.btn.small{font-size:var(--text-sm);padding:var(--space-2) var(--space-4)}
+.btn:not(.small) + .btn.small{margin-left:var(--space-3);position:relative}
+.btn:not(.small) + .btn.small::before{content:"";position:absolute;left:calc(-1 * var(--space-3) - var(--space-hair));top:15%;bottom:15%;border-left:var(--line) solid var(--color-border)}
+
+/* ---- screenshots: every project screenshot and still in the same 16:10 frame, hairline and radius, the picture
+   fitted inside it whatever its own shape */
+.shot{position:relative;aspect-ratio:var(--shot-ratio);margin:0;overflow:hidden;border:var(--line) solid var(--color-border);border-radius:var(--radius);background:var(--color-surface)}
+.shot picture{display:contents}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.play{position:absolute;inset:0;width:100%;border:0;background:none;color:var(--color-text-primary);font:var(--weight-medium) var(--text-base) var(--font-sans);cursor:pointer}
+.play:hover{text-decoration:underline}
+
+/* ---- about: you first, the photo right beside who you are, the pair centred in the column and on each other's
+   middle; then a scroll story: the steps scroll past on the right while the column on the left stays put and shows
+   the still of the step at the middle of the screen (main.js marks its frame .on; the frames cross-fade). Below
+   900px the photo sits above the text and every step shows its own still above it. */
+.intro{display:grid;grid-template-columns:minmax(0,var(--photo-w)) minmax(0,var(--measure));justify-content:center;align-items:center;gap:var(--space-pair);margin:0 0 var(--space-16)}
+.intro p,.step p,.story-coda{color:var(--color-text-muted);max-width:var(--measure)}
+.intro p + p{margin-top:var(--space-4)}
+.intro p strong,.step p strong,.story-coda strong{color:var(--color-text-primary)}
+.avatar{width:min(100%,var(--photo-w));aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center;margin:0;border-radius:var(--radius);
+  background:var(--color-surface);font:var(--weight-bold) var(--text-xl) var(--font-sans);color:var(--color-text-primary)}
+.avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.who{display:grid;line-height:var(--leading-snug);margin:0 0 var(--space-6)}
+.who b{font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-2)}
+.who span{color:var(--color-text-muted)}
+.who .open{margin-top:var(--space-2);color:var(--color-text-primary)}
+.story{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-pair);align-items:start}
 .story-media{position:sticky;top:calc(var(--bar-h) + var(--space-6));height:calc(100vh - var(--bar-h) - var(--space-12));display:grid}
 .story-media .frame{grid-area:1/1;display:grid;align-items:center;min-height:0;opacity:0;visibility:hidden;
   transition:opacity var(--duration-slow) var(--ease),visibility 0s linear var(--duration-slow)}
 .story-media .frame.on{opacity:1;visibility:visible;transition-delay:0s}
-.story figure{margin:0;min-height:0;max-height:100%}
-.story figure img{display:block;width:100%;max-height:100%;height:auto;object-fit:contain;object-position:left center}   /* the stills fill the column */
 .story-steps{list-style:none;margin:0;padding:0}
 .step{min-height:70vh;display:flex;flex-direction:column;justify-content:center;padding:var(--space-8) 0}
 .step-media{display:none}
-.step h3{font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-4)}
-.step p,.intro p,.story-coda{margin:0 0 var(--space-4);color:var(--color-text-muted);line-height:var(--leading-relaxed);max-width:56ch}
-.step p strong,.intro p strong,.story-coda strong{color:var(--color-text-primary)}
-.step .in{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-subtle)}
-.step .in b{color:var(--color-accent)}
+.step h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-3)}
+.step .in{margin-top:var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+.step .in b{color:var(--color-text-primary)}
 .story-coda{margin:var(--space-8) 0 0}
-/* the photo is 360px wide, so it's shown no larger than that: scaled up, it would blur */
-.avatar{width:min(100%,360px);aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center;margin:0;
-  background:var(--color-accent-subtle);font:var(--weight-display) var(--text-xl) var(--font-display);color:var(--color-accent);letter-spacing:var(--tracking-display)}
-.avatar img{display:block;width:100%;height:100%;object-fit:cover}
-.who{display:grid;line-height:var(--leading-snug);margin:0 0 var(--space-6)}
-.who b{font-family:var(--font-display);font-weight:var(--weight-display);font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-2)}
-.who span{color:var(--color-text-muted)}
-.who .open{margin-top:var(--space-2);font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-accent)}
 @media (max-width:899px){
   .story{display:block}
   .story-media{display:none}
   .step{min-height:0;padding:var(--space-10) 0 0}
   .step-media{display:block;margin:0 0 var(--space-6)}
   .intro{grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:start;gap:var(--space-6)}
-  .intro .avatar{width:min(100%,240px)}
+  .intro .avatar{width:min(100%,var(--photo-w-s))}
 }
 
-/* projects: one row of columns, each a hairline on top, the demo, then the text; square corners, no boxes. The
-   featured project leads, with its case study. Without main.js, on phones and with reduced motion the row is a strip
-   to swipe that snaps to each project; on wide screens main.js pins the section under the header (.rail-pinned)
-   and moves the row left as the page scrolls, releasing it once the last project is in view. The row runs the
-   full width of the window, starting on the page's left edge (--edge). */
+/* ---- projects: the filters and count, the featured project at full width, then the listing */
 .filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:0 0 var(--space-4)}
-.chip{font:var(--weight-semibold) var(--text-sm) var(--font-mono);padding:var(--space-2) var(--space-4);border-radius:var(--radius-control);border:1px solid var(--color-border-strong);background:none;color:var(--color-text-muted);cursor:pointer}
-.chip:hover{border-color:var(--color-accent);color:var(--color-text-primary)}
-.chip[aria-pressed="true"]{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-text-on-accent)}
-.rail-meta{display:flex;align-items:center;gap:var(--space-4);margin:0 0 var(--space-6)}
-.count,.rail-at{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:var(--text-sm);color:var(--color-text-subtle);margin:0}
-/* the row's scrollbar, shown only while the row is pinned (the strip has the browser's own): a hairline track, and
-   an accent thumb that is to it as the window is to the row (--thumb, set by main.js) */
-.rail-range,.rail-at{display:none}
-.rail-pinned .rail-range{display:block;flex:1;min-width:0;height:var(--space-6);margin:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
-.rail-pinned .rail-at{display:inline}
-.rail-range::-webkit-slider-runnable-track{height:2px;background:var(--color-border-strong)}
-.rail-range::-moz-range-track{height:2px;background:var(--color-border-strong)}
-.rail-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:var(--thumb,48px);height:var(--space-2);margin-top:-3px;border:0;border-radius:0;background:var(--color-accent)}
-.rail-range::-moz-range-thumb{width:var(--thumb,48px);height:var(--space-2);border:0;border-radius:0;background:var(--color-accent)}
-.rail-range:hover::-webkit-slider-thumb{background:var(--color-accent-hover)}
-.rail-range:hover::-moz-range-thumb{background:var(--color-accent-hover)}
-/* the row reaches out --edge (tokens.css) to the window's edges, and starts --inset in: the column's edge in the
-   strip, the gutter when pinned */
-.projects{--inset:var(--edge);
-  margin-inline:calc(-1 * var(--edge));padding:0 var(--inset) var(--space-6);overflow-x:auto;overscroll-behavior-x:contain;
-  scroll-snap-type:x mandatory;scroll-padding-inline:var(--inset);scrollbar-width:thin}
-.list{display:flex;gap:var(--space-gap-l);width:max-content;align-items:start}
-.project{flex:0 0 var(--card-w);display:flex;flex-direction:column;gap:var(--space-6);padding-top:var(--space-6);
-  border-top:1px solid var(--color-border);scroll-snap-align:start}
-.project[hidden]{display:none}
-.body{display:flex;flex-direction:column;min-width:0}
-/* pinned: the section holds still under the header while main.js moves the row (it sets the wrapper's height to
-   the window plus the row's travel). It's a walkthrough, one project at a time: each is a panel nearly the window's
-   width (the next one's edge showing), its demo filling two thirds of it at the full height the filters leave, the
-   text in a column beside it. Nothing here scrolls sideways (main clips at the window's edge), so focus can't pull
-   the row out of step; main.js brings a focused project in instead. */
-.rail-pinned{--card-w:calc(100vw - 2 * var(--space-gutter) - var(--space-16))}
-.rail-pinned .tags{display:none}   /* the text column's room; Skills lists the same technologies, and the strip shows them */
-.rail-pinned .rail-pin{position:sticky;top:var(--bar-h);height:calc(100vh - var(--bar-h));display:flex;flex-direction:column;
-  padding-top:var(--space-6)}
-.rail-pinned .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
-.rail-pinned .filters::-webkit-scrollbar{display:none}
-.rail-pinned .chip{flex:none;white-space:nowrap}   /* one line of chips that scrolls, rather than chips squeezed onto two lines */
-.rail-pinned .links{margin-top:0}   /* after the facts, clear of Back to top in the corner */
-.rail-pinned .projects{--inset:var(--space-gutter);flex:1;min-height:0;overflow:visible}
-.rail-pinned .list{height:100%;align-items:stretch;will-change:transform}
-.rail-pinned .project:not([hidden]){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--space-gap-l);min-height:0}   /* :not, or it would outrank .project[hidden] and show what the filter hid */
-.rail-pinned .project .shot{min-height:0;height:auto}
-.rail-pinned .project .body{min-height:0;overflow-y:auto}
-/* every demo gets the same 16:10 frame, so rows keep one rhythm whatever each GIF's shape */
-/* a demo's frame: in the strip it takes the GIF's own shape at the card's full width (title bar included), at
-   most 70% of the screen tall; pinned, it's the panel's two thirds (below) */
-.shot{position:relative;min-width:0;container-type:size;height:min(calc((var(--card-w) - 2px) / var(--r) + var(--frame-bar) + 2px),70vh)}
-/* a window: a demo or still under a title bar that shows its path, a hairline round both. In a demo's frame the
-   window is sized from the GIF's own ratio (--r, set by main.js) to fit the frame, so it hugs the picture */
-.window{border:1px solid var(--color-border);background:var(--color-bg)}
-.window::before{content:attr(data-path);display:block;height:var(--frame-bar);padding:0 var(--space-2);border-bottom:1px solid var(--color-border);
-  font:var(--text-sm)/calc(var(--frame-bar) - 1px) var(--font-mono);color:var(--color-text-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.shot .window{position:absolute;top:0;left:0;width:min(100cqw,(100cqh - var(--frame-bar) - 2px) * var(--r) + 2px);
-  height:min((100cqw - 2px) / var(--r) + var(--frame-bar) + 2px,100cqh)}
-.shot picture,.play{position:absolute;inset:var(--frame-bar) 0 0}
-.shot picture{display:block}
-.shot img{display:block;width:100%;height:100%;object-fit:contain;object-position:left top}
-.shot img[hidden]{display:none}
-.play{display:none;width:100%;border:1px dashed var(--color-border-strong);border-radius:var(--radius-control);background:none;color:var(--color-text-primary);font:var(--weight-semibold) var(--text-base) var(--font-sans);cursor:pointer}
-.reduced .play:not([hidden]){display:block}
-.meta{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center;margin:0 0 var(--space-2);font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:var(--text-sm);color:var(--color-text-subtle)}
-.meta .kind{color:var(--color-accent);text-transform:uppercase;letter-spacing:var(--tracking-caps)}
-.project h3{font-size:var(--text-xl);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-4);line-height:var(--leading-tight)}
-.project .pitch{margin:0 0 var(--space-6);color:var(--color-text-muted);max-width:60ch}
-/* the facts: what was measured, in mono, one per line */
-.impact{display:grid;gap:var(--space-2);margin:0 0 var(--space-6);padding:0;list-style:none;font:var(--text-sm)/1.5 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--color-text-muted)}
+.chip{font:var(--weight-medium) var(--text-sm) var(--font-sans);padding:var(--space-2) var(--space-4);border-radius:var(--radius);border:var(--line) solid var(--color-border-strong);background:none;color:var(--color-text-muted);cursor:pointer;
+  transition:background-color var(--duration-fast) var(--ease),border-color var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
+.chip:hover{border-color:var(--color-text-primary);color:var(--color-text-primary)}
+.chip[aria-pressed="true"]{background:var(--color-text-primary);border-color:var(--color-text-primary);color:var(--color-bg)}
+.count{font-size:var(--text-sm);font-variant-numeric:tabular-nums;color:var(--color-text-muted);margin:0 0 var(--space-8)}
+/* the featured project: its screenshot across the whole column, then what it is beside its results */
+.featured{display:grid;gap:var(--space-6);margin:0 0 var(--space-16)}
+.featured .body{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-pair)}
+.meta{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+.featured h3{font-size:var(--text-xl);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-4)}
+.pitch{color:var(--color-text-muted);max-width:var(--measure);margin:0 0 var(--space-6)}
+.impact{display:grid;gap:var(--space-2);margin:0 0 var(--space-6);padding:0;list-style:none;font-variant-numeric:tabular-nums;color:var(--color-text-muted)}
 .impact b{color:var(--color-text-primary)}
-.tags{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);margin:0 0 var(--space-6);padding:0;list-style:none;font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-subtle)}
+/* tech tags: the terminal's type */
+.tags{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);margin:0 0 var(--space-6);padding:0;list-style:none;font:var(--text-sm) var(--font-mono);color:var(--color-text-muted)}
+.links{display:flex;flex-wrap:wrap;gap:var(--space-3)}
 .case{display:grid;gap:var(--space-4);margin:var(--space-4) 0 0}
-.case div{border-left:2px solid var(--color-accent);padding:2px 0 2px var(--space-4)}
-.case dt{font:var(--weight-semibold) var(--text-sm) var(--font-mono);text-transform:uppercase;letter-spacing:var(--tracking-caps);color:var(--color-accent)}
-.case dd{margin:2px 0 0;color:var(--color-text-muted)}
+.case div{border-left:var(--line-thick) solid var(--color-border-strong);padding:var(--space-hair) 0 var(--space-hair) var(--space-4)}
+.case dt{font-size:var(--text-sm);font-weight:var(--weight-bold);color:var(--color-text-primary)}
+.case dd{margin:var(--space-hair) 0 0;color:var(--color-text-muted)}
 details.inside{margin:0 0 var(--space-4)}
-details.inside summary{cursor:pointer;font:var(--weight-semibold) var(--text-sm) var(--font-mono);color:var(--color-text-muted)}
+details.inside summary{cursor:pointer;font-weight:var(--weight-medium);color:var(--color-text-muted);transition:color var(--duration-fast) var(--ease)}
 details.inside summary:hover{color:var(--color-text-primary)}
-details.inside ul{margin:var(--space-2) 0 0;padding-left:var(--space-6)}
-details.inside li{margin:0 0 var(--space-2)}
-.links{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:auto;padding-top:var(--space-2)}
+/* the listing, as terminal output: "$ ls -l", a total, then a row per project whose columns line up down the list
+   (one grid, each row a subgrid of it). A row's name, result and tech are one button that opens it; its links sit in
+   the last column. Opened, the row shows its screenshot and two more sentences across the full width. */
+.ls{font:var(--text-sm)/var(--leading-body) var(--font-mono)}
+.ls-cmd,.ls-total{color:var(--color-text-muted)}
+.ls-total{margin:0 0 var(--space-2)}
+.ls-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:max-content minmax(0,1fr) max-content max-content;column-gap:var(--space-6)}
+.ls-rows .project{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:baseline;border-top:var(--line) solid var(--color-border)}
+.ls-rows .project:last-child{border-bottom:var(--line) solid var(--color-border)}
+.ls-toggle{grid-column:1/4;display:grid;grid-template-columns:subgrid;align-items:baseline;text-align:left;padding:var(--space-3) 0;border:0;background:none;color:var(--color-text-primary);cursor:pointer;border-radius:var(--radius)}
+/* a mark before each name that turns as its row opens */
+.ls-name{font-weight:var(--weight-medium)}
+.ls-name::before{content:"\25B8" / "";display:inline-block;width:2ch;color:var(--color-text-muted)}
+.open .ls-name::before{content:"\25BE" / ""}
+.ls-toggle:hover .ls-name{text-decoration:underline;text-decoration-thickness:var(--underline);text-underline-offset:var(--underline-offset)}
+.ls-result{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--color-text-muted)}
+.ls-result b{font-weight:var(--weight-medium);color:var(--color-text-primary)}
+.ls-tech{color:var(--color-text-muted)}
+.ls-links{grid-column:4;display:flex;gap:var(--space-4)}
+.ls-more{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-6);padding:var(--space-2) 0 var(--space-6) 2ch;
+  font:var(--text-base)/var(--leading-body) var(--font-sans);color:var(--color-text-muted)}
+.ls-extra{display:flex;flex-wrap:wrap;gap:var(--space-4);margin-top:var(--space-4)}
+/* on a phone each row stacks its name, result, tech and links instead of squeezing the columns */
+@media (max-width:799px){
+  .ls-rows{display:block}
+  .ls-rows .project{display:block;padding:var(--space-2) 0}
+  .ls-toggle{display:grid;grid-template-columns:minmax(0,1fr);row-gap:var(--space-1);width:100%}
+  .ls-result{white-space:normal}
+  .ls-result,.ls-tech{padding-left:2ch}
+  .ls-links{padding:0 0 var(--space-2) 2ch}
+  .ls-more{display:grid;grid-template-columns:minmax(0,1fr);padding-left:0}
+  .featured .body{grid-template-columns:minmax(0,1fr)}
+}
 
-/* skills: a row per group between hairlines, closed. The group's name is large, with how many skills it holds and
-   a + that turns to a minus once it's open; opening it lists them across the width. */
-.skills{border-bottom:1px solid var(--color-border)}
-.skill{border-top:1px solid var(--color-border)}
-.skill summary{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-4) 0;cursor:pointer;list-style:none}
+/* ---- skills: a row per group between hairlines, closed. The group's name, how many skills it holds and a + that
+   turns to a minus once it's open; opening it lists them, in the terminal's type, as tech tags. */
+.skills{border-bottom:var(--line) solid var(--color-border)}
+.skill{border-top:var(--line) solid var(--color-border)}
+.skill summary{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-4) 0;cursor:pointer;list-style:none;border-radius:var(--radius)}
 .skill summary::-webkit-details-marker{display:none}
-.skill h3{flex:1;font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0;transition:color var(--duration-fast)}
-.skill summary:hover h3{color:var(--color-accent)}
-.skill .n{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:var(--text-sm);color:var(--color-text-subtle)}
-.skill summary::after{content:"+" / "";width:1ch;font:var(--text-xl)/1 var(--font-mono);color:var(--color-accent);text-shadow:var(--glow)}
+.skill h3{flex:1;font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
+.skill summary:hover h3{text-decoration:underline;text-decoration-thickness:var(--underline);text-underline-offset:var(--underline-offset)}
+.skill .n{font-size:var(--text-sm);font-variant-numeric:tabular-nums;color:var(--color-text-muted)}
+.skill summary::after{content:"+" / "";width:1ch;font:var(--text-lg)/var(--leading-none) var(--font-sans);color:var(--color-text-muted)}
 .skill[open] summary::after{content:"\2212" / ""}
-.skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-8);margin:0;padding:0 0 var(--space-6);list-style:none;
-  font:var(--text-base)/1.6 var(--font-mono);color:var(--color-text-primary)}
+.skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6);margin:0;padding:0 0 var(--space-6);list-style:none;font:var(--text-sm)/var(--leading-body) var(--font-mono);color:var(--color-text-primary)}
 
-/* contact: the ways to reach me, and a form that hands the message to your mail app */
+/* ---- contact: the ways to reach me, and a form that hands the message to your mail app */
 .contact{display:flex;flex-wrap:wrap;gap:var(--space-gap-l)}
 .contact > div{flex:1 1 18rem}
-.contact h3{margin:0 0 var(--space-2);font-size:var(--text-base)}
-.contact p{margin:0 0 var(--space-6);color:var(--color-text-muted);max-width:52ch}
+.contact h3{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.contact p{margin:0 0 var(--space-6);color:var(--color-text-muted);max-width:var(--measure)}
 .contact form{flex:1.3 1 20rem;display:grid;gap:var(--space-4)}
 .field{display:grid;gap:var(--space-2)}
-.field label{font:var(--weight-semibold) var(--text-sm) var(--font-mono);color:var(--color-text-muted)}
-.field input,.field textarea{font:inherit;color:var(--color-text-primary);background:var(--color-bg);border:1px solid var(--color-border-strong);border-radius:var(--radius-control);padding:var(--space-2) var(--space-4);width:100%}
+.field label{font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--color-text-muted)}
+.field input,.field textarea{color:var(--color-text-primary);background:var(--color-bg);border:var(--line) solid var(--color-border-strong);border-radius:var(--radius);padding:var(--space-2) var(--space-4);width:100%}
 .field textarea{min-height:120px;resize:vertical}
-.field input:focus,.field textarea:focus{border-color:var(--color-accent)}
+.field input:focus,.field textarea:focus{border-color:var(--color-text-primary)}
 .field [aria-invalid="true"]{border-color:var(--color-danger)}
 .form-status{min-height:1.4em;margin:0;color:var(--color-text-muted)}
 .form-status[data-kind="error"]{color:var(--color-danger)}
-footer{padding:clamp(var(--space-8),4vw,var(--space-10)) 0 clamp(var(--space-10),6vw,var(--space-14));color:var(--color-text-subtle);font-family:var(--font-mono);font-size:var(--text-sm)}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-4)}
+body > footer{padding:var(--space-foot-top) 0 var(--space-foot-bottom);margin-top:var(--section-gap);border-top:var(--line) solid var(--color-border);color:var(--color-text-muted);font-size:var(--text-sm)}
+body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-4)}
 
-/* the command palette: the one thing that floats, so the one shadow */
-.palette{padding:0;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text-primary);width:min(560px,calc(100vw - 32px));box-shadow:var(--shadow-float);margin:12vh auto auto}
+/* ---- the command palette: the one thing that floats, so the one shadow; in the terminal's type throughout */
+.palette{padding:0;border:var(--line) solid var(--color-border-strong);border-radius:var(--radius);background:var(--color-surface);color:var(--color-text-primary);width:min(560px,calc(100vw - var(--space-8)));box-shadow:var(--shadow-float);margin:12vh auto auto;font:var(--text-sm)/var(--leading-body) var(--font-mono)}
 .palette::backdrop{background:var(--color-scrim);backdrop-filter:blur(2px)}
-.palette input{width:100%;border:0;border-bottom:1px solid var(--color-border);background:none;color:var(--color-text-primary);font:var(--text-base) var(--font-sans);padding:var(--space-4)}
+.palette input{width:100%;border:0;border-bottom:var(--line) solid var(--color-border);background:none;color:var(--color-text-primary);font:var(--text-sm) var(--font-mono);padding:var(--space-4)}
 .palette input:focus{outline:none}
 .palette ul{list-style:none;margin:0;padding:var(--space-2) 0;max-height:min(360px,55vh);overflow:auto}
 .palette li{display:flex;justify-content:space-between;gap:var(--space-4);padding:var(--space-2) var(--space-4);cursor:pointer}
-.palette li span{font:var(--text-sm) var(--font-mono);color:var(--color-text-subtle)}
-.palette li[aria-selected="true"]{background:var(--color-accent-subtle)}
-.palette li[aria-selected="true"] span{color:var(--color-text-muted)}   /* text-subtle falls short on accent-subtle in light */
-.palette .empty{padding:var(--space-4);color:var(--color-text-subtle);margin:0}
-.palette footer{padding:var(--space-2) var(--space-4);border-top:1px solid var(--color-border)}
+.palette li span{font-size:var(--text-xs);color:var(--color-text-muted)}
+.palette li[aria-selected="true"]{background:color-mix(in srgb,var(--color-text-primary) 10%,var(--color-surface))}
+.palette .empty{padding:var(--space-4);color:var(--color-text-muted)}
+.palette footer{padding:var(--space-2) var(--space-4);border-top:var(--line) solid var(--color-border)}
 
-/* scroll reveal: main.js marks each section's pieces (its heading, then its items: project rows, skill groups...)
-   .reveal, and each fades in and rises as it reaches the viewport, once. Pieces that arrive together go 80ms apart
-   (--reveal-index is a piece's place in its batch). Nothing is hidden until main.js sets .reveal-on, the last
-   thing it does once its watcher is running, so a page whose script fails to load or to run shows everything. */
+/* ---- scroll reveal: main.js marks each section's pieces (its label and heading, then its items) .reveal, and each
+   fades in and rises as it reaches the viewport, once. Pieces that arrive together go 80ms apart (--reveal-index is
+   a piece's place in its batch). Nothing is hidden until main.js sets .reveal-on, the last thing it does once its
+   watcher is running, so a page whose script fails to load or to run shows everything. */
 .reveal-on .reveal{opacity:0;transform:translateY(var(--reveal-shift));
   transition:opacity var(--duration-slow) var(--ease),transform var(--duration-slow) var(--ease);
   transition-delay:calc(var(--reveal-index,0) * var(--reveal-stagger))}
 .reveal-on .reveal.in{opacity:1;transform:none}
 
-/* reading progress: a 3px accent line across the very top that fills left to right as the page scrolls. A
-   scroll-driven animation does it in CSS alone where the browser has them; elsewhere main.js sets the same scale. */
-.progress{position:fixed;top:0;left:0;right:0;z-index:6;height:var(--progress-h);background:var(--color-accent);
+/* ---- reading progress: a 3px line across the very top that fills left to right as the page scrolls, in the muted
+   tone (the accent is kept for links, focus and the nav). A scroll-driven animation in CSS alone where the browser
+   has them; elsewhere main.js sets the same scale. */
+.progress{position:fixed;top:0;left:0;right:0;z-index:6;height:var(--progress-h);background:var(--color-text-muted);
   transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
 @supports (animation-timeline:scroll()){
   .progress{animation:progress auto linear both;animation-timeline:scroll(root block)}
 }
 @keyframes progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
-/* back to top: a link to #top in the corner, once the first screen is behind the reader (main.js adds .show).
+/* ---- back to top: a link to #top in the corner, once the first screen is behind the reader (main.js adds .show).
    Until then it's visibility:hidden, so it can't be tabbed to either; without JavaScript it never shows.
    Visibility waits for the fade on the way out and flips at once on the way in. */
 .to-top{position:fixed;right:var(--space-gutter);bottom:var(--space-gutter);z-index:5;background:var(--color-surface);
   opacity:0;visibility:hidden;transform:translateY(var(--space-2));
   transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease),visibility 0s linear var(--duration),
-    background-color var(--duration) var(--ease),border-color var(--duration) var(--ease),color var(--duration) var(--ease)}
+    background-color var(--duration-fast) var(--ease),border-color var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
 .to-top.show{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 
+/* ---- phones: every control at least 44px each way */
+@media (max-width:799px){
+  .btn,.chip,.bar nav a,.ls-toggle,.ls-links a,.ls-extra a,.skill summary,details.inside summary,.field input,.palette li,.play{min-height:var(--tap)}
+  .btn,.chip{justify-content:center;min-width:var(--tap)}
+  .btn:not(.small) + .btn.small{margin-left:0}   /* the buttons wrap here, so no hairline between the two sets */
+  .btn:not(.small) + .btn.small::before{display:none}
+  .ls-links a,.ls-extra a,details.inside summary,.bar nav a{display:inline-flex;align-items:center;justify-content:center;min-width:var(--tap)}
+  .palette li{align-items:center}
+}
 /* no keyboard on a touch screen, so no talk of shortcuts */
 @media (hover:none) and (pointer:coarse){ .hint{display:none} }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none !important}
   .reveal-on .reveal{opacity:1;transform:none}   /* main.js doesn't hide anything then; this covers a switch mid-visit */
-  .hero h1 .title::after{animation:none}   /* the cursor, still */
+  .cursor{animation:none}   /* the cursor, still */
 }
 @media print{
-  .bar,.shot,.cta,.links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.rail-pinned .rail-range,.rail-pinned .rail-at{display:none}
+  .bar,.shot,.cta,.links,.ls-links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.hint{display:none}
   .intro{display:block}
+  .hero{min-height:0}
   .project{break-inside:avoid}
   .reveal-on .reveal{opacity:1;transform:none;transition:none}   /* on paper at once, not mid-fade */
   .hero h1{animation:none;opacity:1}   /* not faded, wherever the page was scrolled to */
-  .hero h1 .title::after{animation:none}      /* the cursor, on paper */
-  section{padding-top:var(--space-6)}
-  /* the row and the story, as plain lists on paper */
-  .story{display:block;margin-left:0}
+  .cursor{animation:none}      /* the cursor, on paper */
+  .section{padding-top:var(--space-6)}
+  /* the story and the listing, as plain lists on paper; every row's sentences shown */
+  .story{display:block}
   .step{min-height:0;padding:var(--space-4) 0 0}
-  .rail{height:auto !important}
-  .rail-pin{position:static;height:auto}
-  .projects{margin:0;padding:0;overflow:visible}
-  .list{display:block;width:auto;transform:none !important}
-  .project{margin:0 0 var(--space-6)}
+  .ls-more{display:block !important}
 }

@@ -12,7 +12,6 @@ var PROFILE = {
   school: 'Northeastern University',
   program: 'CS and Business Administration',
   status: 'Open to Summer 2027 internships',
-  role: '<strong>Computer Science and Business Administration</strong> at Northeastern University. Backend, data, machine learning, and Python + AI.',
   lede: 'I build systems that can show their working: every project below has a live demo that runs in your browser, a write-up of how it works and what went wrong, and a test suite that checks its own published numbers.',
   bio: [
     "I'm a first-year <strong>Computer Science and Business Administration</strong> student at Northeastern University, graduating in 2030, on a Dean's Scholarship.",
@@ -40,6 +39,7 @@ var REPO = 'https://github.com/luke-zhang-cs-py/';
 
 // In impact: data-tests marks the project's own test count, which the hero adds up; data-derived
 // marks a figure that is a sum of several in the project's README, so the page's figure check skips it.
+// lead: which impact is the one result on the project's row in the listing (the first, if not given).
 var PROJECTS = [
   {
     id: 'transit', featured: true, title: 'Toronto Transit Reach', kind: 'Routing · geospatial', since: '2026-07', dates: 'Jul 2026 – Present',
@@ -94,6 +94,7 @@ var PROJECTS = [
       'Stockfish 19 in a Web Worker grades each move; mistakes are mined by winning chances and scheduled as spaced-repetition drills.',
       "Tested like an engine: perft against Stockfish's counts, SPRT between versions, EPD suites and matches against reference engines, with every one of the code's 4,974 lines, 4,423 statements and 3,559 branches run by the checks."
     ],
+    lead: 1,
     impact: [{ html: 'perft on <b>21</b> positions' }, { html: '<b>+83.5</b> Elo by SPRT' }, { html: 'about <b>1730</b> against Stockfish and Maia' },
              { html: '<b data-tests title="96 regression, 84 app, 66 rules, 43 titled-player, 32 analysis, 30 sparring, 30 Stockfish 19, 29 coach, 23 engine, 22 integration, 17 theme, 40 perft, 231 browser, 6 single-file and 73 Python checks">822</b> checks' }],
     tags: ['JavaScript', 'Web Workers', 'Stockfish', 'UCI', 'Lichess API', 'Playwright'],
@@ -119,6 +120,7 @@ var PROJECTS = [
       'A keyless prediction bot on a GitHub Actions schedule: S&P 500 prices and the IPO pipeline from public sources, stored point-in-time in SQLite with index membership as it stood on each day (renames and departed stocks included), scored against baselines with Diebold-Mariano tests. On 1.2 million out-of-sample stock predictions it finds no edge, and reports that.',
       'An accuracy audit recomputed its numbers independently and hunted for look-ahead: the fixes made every IPO feature point-in-time and taught the leakage test to catch four planted leaks. The pre-listing IPO model scores PR-AUC 0.682 against a 0.417 base rate, and the report shows that the price-range revision alone gets 0.667.'
     ],
+    lead: 1,
     impact: [{ html: '<b data-tests>807</b> tests' }, { html: '<b>11</b> accuracy checks per memo' }, { html: '<b>0 of 36</b> simple signals survive the correction' }, { html: '<b>100%</b> line and branch coverage' }],
     tags: ['Python', 'Claude API', 'Tool use', 'SEC EDGAR', 'SQLite', 'GitHub Actions', 'JavaScript', 'pytest'],
     demo: PAGES + 'IPO-and-Equity-Research-Agent/app/',
@@ -140,6 +142,7 @@ var PROJECTS = [
       'Match thresholds calibrated by gallery size over 4.77 billion impostor pairs, since a fixed cut fails as enrolment grows.',
       'Tested with no webcam, weights or face data in the repo: 100% of 4,501 statements and every branch run in CI, with mutation testing on the decision, liveness and database code.'
     ],
+    lead: 2,
     impact: [{ html: '<b>97,698</b> faces benchmarked' }, { html: 'detection <b>99.95%</b>' }, { html: 'bias <b>2.15×</b> → <b>1.24×</b>' }, { html: '<b data-tests>1,087</b> tests' }],
     tags: ['Python', 'OpenCV', 'Flask', 'SQLite', 'MediaPipe'],
     demo: PAGES + 'Facial-Recognition-Software/camera/',
@@ -247,14 +250,14 @@ var THEMES = ['dark', 'light'];
     return link && link.url ? link.url : '';
   }
 
-  function linkButtons(primary) {
-    return (primary ? '<a class="btn primary" href="#projects">View my work</a>' : '') + PROFILE.links.map(function (l) {
-      return '<a class="btn" href="' + esc(l.url) + '"' + (l.icon === 'mail' ? '' : ' rel="me"') + '>' + ICONS[l.icon] + esc(l.label) + '</a>';
+  // the ways to reach me, as buttons: after the hero's two (See projects, Get in touch, in the markup), smaller, and in Contact
+  function linkButtons(cls) {
+    return PROFILE.links.map(function (l) {
+      return '<a class="btn' + cls + '" href="' + esc(l.url) + '"' + (l.icon === 'mail' ? '' : ' rel="me"') + '>' + ICONS[l.icon] + esc(l.label) + '</a>';
     }).join('');
   }
-  $('heroRole').innerHTML = PROFILE.role;
-  $('heroLinks').innerHTML = linkButtons(true);
-  $('contactLinks').innerHTML = linkButtons(false);
+  $('heroLinks').insertAdjacentHTML('beforeend', linkButtons(' small'));
+  $('contactLinks').innerHTML = linkButtons('');
 
   // ---- the intro lights up word by word as it moves up the screen (lightLede, below). The words are spans
   // hidden from screen readers, which read a hidden copy of the sentence instead, so it's heard once and whole.
@@ -279,7 +282,7 @@ var THEMES = ['dark', 'light'];
       PROFILE.bio.slice(0, 2).map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>';
   var steps = PROFILE.focus.map(function (f) {
     var p = PROJECTS.filter(function (x) { return x.id === f[2]; })[0];
-    return { still: '<figure class="window" data-path="~/' + esc(p.id) + '/still.webp"><img src="' + esc(p.still.src) + '" width="' + p.still.w +
+    return { still: '<figure class="shot"><img src="' + esc(p.still.src) + '" width="' + p.still.w +
                '" height="' + p.still.h + '" loading="lazy" alt="' + esc(p.still.alt) + '"></figure>',
              text: '<h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '.</p><p class="in">seen in <b>' + esc(p.title) + '</b></p>' };
   });
@@ -308,35 +311,69 @@ var THEMES = ['dark', 'light'];
     ['MIT', 'licensed, CI on every push']
   ].map(function (s) { return '<div><b' + (s[2] || '') + '>' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('');
 
-  // ---- projects
-  // the demo in a window titled with its path; --r, the GIF's ratio, lets the window hug it in any frame
+  // ---- projects. Every screenshot sits in the same 16:10 frame (styles.css); with reduced motion its GIF waits for Play.
   function demo(p) {
-    return '<div class="shot" style="--r:' + (p.gif.w / p.gif.h).toFixed(4) + '"><div class="window" data-path="~/' + esc(p.id) + '/demo.gif">' +
-      '<picture><source media="(prefers-reduced-motion: reduce)" srcset="' + STILL + '">' +
+    return '<div class="shot"><picture><source media="(prefers-reduced-motion: reduce)" srcset="' + STILL + '">' +
       '<img src="' + esc(p.gif.src) + '" width="' + p.gif.w + '" height="' + p.gif.h + '" loading="lazy" alt="' + esc(p.gif.alt) + '"></picture>' +
-      '<button class="play" type="button" aria-label="Play demo: ' + esc(p.title) + '" hidden>▶ Play demo</button></div></div>';
+      '<button class="play" type="button" aria-label="Play demo: ' + esc(p.title) + '" hidden>▶ Play demo</button></div>';
   }
-  // one column of the row: the project's demo, then its text
-  function row(p) {
-    var list = function (items, cls, label) { return '<ul class="' + cls + '" aria-label="' + label + '">' + items + '</ul>'; };
-    var body = '<p class="meta"><span class="kind">' + esc(p.kind) + '</span><time datetime="' + p.since + '">' + esc(p.dates) + '</time></p>' +
-      '<h3 id="h-' + p.id + '">' + esc(p.title) + '</h3><p class="pitch">' + esc(p.summary) + '</p>';
-    if (p.featured) {
-      body += '<details class="inside"><summary>Problem, approach, result</summary><dl class="case">' + [['Problem', p.problem], ['Approach', p.approach], ['Result', p.result]].map(function (c) {
-        return '<div><dt>' + c[0] + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join('') + '</dl></details>';
-    }
-    body += '<details class="inside"><summary>What\'s inside</summary><ul>' + p.features.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></details>';
-    body += list(p.impact.map(function (i) { return '<li>' + i.html + '</li>'; }).join(''), 'impact', 'Results') +
-      list(p.tags.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join(''), 'tags', 'Technologies') +
+  function cats(p) { return ' data-categories="' + esc(p.categories.join('|')) + '"'; }
+  // the strongest project, at full width: its screenshot large, then what it is and its case study beside every result
+  function featured(p) {
+    return '<article class="project featured" id="' + p.id + '" aria-labelledby="h-' + p.id + '"' + cats(p) + '>' + demo(p) +
+      '<div class="body"><div><p class="meta">' + esc(p.kind) + ' · <time datetime="' + p.since + '">' + esc(p.dates) + '</time></p>' +
+      '<h3 id="h-' + p.id + '">' + esc(p.title) + '</h3><p class="pitch">' + esc(p.summary) + '</p>' +
+      '<details class="inside"><summary>Problem, approach, result</summary><dl class="case">' + [['Problem', p.problem], ['Approach', p.approach], ['Result', p.result]].map(function (c) {
+        return '<div><dt>' + c[0] + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join('') + '</dl></details></div>' +
+      '<div><ul class="impact" aria-label="Results">' + p.impact.map(function (i) { return '<li>' + i.html + '</li>'; }).join('') + '</ul>' +
+      '<ul class="tags" aria-label="Technologies">' + p.tags.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       '<div class="links"><a class="btn primary" href="' + esc(p.demo) + '">Live demo</a>' +
       p.more.map(function (m) { return '<a class="btn" href="' + esc(m.url) + '">' + esc(m.label) + '</a>'; }).join('') +
-      '<a class="btn" href="' + esc(p.source) + '">Source</a></div>';
-    return '<article class="project' + (p.featured ? ' featured' : '') + '" id="' + p.id + '" aria-labelledby="h-' + p.id + '" data-categories="' +
-      esc(p.categories.join('|')) + '">' + demo(p) + '<div class="body">' + body + '</div></article>';
+      '<a class="btn" href="' + esc(p.source) + '">Source</a></div></div></div></article>';
   }
-  // the featured project leads the list, with its case study
-  $('projectList').innerHTML = '<div class="list" data-reveal-items>' + PROJECTS.filter(function (p) { return p.featured; }).concat(
-    PROJECTS.filter(function (p) { return !p.featured; })).map(row).join('') + '</div>';
+  // The rest as terminal output: a row each, its columns lined up like ls -l (the name, one result, the main tech,
+  // links to the demo and the code); opened, a row shows its screenshot and two more sentences. The one result is
+  // the project's `lead` fact, its test-count marker dropped so the headline total counts each project once.
+  function row(p) {
+    holder.innerHTML = p.impact[p.lead || 0].html;
+    holder.querySelectorAll('[data-tests]').forEach(function (b) { b.removeAttribute('data-tests'); });
+    return '<li class="project" id="' + p.id + '"' + cats(p) + '>' +
+      '<button class="ls-toggle" type="button" aria-expanded="false" aria-controls="more-' + p.id + '">' +
+      '<span class="ls-name" id="h-' + p.id + '">' + esc(p.title) + '</span><span class="ls-result">' + holder.innerHTML + '</span>' +
+      '<span class="ls-tech">' + esc(p.tags.slice(0, 2).join(' · ')) + '</span></button>' +
+      '<span class="ls-links">' + (p.demo ? '<a href="' + esc(p.demo) + '">demo</a>' : '') + '<a href="' + esc(p.source) + '">code</a></span>' +
+      '<div class="ls-more" id="more-' + p.id + '" hidden>' + demo(p) + '<div><p>' + esc(p.summary) + ' ' + esc(p.features[0]) + '</p><p class="ls-extra">' +
+      p.more.map(function (m) { return '<a href="' + esc(m.url) + '">' + esc(m.label) + '</a>'; }).join('') + '</p></div></div></li>';
+  }
+  $('projectList').innerHTML = PROJECTS.filter(function (p) { return p.featured; }).map(featured).join('') +
+    '<div class="ls" data-reveal-items><p class="ls-cmd" aria-hidden="true">$ ls -l ~/projects</p><p class="ls-total" id="lsTotal" aria-hidden="true"></p>' +
+    '<ul class="ls-rows" aria-label="More projects" data-reveal-items>' + PROJECTS.filter(function (p) { return !p.featured; }).map(row).join('') + '</ul></div>';
+
+  // A row opens on a click (or Enter or Space: it's a button), and on a desktop also once the pointer has rested on
+  // it for --hover-intent, so sweeping across the list doesn't flap every row open. One the pointer opened closes
+  // when it leaves, unless it was clicked meanwhile, which keeps it open.
+  var canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+  var intent = parseFloat(getComputedStyle(root).getPropertyValue('--hover-intent'));
+  function openRow(li, open) {
+    li.classList.toggle('open', open);
+    li.querySelector('.ls-toggle').setAttribute('aria-expanded', String(open));
+    li.querySelector('.ls-more').hidden = !open;
+  }
+  document.querySelectorAll('.ls-rows .project').forEach(function (li) {
+    var timer = 0;
+    li.querySelector('.ls-toggle').addEventListener('click', function () {
+      clearTimeout(timer);   // a click settles it: the pointer resting there mustn't reopen it as a peek afterwards
+      openRow(li, li.hasAttribute('data-peek') || !li.classList.contains('open'));
+      li.removeAttribute('data-peek');
+    });
+    li.addEventListener('mouseenter', function () {
+      if (canHover.matches && !li.classList.contains('open')) timer = setTimeout(function () { li.setAttribute('data-peek', ''); openRow(li, true); }, intent);
+    });
+    li.addEventListener('mouseleave', function () {
+      clearTimeout(timer);
+      if (li.hasAttribute('data-peek')) { li.removeAttribute('data-peek'); openRow(li, false); }
+    });
+  });
 
   // ---- the category filter
   var categories = [];
@@ -355,15 +392,11 @@ var THEMES = ['dark', 'light'];
     document.querySelectorAll('.chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filter === category)); });
     $('projectCount').textContent = category === 'All' ? PROJECTS.length + ' projects'
       : 'Showing ' + shown + ' of ' + PROJECTS.length + ' projects in ' + category;
+    $('lsTotal').textContent = 'total ' + document.querySelectorAll('.ls-rows .project:not([hidden])').length;   // as ls -l heads its listing
   }
-  // a filter changes how far the row has to travel; when pinned, it starts again from the first project
   $('filters').addEventListener('click', function (e) {
     var b = e.target.closest('.chip');
-    if (b) {
-      applyFilter(b.dataset.filter);
-      layoutRail();
-      if (railPinned) window.scrollTo({ top: Math.min(window.scrollY, railStart()), behavior: 'instant' });   // not 'auto': that's the page's smooth
-    }
+    if (b) applyFilter(b.dataset.filter);
   });
   applyFilter('All');
 
@@ -381,9 +414,10 @@ var THEMES = ['dark', 'light'];
 
   // ---- demo GIFs: <picture> already chose a blank still for visitors who ask for less
   // motion; Play takes that choice away, so the GIF loads.
+  // (By its Play button: the About story's stills share the .shot frame but aren't GIFs, and have none.)
   if (reducedMotion) {
-    document.querySelectorAll('.shot').forEach(function (shot) {
-      var img = shot.querySelector('img'), still = shot.querySelector('source'), play = shot.querySelector('.play');
+    document.querySelectorAll('.play').forEach(function (play) {
+      var shot = play.parentElement, img = shot.querySelector('img'), still = shot.querySelector('source');
       shot.classList.add('reduced');
       img.hidden = true;
       play.hidden = false;
@@ -391,11 +425,15 @@ var THEMES = ['dark', 'light'];
     });
   }
 
-  // ---- theme: a class on <html>, dark until the visitor chooses otherwise. The button steps through
-  // THEMES in order; each name needs a matching .theme-<name> block in tokens.css, and the first is
-  // the one written into the markup.
+  // ---- theme: a class on <html>. theme.js put on the visitor's saved choice, or their system's setting; until they
+  // pick one, a change to the system's setting is followed here too. The button steps through THEMES in order; each
+  // name needs a matching .theme-<name> block in tokens.css, and the first is the one written into the markup.
   var themeBtn = $('themeBtn');
-  var theme = THEMES.filter(function (t) { return root.classList.contains('theme-' + t); })[0] || THEMES[0];
+  var systemLight = window.matchMedia('(prefers-color-scheme: light)');
+  var picked = root.hasAttribute('data-picked');
+  function systemTheme() { return systemLight.matches ? 'light' : 'dark'; }
+  // a saved theme that no longer exists falls back to the system's
+  var theme = THEMES.filter(function (t) { return root.classList.contains('theme-' + t); })[0] || systemTheme();
   function nextTheme() { return THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; }
   function applyTheme(name) {
     root.className = root.className.replace(/(^|\s)theme-\S+/g, '').trim() + ' theme-' + name;
@@ -407,11 +445,13 @@ var THEMES = ['dark', 'light'];
   }
   function toggleTheme() {
     var next = nextTheme();
-    try { localStorage.setItem('theme', next); } catch (e) { /* not remembered */ }
+    picked = true;
+    try { localStorage.setItem('theme', next); } catch (e) { /* not remembered past this visit */ }
     applyTheme(next);
   }
   applyTheme(theme);   // also drops a saved theme that no longer exists
   themeBtn.addEventListener('click', toggleTheme);
+  systemLight.addEventListener('change', function () { if (!picked) applyTheme(systemTheme()); });
 
   // ---- contact: a front-end-only form that hands a finished email to the visitor's mail app
   var form = $('contactForm'), formStatus = $('formStatus');
@@ -444,9 +484,9 @@ var THEMES = ['dark', 'light'];
   // row is reached by scrolling the page as far as the row has to move to bring it in.
   function go(id) {
     return function () {
-      var el = $(id), behavior = reducedMotion ? 'auto' : 'smooth';
-      if (railPinned && el.classList.contains('project')) showCard(el, behavior);
-      else el.scrollIntoView({ behavior: behavior, block: 'start', inline: 'start' });
+      var el = $(id);
+      if (el.classList.contains('project') && el.querySelector('.ls-toggle')) openRow(el, true);   // a row in the listing opens
+      el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
       reveal(pieces.filter(function (p) { return el.contains(p); }));
     };
   }
@@ -456,7 +496,7 @@ var THEMES = ['dark', 'light'];
     { label: 'Skills', hint: 'section', run: go('skills') },
     { label: 'Contact', hint: 'section', run: go('contact') }
   ].concat(PROJECTS.map(function (p) {
-    return { label: p.title, hint: 'project', keywords: p.tags.concat(p.categories).join(' '), run: function () { applyFilter('All'); layoutRail(); go(p.id)(); } };
+    return { label: p.title, hint: 'project', keywords: p.tags.concat(p.categories).join(' '), run: function () { applyFilter('All'); go(p.id)(); } };
   }), PROJECTS.map(function (p) {
     return { label: 'Open the ' + p.title + ' demo', hint: 'live demo', keywords: p.tags.join(' '), run: function () { window.location.href = p.demo; } };
   }), [
@@ -583,66 +623,6 @@ var THEMES = ['dark', 'light'];
     stepEls.forEach(function (s) { middle.observe(s); });
   }
 
-  // ---- the projects row. On a screen big enough for a panel's demo and its text side by side, without reduced
-  // motion, the filters and the row pin under the header and the page's scroll moves the row left, one pixel
-  // across for each pixel down, releasing once the last project is in view; the wrapper is made tall enough for
-  // that. Big enough is 900 x 820, or 1360 x 720: a wide window's text column is wide enough for its text to fit in
-  // less height, which takes in a laptop's maximised browser (1536 x 790 at 125%, or 1440 x 790). Anywhere else the
-  // row is a strip to swipe (styles.css), and the browser scrolls it to whatever gets focus.
-  var rail = $('rail'), railPin = rail.firstElementChild, strip = $('projectList'), row = strip.firstElementChild;
-  var railRange = $('railRange'), railAt = $('railAt');
-  var railPinned = false, railTravel = 0, railShown = 0;
-  function railStart() { return rail.getBoundingClientRect().top + window.scrollY - bar.offsetHeight; }
-  function layoutRail() {
-    railPinned = !reducedMotion && window.matchMedia('(min-width: 900px) and (min-height: 820px), (min-width: 1360px) and (min-height: 720px)').matches;
-    rail.classList.toggle('rail-pinned', railPinned);
-    var pad = getComputedStyle(strip);
-    railShown = strip.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
-    railTravel = railPinned ? Math.max(0, row.scrollWidth - railShown) : 0;
-    rail.style.height = railPinned ? railPin.offsetHeight + railTravel + 'px' : '';
-    moveRail();
-  }
-  // how far along the row is, the projects the filter shows, and which of them it's at: the last whose start is
-  // less than half a panel ahead. A place in the row is measured on screen: offsetLeft would count from the moving
-  // row in Chrome (it has a transform) but not in other browsers.
-  function railOffset() { return Math.min(Math.max(window.scrollY - railStart(), 0), railTravel); }
-  function cardsShown() { return [].filter.call(row.children, function (c) { return !c.hidden; }); }
-  function cardX(card) { return card.getBoundingClientRect().left - row.getBoundingClientRect().left; }
-  function railIndex(cards, x) {
-    var half = cards[0].offsetWidth / 2;
-    return Math.max(cards.filter(function (c) { return cardX(c) - x < half; }).length, 1) - 1;
-  }
-  function moveRail() {
-    var x = railOffset(), cards = cardsShown(), at = railIndex(cards, x);
-    row.style.transform = railPinned ? 'translateX(' + -x + 'px)' : '';
-    // the bar's thumb is to its track as the window is to the row, as a scrollbar's is (the whole track if it all
-    // fits). Measured each time: the track is what the count beside it leaves, and that changes as the fonts load.
-    var track = railRange.clientWidth;
-    railRange.style.setProperty('--thumb', Math.min(track, Math.max(48, track * railShown / row.scrollWidth)) + 'px');
-    railRange.value = Math.round(x / Math.max(railTravel, 1) * 1000);
-    railRange.setAttribute('aria-valuetext', cards[at].querySelector('h3').textContent + ', project ' + (at + 1) + ' of ' + cards.length);
-    railAt.textContent = (at + 1) + ' / ' + cards.length;
-  }
-  // scrolls the page to where the pinned row shows a project at its start
-  function showCard(card, behavior) {
-    window.scrollTo({ top: railStart() + Math.min(cardX(card), railTravel), behavior: behavior });
-  }
-  // Tab can't scroll a pinned row (it's clipped, not scrollable), so a project that gets focus is brought in
-  row.addEventListener('focusin', function (e) { if (railPinned) showCard(e.target.closest('.project'), 'instant'); });
-  // The bar: dragging it, clicking along it, Home, End and Page Up/Down move the page to the same place in the row
-  // (and the scroll moves the row, as the wheel does); the arrow keys go a project at a time.
-  railRange.addEventListener('input', function () {
-    window.scrollTo({ top: railStart() + railRange.value / 1000 * railTravel, behavior: 'instant' });
-  });
-  railRange.addEventListener('keydown', function (e) {
-    var step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    var cards = cardsShown();
-    showCard(cards[Math.min(Math.max(railIndex(cards, railOffset()) + step, 0), cards.length - 1)], 'smooth');
-  });
-  onFrame.push(moveRail);
-
   // ---- the nav marks the section being read: the last one whose top has passed a line
   // a third of the way down, or the last section once the page can scroll no further.
   // The sections are the nav's own targets, so adding a link is the only change needed.
@@ -668,7 +648,7 @@ var THEMES = ['dark', 'light'];
   var toTop = $('toTop');
   onFrame.push(markCurrent, function () { toTop.classList.toggle('show', window.scrollY > window.innerHeight); });
 
-  // ---- one scroll listener for all of the above, at most once a frame; a resize also re-lays the row
+  // ---- one scroll listener for all of the above, at most once a frame; a resize runs them too
   var queued = false;
   function frame() { queued = false; onFrame.forEach(function (f) { f(); }); }
   window.addEventListener('scroll', function () {
@@ -676,7 +656,6 @@ var THEMES = ['dark', 'light'];
     queued = true;
     requestAnimationFrame(frame);
   }, { passive: true });
-  window.addEventListener('resize', function () { layoutRail(); frame(); });
-  layoutRail();
+  window.addEventListener('resize', frame);
   frame();
 })();

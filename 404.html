@@ -6,21 +6,22 @@
 <title>Not found · Luke Zhang</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0B1228">
+<meta name="theme-color" content="#1D1815">
 <!-- Root-relative paths: GitHub Pages serves this page for a missing URL at any depth.
-     Themed dark by the class above; theme.js only restores a light theme chosen on the portfolio. -->
+     Themed dark by the class above; theme.js switches to light for a light system or a light theme chosen on the portfolio. -->
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/design/fonts.css">
 <link rel="stylesheet" href="/tokens.css">
 <style>
   /* left-aligned on the portfolio's grid, the headline at display size */
-  body{margin:0;min-height:100vh;display:grid;align-content:center;background:var(--color-bg);color:var(--color-text-primary);font:var(--text-base)/var(--leading-body) var(--font-sans);padding:var(--space-8) var(--space-gutter)}
-  main{width:100%;max-width:1120px;margin:0 auto}
-  h1{font:var(--weight-display) var(--text-display)/var(--leading-display) var(--font-display);margin:0 0 var(--space-6);letter-spacing:var(--tracking-display)}
-  p{color:var(--color-text-muted);margin:0 0 var(--space-8);max-width:52ch}
-  a{display:inline-block;padding:var(--space-2) var(--space-4);border-radius:var(--radius-control);line-height:1.5;background:var(--color-accent);color:var(--color-text-on-accent);font-weight:var(--weight-semibold);text-decoration:none}
-  a:hover{background:var(--color-accent-hover)}
-  a:focus-visible{outline:3px solid var(--color-accent);outline-offset:3px}
+  body{margin:0;min-height:100vh;display:grid;align-content:center;background:var(--color-bg);color:var(--color-text-primary);font:var(--weight-regular) var(--text-base)/var(--leading-body) var(--font-sans);padding:var(--space-8) var(--space-gutter)}
+  main{width:100%;max-width:var(--container);margin:0 auto}
+  h1{font:var(--weight-bold) var(--text-display)/var(--leading-tight) var(--font-sans);margin:0 0 var(--space-6);letter-spacing:var(--tracking-display)}
+  p{color:var(--color-text-muted);margin:0 0 var(--space-8);max-width:var(--measure)}
+  a{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 var(--space-5);border-radius:var(--radius);background:var(--color-accent);color:var(--color-text-on-accent);font-weight:var(--weight-medium);text-decoration:none;transition:background-color var(--duration-fast) var(--ease)}
+  a:hover{background:color-mix(in srgb,var(--color-accent) 85%,var(--color-text-primary))}
+  a:focus-visible{outline:var(--focus-ring) solid var(--color-accent);outline-offset:var(--focus-offset)}
+  @media (prefers-reduced-motion:reduce){ a{transition:none} }
 </style>
 </head>
 <body>
