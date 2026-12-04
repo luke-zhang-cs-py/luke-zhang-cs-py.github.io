@@ -22,7 +22,7 @@ h2.title{font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacin
 kbd{font:var(--text-sm) var(--font-mono);border:1px solid var(--color-border-strong);border-radius:var(--radius-control);padding:0 var(--space-2);color:var(--color-text-muted)}
 
 /* the theme cross-fades rather than snapping */
-body,.bar,.btn,.icon-btn,.chip,.field input,.field textarea{transition:background-color var(--duration) var(--ease),border-color var(--duration) var(--ease),color var(--duration) var(--ease)}
+body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition:background-color var(--duration) var(--ease),border-color var(--duration) var(--ease),color var(--duration) var(--ease)}
 
 /* header */
 .bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--color-bg) 86%,transparent);backdrop-filter:blur(12px) saturate(1.2);border-bottom:1px solid var(--color-border)}
@@ -163,20 +163,34 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(-
 .palette .empty{padding:var(--space-4);color:var(--color-text-subtle);margin:0}
 .palette footer{padding:var(--space-2) var(--space-4);border-top:1px solid var(--color-border)}
 
-/* sections ease in as they arrive (only when the script is running to reveal them) */
-.js .reveal{opacity:0;transform:translateY(16px);transition:opacity var(--duration-slow) var(--ease),transform var(--duration-slow) var(--ease)}
-.js .reveal.in{opacity:1;transform:none}
+/* scroll reveal: main.js marks each section's pieces (its heading, then its items: project rows, skill groups...)
+   .reveal, and each fades in and rises as it reaches the viewport, once. Pieces that arrive together go 80ms apart
+   (--reveal-index is a piece's place in its batch). Nothing is hidden until main.js sets .reveal-on, the last
+   thing it does once its watcher is running, so a page whose script fails to load or to run shows everything. */
+.reveal-on .reveal{opacity:0;transform:translateY(var(--reveal-shift));
+  transition:opacity var(--duration-slow) var(--ease),transform var(--duration-slow) var(--ease);
+  transition-delay:calc(var(--reveal-index,0) * var(--reveal-stagger))}
+.reveal-on .reveal.in{opacity:1;transform:none}
+
+/* reading progress: a 3px accent line across the very top that fills left to right as the page scrolls. A
+   scroll-driven animation does it in CSS alone where the browser has them; elsewhere main.js sets the same scale. */
+.progress{position:fixed;top:0;left:0;right:0;z-index:6;height:var(--progress-h);background:var(--color-accent);
+  transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+@supports (animation-timeline:scroll()){
+  .progress{animation:progress auto linear both;animation-timeline:scroll(root block)}
+}
+@keyframes progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 /* no keyboard on a touch screen, so no talk of shortcuts */
 @media (hover:none) and (pointer:coarse){ .hint{display:none} }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none !important}
-  .js .reveal{opacity:1;transform:none}
+  .reveal-on .reveal{opacity:1;transform:none}   /* main.js doesn't hide anything then; this covers a switch mid-visit */
 }
 @media print{
-  .bar,.shot,.cta,.links,.filters,.contact form{display:none}
+  .bar,.shot,.cta,.links,.filters,.contact form,.progress{display:none}
   .project{break-inside:avoid}
-  .js .reveal{opacity:1;transform:none}
+  .reveal-on .reveal{opacity:1;transform:none;transition:none}   /* on paper at once, not mid-fade */
   section{padding-top:var(--space-6)}
 }

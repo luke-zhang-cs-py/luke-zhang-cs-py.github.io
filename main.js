@@ -292,11 +292,11 @@ var THEMES = ['dark', 'light'];
       '<div class="links"><a class="btn primary" href="' + esc(p.demo) + '">Live demo</a>' +
       p.more.map(function (m) { return '<a class="btn" href="' + esc(m.url) + '">' + esc(m.label) + '</a>'; }).join('') +
       '<a class="btn" href="' + esc(p.source) + '">Source</a></div>';
-    return '<article class="reveal project' + (p.featured ? ' featured' : '') + '" id="' + p.id + '" aria-labelledby="h-' + p.id + '" data-categories="' +
+    return '<article class="project' + (p.featured ? ' featured' : '') + '" id="' + p.id + '" aria-labelledby="h-' + p.id + '" data-categories="' +
       esc(p.categories.join('|')) + '"><div class="body">' + body + '</div>' + demo(p) + '</article>';
   }
   // the featured project leads the list, with its case study
-  $('projectList').innerHTML = '<div class="list">' + PROJECTS.filter(function (p) { return p.featured; }).concat(
+  $('projectList').innerHTML = '<div class="list" data-reveal-items>' + PROJECTS.filter(function (p) { return p.featured; }).concat(
     PROJECTS.filter(function (p) { return !p.featured; })).map(row).join('') + '</div>';
 
   // ---- the category filter
@@ -311,7 +311,7 @@ var THEMES = ['dark', 'light'];
     document.querySelectorAll('.project').forEach(function (a) {
       var match = category === 'All' || a.dataset.categories.split('|').indexOf(category) > -1;
       a.hidden = !match;
-      if (match) { shown++; a.classList.add('in'); }
+      if (match) shown++;   // a row the filter brings back eases in once it's on screen, like any other
     });
     document.querySelectorAll('.chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filter === category)); });
     $('projectCount').textContent = category === 'All' ? PROJECTS.length + ' projects'
@@ -386,7 +386,14 @@ var THEMES = ['dark', 'light'];
 
   // ---- the command palette: Ctrl/Cmd+K or "/" from anywhere
   var palette = $('palette'), input = $('paletteInput'), listEl = $('paletteList');
-  function go(id) { return function () { var el = $(id); el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }); el.classList.add('in'); }; }
+  // a jump shows what it lands on at once, rather than as the smooth scroll goes by
+  function go(id) {
+    return function () {
+      var el = $(id);
+      el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+      reveal(pieces.filter(function (p) { return el.contains(p); }));
+    };
+  }
   var COMMANDS = [
     { label: 'About', hint: 'section', run: go('about') },
     { label: 'Projects', hint: 'section', run: go('projects') },
@@ -442,17 +449,46 @@ var THEMES = ['dark', 'light'];
     else if (e.key === '/' && !typing && !palette.open) { e.preventDefault(); openPalette(); }
   });
 
-  // ---- sections ease in as they reach the viewport; everything is simply shown when motion
-  // is unwelcome or the browser can't watch for it
-  var reveals = [].slice.call(document.querySelectorAll('.reveal'));
-  function show(el) { el.classList.add('in'); }
+  // ---- scroll reveal. Each [data-reveal] group (a section, the hero's figures) is a list of pieces: its
+  // children in order, with any [data-reveal-items] container replaced by its own children, so a section is
+  // its heading and then its items (project rows, skill groups...). A piece fades in and rises as it reaches
+  // the viewport, once; pieces of one group that arrive together go 80 ms apart (--reveal-stagger, tokens.css).
+  // Everything is simply shown when motion is unwelcome or the browser can't watch for it.
+  function piecesOf(el) {
+    return [].concat.apply([], [].map.call(el.children, function (c) { return c.hasAttribute('data-reveal-items') ? piecesOf(c) : [c]; }));
+  }
+  var groups = [].map.call(document.querySelectorAll('[data-reveal]'), piecesOf);
+  var pieces = [].concat.apply([], groups);
+  pieces.forEach(function (el) { el.classList.add('reveal'); });
+  // shows the pieces not shown yet, in order, each one --reveal-stagger after the last
+  function reveal(list) {
+    list.filter(function (el) { return !el.classList.contains('in'); }).forEach(function (el, i) {
+      el.style.setProperty('--reveal-index', i);
+      el.classList.add('in');
+    });
+  }
   if (!('IntersectionObserver' in window) || reducedMotion) {
-    reveals.forEach(show);
+    reveal(pieces);
   } else {
     var watcher = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) { show(e.target); watcher.unobserve(e.target); } });
+      var arrived = entries.filter(function (e) { return e.isIntersecting; }).map(function (e) { watcher.unobserve(e.target); return e.target; });
+      groups.forEach(function (group) { reveal(group.filter(function (el) { return arrived.indexOf(el) > -1; })); });
     }, { rootMargin: '0px 0px -8% 0px' });
-    reveals.forEach(function (el) { watcher.observe(el); });
+    pieces.forEach(function (el) { watcher.observe(el); });
+    // last: from here the stylesheet hides what hasn't arrived yet, so if anything above had failed, nothing is hidden
+    root.classList.add('reveal-on');
+  }
+
+  // ---- reading progress: the bar across the top fills as the page scrolls. With scroll-driven animations
+  // (animation-timeline) styles.css does it alone; without them this sets the same scale on every scroll.
+  if (!CSS.supports('animation-timeline: scroll()')) {
+    var progress = $('progress');
+    var setProgress = function () {
+      progress.style.transform = 'scaleX(' + Math.min(window.scrollY / Math.max(root.scrollHeight - window.innerHeight, 1), 1) + ')';
+    };
+    window.addEventListener('scroll', setProgress, { passive: true });
+    window.addEventListener('resize', setProgress);
+    setProgress();
   }
 
   // ---- the nav marks the section being read: the last one whose top has passed a line

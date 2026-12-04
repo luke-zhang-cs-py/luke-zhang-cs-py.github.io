@@ -44,7 +44,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 75 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 83 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -59,10 +59,13 @@ python tools/make_og.py           # re-render og.png, the link-preview image
 - dark mode and that it's remembered, that the page is themed with JavaScript off, and that a saved theme since removed falls back to dark;
 - that every theme in `THEMES` has a complete token block, and every foreground/background token pairing meets WCAG AA in each;
 - reduced motion;
+- the scroll reveal: sections waiting 24px down, their items easing in 80 ms apart, once each, and nothing held back with
+  JavaScript off or `main.js` failing to load;
+- the reading-progress bar, both as a CSS scroll-driven animation and as the script's fallback;
 - the link-preview tags;
 - the nav following the scroll and the links clicked;
 - the featured case study, the category filter, the command palette by keyboard and mouse, and the contact form;
-- blocked storage, no IntersectionObserver, a clipboard that refuses, and content edited down (no photo, a link or a figure missing);
+- blocked storage, no IntersectionObserver, no scroll-driven animations, a clipboard that refuses, and content edited down (no photo, a link or a figure missing);
 - WCAG AA contrast for every piece of text, in dark and light;
 - print;
 - that the figures on the page add up, and each appears in its project's own README;

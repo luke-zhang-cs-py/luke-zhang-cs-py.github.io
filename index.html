@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="progress" id="progress" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="bar">
@@ -68,42 +69,44 @@
       <p class="lede" id="heroLede"></p>
       <div class="cta" id="heroLinks"></div>
       <p class="hint">Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> to jump anywhere.</p>
-      <div class="stats reveal" id="stats" role="group" aria-label="At a glance"></div>
+      <div class="stats" id="stats" role="group" aria-label="At a glance" data-reveal></div>
     </div>
 
-    <section id="about" class="reveal" aria-labelledby="aboutTitle">
+    <!-- data-reveal: a group whose children ease in one after another as they reach the viewport (main.js);
+         data-reveal-items: a container whose children take its place in that order -->
+    <section id="about" aria-labelledby="aboutTitle" data-reveal>
       <p class="eyebrow">about</p>
       <h2 class="title" id="aboutTitle">Engineering that can be checked</h2>
-      <div class="about">
+      <div class="about" data-reveal-items>
         <aside class="profile" aria-label="Profile">
           <figure class="avatar" id="avatar" aria-label="Photo of Luke Zhang"></figure>
           <div class="who" id="who"></div>
         </aside>
-        <div class="about-main">
+        <div class="about-main" data-reveal-items>
           <div class="bio" id="bio"></div>
-          <ul class="focus" id="focus" aria-label="Focus areas"></ul>
+          <ul class="focus" id="focus" aria-label="Focus areas" data-reveal-items></ul>
         </div>
       </div>
     </section>
 
-    <section id="projects" aria-labelledby="projTitle">
+    <section id="projects" aria-labelledby="projTitle" data-reveal>
       <p class="eyebrow">projects</p>
       <h2 class="title" id="projTitle">Selected work</h2>
       <div class="filters" id="filters" role="toolbar" aria-label="Filter projects by category"></div>
       <p class="count" id="projectCount" aria-live="polite"></p>
-      <div class="projects" id="projectList"></div>
+      <div class="projects" id="projectList" data-reveal-items></div>
     </section>
 
-    <section id="skills" class="reveal" aria-labelledby="skillsTitle">
+    <section id="skills" aria-labelledby="skillsTitle" data-reveal>
       <p class="eyebrow">skills</p>
       <h2 class="title" id="skillsTitle">Technical skills</h2>
-      <div class="skills" id="skillList"></div>
+      <div class="skills" id="skillList" data-reveal-items></div>
     </section>
 
-    <section id="contact" aria-labelledby="contactTitle">
+    <section id="contact" aria-labelledby="contactTitle" data-reveal>
       <p class="eyebrow">contact</p>
       <h2 class="title" id="contactTitle">Get in touch</h2>
-      <div class="contact reveal">
+      <div class="contact" data-reveal-items>
         <div>
           <h3>Let's talk</h3>
           <p>I'm looking for Summer 2027 internships in software engineering, AI/ML or data, and happy to talk about any of these projects.</p>

@@ -485,7 +485,31 @@ def check_no_js(browser):
           seen == ["theme-dark", "rgb(29, 24, 21)", "dark", "none,block"], seen)   # svg in a flex box: block
     fail = contrast_failures(pg)
     check("with JavaScript off, the text that's there meets WCAG AA contrast", not fail, fail[:4])
+    check("with JavaScript off nothing waits hidden for a scroll reveal: every element is at full opacity, none moved",
+          pg.evaluate(HELD_BACK) == [], pg.evaluate(HELD_BACK)[:4])
     context.close()
+    return []
+
+
+# Anything a scroll reveal is still holding back: not fully opaque, or shifted off its place.
+HELD_BACK = """[...document.querySelectorAll('main *')].filter(e => { const s = getComputedStyle(e);
+    return s.opacity !== '1' || (s.transform !== 'none' && new DOMMatrix(s.transform).m42 !== 0); })
+  .map(e => e.tagName + (e.id ? '#' + e.id : ''))"""
+
+
+def check_script_fails(browser):
+    """JavaScript on, but main.js never arrives (a dropped connection, a blocked file): theme.js has run, and
+    nothing may be left hidden waiting for a reveal that will never come."""
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    context.route(lambda url: url.endswith("/main.js"), lambda route: route.abort())
+    pg = context.new_page()
+    pg.goto(PAGE); pg.wait_for_timeout(300)
+    seen = pg.evaluate("[typeof PROFILE, document.documentElement.className]")
+    held = pg.evaluate(HELD_BACK)
+    # theme.js alone must leave a first visit's class as it is (it once made it theme-null, which main.js hid)
+    check("if main.js fails to load, every section is still shown, and theme.js alone keeps the page theme-dark",
+          seen == ["undefined", "theme-dark js"] and held == [], (seen, held[:4]))
+    context.close()   # its console holds the failed load, on purpose, so it isn't counted
     return []
 
 
@@ -634,8 +658,9 @@ def check_layout(browser):
     if SHOTS:
         p.locator("#projectList").screenshot(path=SHOTS + "/pf-list.png")
     p.emulate_media(media="print"); p.wait_for_timeout(200)
-    check("print leaves out the header, demos and buttons",
-          p.evaluate("['.bar', '.shot', '.links'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')"))
+    check("print leaves out the header, the progress bar, demos and buttons, and holds nothing back for a reveal",
+          p.evaluate("['.bar', '.progress', '.shot', '.links'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
+          and p.evaluate(HELD_BACK) == [], p.evaluate(HELD_BACK)[:4])
     return errors + close_page(p)
 
 
@@ -659,14 +684,54 @@ def check_motion(browser):
     rm.keyboard.press("Control+k"); rm.keyboard.type("skills"); rm.keyboard.press("Enter"); rm.wait_for_timeout(100)
     check("reduced motion: the palette jumps to a section at once, with no smooth scroll",
           rm.evaluate("Math.abs(document.getElementById('skills').getBoundingClientRect().top) < 120"))
+    check("reduced motion: no scroll reveal, every section is simply there",
+          rm.evaluate("!document.documentElement.classList.contains('reveal-on') && document.querySelectorAll('.reveal:not(.in)').length === 0")
+          and rm.evaluate(HELD_BACK) == [], rm.evaluate(HELD_BACK)[:4])
     return close_page(rm)
 
 
-# Storage that throws (a private window, blocked site data), a browser with no IntersectionObserver,
-# and a clipboard that refuses the write.
+def check_reveal(browser):
+    """Scroll reveal, and the reading-progress bar as the browser's own scroll-driven animation draws it."""
+    pg = open_page(browser, viewport={"width": 1280, "height": 900})
+    pg.wait_for_timeout(1000)
+    # per piece: shown, opacity, how far down it sits, and its transition delay in seconds
+    state = lambda sel: pg.evaluate("""s => [...document.querySelectorAll(s)].map(e => { const c = getComputedStyle(e);
+        return [e.classList.contains('in'), +c.opacity, new DOMMatrix(c.transform).m42, parseFloat(c.transitionDelay)]; })""", sel)
+    waiting = state("#skills .reveal")
+    check("below the fold a section waits hidden 24px down, heading and items alike (skills: its 2 heading lines and %d groups)" % SKILL_BLOCKS,
+          len(waiting) == SKILL_BLOCKS + 2 and all(s[:3] == [False, 0, 24] for s in waiting), waiting[:3])
+    to_skills = "document.getElementById('skills').getBoundingClientRect().top + scrollY - 80"
+    scroll_to(pg, to_skills); pg.wait_for_timeout(1800)
+    shown = state("#skills .reveal")
+    delays = [round(s[3], 3) for s in shown]
+    stepped = delays[0] == 0 and all(d == 0 or abs(d - p - .08) < .001 for p, d in zip(delays, delays[1:]))
+    check("scrolled to, they fade in and rise into place one after another, 80 ms apart",
+          all(s[:3] == [True, 1, 0] for s in shown) and stepped and max(delays) >= .16, delays)
+    scroll_to(pg, 0); scroll_to(pg, to_skills)
+    again = state("#skills .reveal")
+    check("each piece animates once: scrolled away and back, they're already in place, nothing replays",
+          all(s[:3] == [True, 1, 0] for s in again), again[:3])
+    bar = lambda: pg.evaluate("""(() => { const c = getComputedStyle(document.getElementById('progress'));
+        return [new DOMMatrix(c.transform).a, c.position, c.top, c.height, c.backgroundColor]; })()""")
+    accent = pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim()")
+    rgb = "rgb(%d, %d, %d)" % tuple(int(accent[i:i + 2], 16) for i in (1, 3, 5))
+    scroll_to(pg, 0); top = bar()
+    scroll_to(pg, "(document.documentElement.scrollHeight - innerHeight) / 2"); mid = bar()
+    scroll_to(pg, "document.documentElement.scrollHeight"); end = bar()
+    css_only = pg.evaluate("CSS.supports('animation-timeline: scroll()') && document.getElementById('progress').style.transform === ''")
+    check("the progress bar is a 3px accent line fixed to the top that fills with the scroll, in CSS alone: empty, half, full",
+          css_only and top[1:] == ["fixed", "0px", "3px", rgb] and top[0] < .01 and abs(mid[0] - .5) < .03 and end[0] > .99,
+          (css_only, top, mid[0], end[0]))
+    return close_page(pg)
+
+
+# Storage that throws (a private window, blocked site data), a browser with no IntersectionObserver and
+# no scroll-driven animations (as far as the script can tell), and a clipboard that refuses the write.
 BLOCKED = """
 for (const m of ['getItem', 'setItem']) Storage.prototype[m] = function () { throw new DOMException('blocked', 'SecurityError'); };
 delete window.IntersectionObserver;
+const supports = CSS.supports.bind(CSS);
+CSS.supports = (...a) => /animation-timeline/.test(a.join(' ')) ? false : supports(...a);
 Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('refused')) } });
 """
 
@@ -684,6 +749,11 @@ def check_fallbacks(browser):
     f.keyboard.press("Control+k"); f.keyboard.type("copy my email"); f.keyboard.press("Enter"); f.wait_for_timeout(200)
     status = f.text_content("#formStatus")
     check("Copy my email address still answers when the clipboard refuses", "Copied zhang.l17@northeastern.edu" in status, status)
+    scale = "parseFloat(document.getElementById('progress').style.transform.replace('scaleX(', ''))"
+    scroll_to(f, 0); top = f.evaluate(scale)
+    scroll_to(f, "document.documentElement.scrollHeight"); bottom = f.evaluate(scale)
+    check("without scroll-driven animations the script fills the progress bar instead: empty at the top, full at the bottom",
+          top == 0 and bottom > .99, (top, bottom))
     return close_page(f)
 
 
@@ -819,8 +889,10 @@ with sync_playwright() as pw:
     errors += check_theme(browser)
     errors += check_tokens(browser)
     errors += check_no_js(browser)
+    errors += check_script_fails(browser)
     errors += check_layout(browser)
     errors += check_motion(browser)
+    errors += check_reveal(browser)
     errors += check_leaving(browser)
     errors += check_fallbacks(browser)
     errors += check_edited_content(browser)
