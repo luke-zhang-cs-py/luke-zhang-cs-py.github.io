@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-dark"><head><meta charset="utf-8"><title>LinkedIn banner</title>
+<link rel="stylesheet" href="../design/fonts.css"><link rel="stylesheet" href="../tokens.css"><style>
+  /* LinkedIn's personal banner: 1584x396, shown at about half that on a desktop profile, so the type is the site's
+     scale doubled (13px mono meta -> 26px). The colours are the site's own tokens (tokens.css, dark).
+     LinkedIn lays the round profile photo over the lower left (roughly the first 500px on a phone), so all the
+     text starts right of x=560, left-aligned on one edge, as DESIGN.md asks. */
+  html,body{margin:0}
+  body{width:1584px;height:396px;overflow:hidden;position:relative;background:var(--color-bg);color:var(--color-text-primary);
+    font-family:var(--font-sans)}
+  /* the hero's dot grid, strongest on the left where the photo sits and fading out under the text */
+  .grid{position:absolute;inset:0;background:radial-gradient(circle,var(--color-border) 3px,transparent 4px) 0 0/48px 48px;
+    mask-image:linear-gradient(90deg,#000 0%,#000 30%,rgba(0,0,0,.25) 62%,rgba(0,0,0,.25) 100%)}
+  main{position:absolute;left:560px;right:80px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+  p{margin:0}
+  .mono{font-family:var(--font-mono);font-size:24px;line-height:1.35}
+  .status{color:var(--color-text-muted);margin-bottom:16px}
+  .status b,.url{color:var(--color-accent);text-shadow:var(--glow);font-weight:var(--weight-semibold)}
+  .whoami{color:var(--color-text-subtle);margin-bottom:4px}
+  h1{font:var(--weight-display) 112px/1.02 var(--font-display);letter-spacing:var(--tracking-display);margin:0 0 8px}
+  /* the block cursor after the name, as on the site (held on, since a picture can't blink) */
+  h1::after{content:"";display:inline-block;width:.3em;height:.7em;margin-left:.08em;background:var(--color-accent)}
+  .role{font-size:30px;line-height:1.35;color:var(--color-text-muted);margin-bottom:16px}
+  .role strong{color:var(--color-text-primary);font-weight:var(--weight-semibold)}
+  .url::before{content:"> ";color:var(--color-text-subtle);text-shadow:none}
+</style></head><body>
+  <div class="grid"></div>
+  <main>
+    <p class="mono status">$ status: <b>looking for Summer 2027 internships</b></p>
+    <p class="mono whoami">$ whoami</p>
+    <h1>Luke Zhang</h1>
+    <p class="role"><strong>Computer Science and Business Administration</strong>, Northeastern</p>
+    <p class="mono url">luke-zhang-cs-py.github.io</p>
+  </main>
+</body></html>
