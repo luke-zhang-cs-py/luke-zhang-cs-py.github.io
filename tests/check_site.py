@@ -573,7 +573,7 @@ def check_nav(pg):
     check("scroll events within one frame update the nav once", frames == 1, "%s frames asked for" % frames)
     # Back to top: [visibility, opacity] in the corner
     to_top = lambda: pg.evaluate("(s => [s.visibility, +s.opacity])(getComputedStyle(document.getElementById('toTop')))")
-    scroll_to(pg, 0); at_top = to_top()
+    scroll_to(pg, 0); pg.wait_for_timeout(400); at_top = to_top()   # the clicks above left it showing: let it fade out (300ms)
     scroll_to(pg, "innerHeight - 20"); on_first = to_top()
     scroll_to(pg, "innerHeight + 20"); pg.wait_for_timeout(400); past = to_top()
     fail = contrast_failures(pg)
