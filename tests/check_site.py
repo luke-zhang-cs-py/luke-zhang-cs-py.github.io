@@ -13,7 +13,7 @@ Every scenario runs under V8 block coverage, and one check fails unless every li
 function of the page's own JavaScript ran in at least one of them. --coverage also writes an
 HTML report of which lines and branches ran and which CSS rules were used (Chrome's rule usage).
 """
-import base64, html as htmllib, json, os, pathlib, re, sys
+import base64, html as htmllib, json, os, pathlib, re, sys, time
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -983,13 +983,30 @@ def check_figures(api, cards):
 VALIDATOR_LAGS = re.compile(r"^CSS: (“container”: Property “container” doesn't exist|Unrecognized at-rule “@container”)")
 
 
+def validate(api, body, tries=4, sleep=time.sleep):
+    """Posts a page to the W3C Nu validator, waiting out its rate limit: on a 429 it sleeps for the Retry-After the
+    validator asks for (at most 5 minutes) or 30, 60, then 120 seconds, and tries again, up to `tries` times.
+    Returns the last answer and the seconds spent waiting. It once refused GitHub's runners for over ten minutes."""
+    waited, backoff = 0, 30
+    for attempt in range(tries):
+        r = api.post("https://validator.w3.org/nu/?out=json", data=body,
+                     headers={"Content-Type": "text/html; charset=utf-8"}, timeout=30000)
+        if r.status != 429 or attempt == tries - 1:
+            return r, waited
+        after = r.headers.get("retry-after", "")
+        pause = min(int(after), 300) if after.isdigit() else backoff
+        sleep(pause)
+        waited, backoff = waited + pause, backoff * 2
+
+
 def check_valid_html(api):
     """The W3C Nu validator, on the page and the 404 page (both are public, so nothing is disclosed)."""
     errors = []
-    for name in ("index.html", "404.html"):
-        r = api.post("https://validator.w3.org/nu/?out=json", data=(ROOT / name).read_bytes(),
-                     headers={"Content-Type": "text/html; charset=utf-8"}, timeout=30000)
-        if r.status != 200: errors.append((name, "validator answered %s" % r.status)); continue
+    for i, name in enumerate(("index.html", "404.html")):
+        if i: time.sleep(2)   # a breath between the two, so the second doesn't trip the limit
+        r, waited = validate(api, (ROOT / name).read_bytes())
+        if r.status != 200:
+            errors.append((name, "validator answered %s%s" % (r.status, " after waiting %ds" % waited if waited else ""))); continue
         errors += [(name, m.get("lastLine"), m["message"][:90]) for m in r.json()["messages"]
                    if m["type"] == "error" and not VALIDATOR_LAGS.search(m["message"])]
     check("the W3C validator finds no errors in either page", not errors, errors[:4])
