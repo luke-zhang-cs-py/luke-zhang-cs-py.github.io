@@ -79,8 +79,10 @@
     <section id="about" aria-labelledby="aboutTitle" data-reveal>
       <p class="eyebrow">about</p>
       <h2 class="title" id="aboutTitle">Engineering that can be checked</h2>
-      <!-- a scroll story (main.js): steps on the right; on wide screens the column on the left stays put and shows
-           the image of the step at the middle of the screen, on phones each step shows its own image above it -->
+      <!-- who I am (main.js): the photo right beside the text, the pair centred on the page (on phones, the photo above) -->
+      <div class="intro" id="intro" data-reveal-items></div>
+      <!-- a scroll story (main.js), a step per focus area on the right; on wide screens the column on the left stays
+           put and shows the still of the step at the middle of the screen, on phones each step shows its own above it -->
       <div class="story" data-reveal-items>
         <div class="story-media" id="storyMedia"></div>
         <ol class="story-steps" id="storySteps" aria-label="About me" data-reveal-items></ol>
@@ -96,7 +98,13 @@
       <div class="rail" id="rail" data-reveal-items>
         <div class="rail-pin" data-reveal-items>
           <div class="filters" id="filters" role="toolbar" aria-label="Filter projects by category"></div>
-          <p class="count" id="projectCount" aria-live="polite"></p>
+          <!-- pinned, the count shares its line with a bar that is the row's scrollbar: drag it, click along it, or
+               use the keys (main.js); the wheel moves the row as before -->
+          <div class="rail-meta">
+            <p class="count" id="projectCount" aria-live="polite"></p>
+            <input class="rail-range" id="railRange" type="range" min="0" max="1000" value="0" aria-label="Move through the projects" aria-controls="projectList">
+            <span class="rail-at" id="railAt" aria-hidden="true"></span>
+          </div>
           <div class="projects" id="projectList" data-reveal-items></div>
         </div>
       </div>

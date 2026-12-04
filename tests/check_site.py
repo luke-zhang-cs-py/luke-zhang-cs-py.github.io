@@ -270,6 +270,22 @@ def check_components(pg):
     check("the filter shows only a category's projects, and says how many", cv == ["faces"] and "1 of %d" % DEMOS in count and len(visible()) == DEMOS, (cv, count))
     check("the pressed filter is announced as pressed", pg.get_attribute('.chip[data-filter="All"]', "aria-pressed") == "true")
 
+    # per group: a <details>, open or not, its name's size, a count that matches, its list shown or not, and the mark.
+    # Shown is checkVisibility(): a closed group's list is hidden by content-visibility, so it still has a box.
+    skills = lambda: pg.evaluate("""[...document.querySelectorAll('.skill')].map(d => [d.tagName, d.open, getComputedStyle(d.querySelector('h3')).fontSize,
+        d.querySelector('.n').textContent === d.querySelectorAll('li').length + ' skills', d.querySelector('ul').checkVisibility(),
+        getComputedStyle(d.querySelector('summary'), '::after').content])""")
+    closed = skills()
+    pg.click(".skill:nth-child(4) summary"); pg.focus(".skill:nth-child(6) summary"); pg.keyboard.press("Enter")
+    opened = skills()
+    pg.click(".skill:nth-child(4) summary"); pg.focus(".skill:nth-child(6) summary"); pg.keyboard.press("Enter")
+    check("skills are a row per group, all closed, the name in display type with its count; a click or Enter opens one to list "
+          "its skills, its + turned to a minus, and closes it again",
+          all(s == ["DETAILS", False, "48px", True, False, '"+" / ""'] for s in closed)
+          and [s[1] for s in opened] == [False, False, False, True, False, True, False, False]
+          and all(s[4] == s[1] and s[5] == ('"−" / ""' if s[1] else '"+" / ""') for s in opened)
+          and not any(s[1] for s in skills()), (closed[:1], opened[3:6]))
+
     pg.keyboard.press("Control+k")
     opened = pg.evaluate("document.getElementById('palette').open && document.activeElement.id === 'paletteInput'")
     pg.keyboard.type("skills"); pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
@@ -670,14 +686,19 @@ def check_layout(browser):
                 el.scrollWidth > el.clientWidth, getComputedStyle(document.querySelector('.rail-pin')).position,
                 [...document.querySelectorAll('.project')].every(c => { const card = c.getBoundingClientRect(), s = c.querySelector('.shot').getBoundingClientRect(),
                     w = c.querySelector('.window').getBoundingClientRect();
-                    return Math.abs(s.width - card.width) <= 1 && (Math.abs(w.width - s.width) <= 1 || Math.abs(w.height - s.height) <= 1); })])(document.getElementById('projectList'))""")
-            check("at 390 px the projects are a strip to swipe that snaps to each one, nothing pins, and each demo spans its card (or the screen's height)",
-                  strip == [False, "auto", "x mandatory", "start", True, "static", True], strip)
+                    return Math.abs(s.width - card.width) <= 1 && (Math.abs(w.width - s.width) <= 1 || Math.abs(w.height - s.height) <= 1); }),
+                getComputedStyle(document.getElementById('railRange')).display])(document.getElementById('projectList'))""")
+            check("at 390 px the projects are a strip to swipe that snaps to each one, nothing pins, no bar (the strip has the browser's own), "
+                  "and each demo spans its card (or the screen's height)",
+                  strip == [False, "auto", "x mandatory", "start", True, "static", True, "none"], strip)
             story = m.evaluate("""[getComputedStyle(document.getElementById('storyMedia')).display, [...document.querySelectorAll('.step')].map(s => {
                 const media = s.querySelector('.step-media'), m = media.getBoundingClientRect(), t = s.querySelector('.step-text').getBoundingClientRect();
                 return getComputedStyle(media).display === 'block' && m.height > 0 && m.bottom <= t.top + 1; })]""")
-            check("at 390 px the About story stacks: every step shows its own image above it, and nothing pins",
-                  story == ["none", [True] * 5], story)
+            check("at 390 px the About story stacks: every step shows its own still above it, and nothing pins",
+                  story == ["none", [True] * 4], story)
+            intro = m.evaluate("""(a => { const t = document.querySelector('.intro-text').getBoundingClientRect(), h = document.getElementById('aboutTitle').getBoundingClientRect();
+                return [Math.round(a.width), a.bottom <= t.top, Math.abs(a.left - h.left) <= 1, Math.abs(t.left - h.left) <= 1]; })(document.getElementById('avatar').getBoundingClientRect())""")
+            check("at 390 px About opens with the photo (240 px) above the who-am-I text, both on the column's edge", intro == [240, True, True, True], intro)
             if SHOTS:
                 m.screenshot(path=SHOTS + "/pf-390.png")
         errors += close_page(m)
@@ -687,10 +708,18 @@ def check_layout(browser):
           "no banned fonts, and the headline left-aligned", not broken, broken[:4])
     if SHOTS:
         p.locator("#projectList").screenshot(path=SHOTS + "/pf-list.png")
+    # a visitor opens one skill group, then prints (Chrome's print preview sends beforeprint, then afterprint)
+    p.click(".skill:nth-child(2) summary")
+    p.evaluate("dispatchEvent(new Event('beforeprint'))")
     p.emulate_media(media="print"); p.wait_for_timeout(200)
-    check("print leaves out the header, the progress bar, Back to top, demos and buttons, and holds nothing back for a reveal",
-          p.evaluate("['.bar', '.progress', '.to-top', '.shot', '.links'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
+    check("print leaves out the header, the progress bar, Back to top, demos, buttons, the photo and the row's bar, and holds nothing back for a reveal",
+          p.evaluate("['.bar', '.progress', '.to-top', '.shot', '.links', '#avatar', '#railRange'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
           and p.evaluate(HELD_BACK) == [], p.evaluate(HELD_BACK)[:4])
+    printed = p.evaluate("[...document.querySelectorAll('.skill')].map(d => d.open && d.querySelector('ul').checkVisibility())")
+    p.evaluate("dispatchEvent(new Event('afterprint'))"); p.emulate_media(media="screen")
+    after = p.evaluate("[...document.querySelectorAll('.skill')].map(d => d.open)")
+    check("printing opens every skill group, so none prints as a name alone, and afterwards only the one the visitor opened stays open",
+          printed == [True] * SKILL_BLOCKS and after == [False, True] + [False] * (SKILL_BLOCKS - 2), (printed, after))
     return errors + close_page(p)
 
 
@@ -721,9 +750,9 @@ def check_motion(browser):
     still = rm.evaluate("""[new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42, +getComputedStyle(document.getElementById('heroName')).opacity,
         document.querySelectorAll('#heroLede .word').length, document.getElementById('heroLede').textContent === PROFILE.lede,
         document.getElementById('rail').classList.contains('rail-pinned'), getComputedStyle(document.getElementById('projectList')).scrollSnapType,
-        getComputedStyle(document.getElementById('heroName'), '::after').animationName]""")
-    check("reduced motion: the hero holds still (no drift, no fade, the cursor steady), the intro is the plain paragraph, and the projects are a strip to swipe",
-          still == [0, 1, 0, True, False, "x mandatory", "none"], still)
+        getComputedStyle(document.getElementById('heroName'), '::after').animationName, getComputedStyle(document.getElementById('railRange')).display]""")
+    check("reduced motion: the hero holds still (no drift, no fade, the cursor steady), the intro is the plain paragraph, and the projects are a strip to swipe, with no bar",
+          still == [0, 1, 0, True, False, "x mandatory", "none", "none"], still)
     return close_page(rm)
 
 
@@ -739,6 +768,9 @@ def check_reveal(browser):
           len(waiting) == SKILL_BLOCKS + 2 and all(s[:3] == [False, 0, 24] for s in waiting), waiting[:3])
     to_skills = "document.getElementById('skills').getBoundingClientRect().top + scrollY - 80"
     scroll_to(pg, to_skills); pg.wait_for_timeout(1800)
+    # the eight rows are taller than the window, so on past the section's foot for the last ones (a second batch):
+    # a piece arrives once it's 8% of the window clear of the bottom edge
+    scroll_to(pg, "document.getElementById('skills').getBoundingClientRect().bottom + scrollY - innerHeight + 200"); pg.wait_for_timeout(1800)
     shown = state("#skills .reveal")
     delays = [round(s[3], 3) for s in shown]
     stepped = delays[0] == 0 and all(d == 0 or abs(d - p - .08) < .001 for p, d in zip(delays, delays[1:]))
@@ -818,8 +850,18 @@ def check_scrolling(browser):
           set(top) == {"dim"} and mid[0] == "lit" and mid[-1] == "dim" and mid == sorted(mid, key=order.index) and set(done) == {"lit"},
           (top.count("dim"), mid, done.count("lit")))
 
+    # About opens with the photo right beside the who-am-I text: the space either side of the pair equal, so it's
+    # centred on the page, and the middles of the two level
+    scroll_to(pg, "document.getElementById('about').getBoundingClientRect().top + scrollY - 64"); pg.wait_for_timeout(1300)
+    intro = pg.evaluate("""(() => { const p = document.getElementById('avatar').getBoundingClientRect(), t = document.querySelector('.intro-text').getBoundingClientRect(),
+        vw = document.documentElement.clientWidth;
+        return {gap: Math.round(t.left - p.right), sides: Math.round(p.left - (vw - t.right)), level: Math.round((p.top + p.bottom - t.top - t.bottom) / 2),
+                photo: Math.round(p.width)}; })()""")
+    check("About opens with the photo (360 px) right beside the who-am-I text, 48 px apart at most, the pair centred on the page and level with each other",
+          0 < intro["gap"] <= 48 and abs(intro["sides"]) <= 1 and abs(intro["level"]) <= 1 and intro["photo"] == 360, intro)
+
     seen = []
-    for i in range(5):
+    for i in range(4):
         scroll_to(pg, "(e => e.getBoundingClientRect().top + scrollY + e.offsetHeight / 2 - innerHeight / 2)(document.querySelectorAll('.step')[%d])" % i)
         pg.wait_for_timeout(700)
         seen.append(pg.evaluate("""(() => { const on = [...document.querySelectorAll('.story-media .frame')].map(f => {
@@ -827,11 +869,11 @@ def check_scrolling(browser):
             return [on.indexOf(true), on.filter(Boolean).length, Math.round(document.getElementById('storyMedia').getBoundingClientRect().top),
                     Math.round(document.querySelector('.story-media .frame.on img').getBoundingClientRect().width)]; })()"""))
     # pinned through the middle steps (the column is still arriving at the first and leaving at the last); the
-    # projects' stills fill at least half the window's width (the photo stays at its own 360px)
-    check("About: the image column stays pinned beside the steps, shows each step's image as it reaches the middle of the screen, "
-          "and the projects' stills fill half the window or more",
-          [s[0] for s in seen] == list(range(5)) and all(s[1] == 1 for s in seen) and len({s[2] for s in seen[1:4]}) == 1
-          and all(s[3] >= 640 for s in seen[1:]), seen)
+    # projects' stills fill at least half the window's width
+    check("About: the still column stays pinned beside the steps, shows each step's still as it reaches the middle of the screen, "
+          "and the stills fill half the window or more",
+          [s[0] for s in seen] == list(range(4)) and all(s[1] == 1 for s in seen) and len({s[2] for s in seen[1:3]}) == 1
+          and all(s[3] >= 640 for s in seen), seen)
 
     start = pg.evaluate("document.getElementById('rail').getBoundingClientRect().top + scrollY - document.querySelector('.bar').offsetHeight")
     travel = pg.evaluate("document.getElementById('rail').offsetHeight - document.querySelector('.rail-pin').offsetHeight")
@@ -858,6 +900,47 @@ def check_scrolling(browser):
     reached = pg.evaluate("(r => [Math.round(r.left), Math.round(r.right), Math.round(document.querySelector('.rail-pin').getBoundingClientRect().top)])(document.getElementById('ipo').getBoundingClientRect())")
     check("Tab to a project off to the right of the pinned row brings it in, at the row's start", abs(reached[0] - edge) <= 1 and reached[1] <= 1280
           and abs(reached[2] - 64) <= 1, (reached, edge))
+
+    # The bar on the count's line, the pinned row's scrollbar: its value is the place along the row in thousandths,
+    # its thumb is to it as the window is to the row, and it names the project the row is at.
+    bar = """(() => { const r = document.getElementById('railRange'), b = r.getBoundingClientRect(), c = document.getElementById('projectCount').getBoundingClientRect(),
+        list = document.getElementById('projectList'), pad = getComputedStyle(list), cards = [...document.querySelectorAll('.project')];
+        return {value: +r.value, said: r.getAttribute('aria-valuetext'), at: document.getElementById('railAt').textContent, y: Math.round(scrollY),
+                names: cards.map(p => p.querySelector('h3').textContent), cards: cards.map(p => Math.round(p.getBoundingClientRect().left)),
+                thumb: parseFloat(r.style.getPropertyValue('--thumb')),
+                want: b.width * (list.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight)) / list.firstElementChild.scrollWidth,
+                track: [b.left, b.right, b.top + b.height / 2], beside: b.left > c.right && Math.abs(b.top + b.bottom - c.top - c.bottom) <= 2}; })()"""
+    marks = {}
+    for k, y in (("start", start), ("half", start + travel / 2), ("end", start + travel)):
+        scroll_to(pg, y); marks[k] = pg.evaluate(bar)
+    s, h, e = marks["start"], marks["half"], marks["end"]
+    names, n = s["names"], len(s["names"])
+    check("pinned, a bar on the count's line is the row's scrollbar: its thumb is to it as the window is to the row, it follows the wheel, "
+          "and it names the project the row is at",
+          s["beside"] and abs(s["thumb"] - s["want"]) <= 1 and abs(h["value"] - 500) <= 1
+          and (s["value"], s["at"], s["said"]) == (0, "1 / %d" % n, "%s, project 1 of %d" % (names[0], n))
+          and (e["value"], e["at"], e["said"]) == (1000, "%d / %d" % (n, n), "%s, project %d of %d" % (names[-1], n, n)),
+          {k: {x: v[x] for x in ("value", "at", "said", "thumb", "want", "beside")} for k, v in marks.items()})
+    # dragged by its thumb three quarters along, then clicked a quarter along: the page goes to that place in the
+    # row, and the row with it (its first project that far left of the row's start)
+    left, right, mid = s["track"]; run = right - left - s["thumb"]
+    pg.mouse.move(left + s["thumb"] / 2, mid); pg.mouse.down()
+    pg.mouse.move(left + s["thumb"] / 2 + run * .75, mid, steps=10); pg.mouse.up(); pg.wait_for_timeout(300)
+    dragged = pg.evaluate(bar)
+    pg.mouse.click(left + s["thumb"] / 2 + run * .25, mid); pg.wait_for_timeout(300)
+    clicked = pg.evaluate(bar)
+    check("dragging the bar's thumb, or clicking along the bar, moves the page to that place in the row, and the row with it",
+          all(abs(b["y"] - (start + f * travel)) <= 10 and abs(b["cards"][0] - (edge - f * travel)) <= 10 for b, f in ((dragged, .75), (clicked, .25))),
+          (dragged["y"], dragged["cards"][0], clicked["y"], clicked["cards"][0], start, travel, edge))
+    # the keys: an arrow goes a project at a time, to its start; Home and End go to the ends
+    pg.focus("#railRange"); keyed = []
+    for key, wait in (("Home", 300), ("ArrowRight", 1200), ("ArrowLeft", 1200), ("End", 300)):
+        pg.keyboard.press(key); pg.wait_for_timeout(wait); keyed.append(pg.evaluate(bar))
+    home, nxt, back, end = keyed
+    check("on the bar the arrow keys go a project at a time, each to the row's start, and Home and End go to the first and the last",
+          abs(home["y"] - start) <= 1 and home["at"] == "1 / %d" % n and (nxt["at"], back["at"]) == ("2 / %d" % n, "1 / %d" % n)
+          and abs(nxt["cards"][1] - edge) <= 1 and abs(back["cards"][0] - edge) <= 1 and abs(end["y"] - (start + travel)) <= 1 and end["at"] == "%d / %d" % (n, n),
+          [(k["y"], k["at"]) for k in keyed])
     return close_page(pg)
 
 
@@ -886,8 +969,8 @@ def check_fallbacks(browser):
     status = f.text_content("#formStatus")
     check("Copy my email address still answers when the clipboard refuses", "Copied zhang.l17@northeastern.edu" in status, status)
     frames = f.evaluate("[...document.querySelectorAll('.story-media .frame')].map(fr => fr.classList.contains('on'))")
-    check("without IntersectionObserver the About story keeps its first image, and every step is there",
-          frames == [True, False, False, False, False] and f.locator(".step").count() == 5, frames)
+    check("without IntersectionObserver the About story keeps its first still, and every step is there",
+          frames == [True, False, False, False] and f.locator(".step").count() == 4, frames)
     hero = lambda: f.evaluate("(h => [h.style.getPropertyValue('--hero-shift'), h.style.getPropertyValue('--hero-fade')])(document.getElementById('top'))")
     scroll_to(f, 0); a = hero(); scroll_to(f, 60); b = hero(); scroll_to(f, 900); c = hero()
     check("without scroll-driven animations the script drives the hero instead: half-speed drift to 72px at most, the headline to 60%",

@@ -93,9 +93,14 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .stats b{display:block;font:var(--weight-semibold) var(--text-xl)/1.1 var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:var(--tracking-tight)}
 .stats span{display:block;margin-top:var(--space-2);font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-muted)}
 
-/* about, as a scroll story: the steps scroll past on the right while the column on the left stays put and shows
-   the image of the step at the middle of the screen (main.js marks its frame .on; the frames cross-fade). On phones
-   that column goes, and every step shows its own image above it. */
+/* about opens with you: the photo right beside who you are, the pair centred on the page and on each other's
+   middle. On phones the photo sits above the text. */
+.intro{display:grid;grid-template-columns:minmax(0,360px) minmax(0,56ch);justify-content:center;align-items:center;
+  gap:clamp(var(--space-8),4vw,var(--space-12));margin:0 0 var(--space-16)}
+.intro p:last-child{margin-bottom:0}
+/* then a scroll story: the steps scroll past on the right while the column on the left stays put and shows the
+   still of the step at the middle of the screen (main.js marks its frame .on; the frames cross-fade). On phones
+   that column goes, and every step shows its own still above it. */
 /* the story reaches out to the window's left gutter, so on a wide screen the images grow with it; the text stays on the grid */
 .story{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(var(--space-8),4vw,var(--space-12));align-items:start;
   margin-left:calc(var(--space-gutter) - var(--edge))}
@@ -109,15 +114,15 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .step{min-height:70vh;display:flex;flex-direction:column;justify-content:center;padding:var(--space-8) 0}
 .step-media{display:none}
 .step h3{font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-4)}
-.step p,.story-coda{margin:0 0 var(--space-4);color:var(--color-text-muted);line-height:var(--leading-relaxed);max-width:56ch}
-.step p strong,.story-coda strong{color:var(--color-text-primary)}
+.step p,.intro p,.story-coda{margin:0 0 var(--space-4);color:var(--color-text-muted);line-height:var(--leading-relaxed);max-width:56ch}
+.step p strong,.intro p strong,.story-coda strong{color:var(--color-text-primary)}
 .step .in{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-subtle)}
 .step .in b{color:var(--color-accent)}
 .story-coda{margin:var(--space-8) 0 0}
 /* the photo is 360px wide, so it's shown no larger than that: scaled up, it would blur */
 .avatar{width:min(100%,360px);aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center;margin:0;
   background:var(--color-accent-subtle);font:var(--weight-display) var(--text-xl) var(--font-display);color:var(--color-accent);letter-spacing:var(--tracking-display)}
-.story .avatar img{width:100%;height:100%;max-height:none;object-fit:cover}
+.avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .who{display:grid;line-height:var(--leading-snug);margin:0 0 var(--space-6)}
 .who b{font-family:var(--font-display);font-weight:var(--weight-display);font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-2)}
 .who span{color:var(--color-text-muted)}
@@ -127,7 +132,8 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
   .story-media{display:none}
   .step{min-height:0;padding:var(--space-10) 0 0}
   .step-media{display:block;margin:0 0 var(--space-6)}
-  .step-media .avatar{width:min(100%,240px)}
+  .intro{grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:start;gap:var(--space-6)}
+  .intro .avatar{width:min(100%,240px)}
 }
 
 /* projects: one row of columns, each a hairline on top, the demo, then the text; square corners, no boxes. The
@@ -139,7 +145,19 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .chip{font:var(--weight-semibold) var(--text-sm) var(--font-mono);padding:var(--space-2) var(--space-4);border-radius:var(--radius-control);border:1px solid var(--color-border-strong);background:none;color:var(--color-text-muted);cursor:pointer}
 .chip:hover{border-color:var(--color-accent);color:var(--color-text-primary)}
 .chip[aria-pressed="true"]{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-text-on-accent)}
-.count{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:var(--text-sm);color:var(--color-text-subtle);margin:0 0 var(--space-6)}
+.rail-meta{display:flex;align-items:center;gap:var(--space-4);margin:0 0 var(--space-6)}
+.count,.rail-at{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:var(--text-sm);color:var(--color-text-subtle);margin:0}
+/* the row's scrollbar, shown only while the row is pinned (the strip has the browser's own): a hairline track, and
+   an accent thumb that is to it as the window is to the row (--thumb, set by main.js) */
+.rail-range,.rail-at{display:none}
+.rail-pinned .rail-range{display:block;flex:1;min-width:0;height:var(--space-6);margin:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+.rail-pinned .rail-at{display:inline}
+.rail-range::-webkit-slider-runnable-track{height:2px;background:var(--color-border-strong)}
+.rail-range::-moz-range-track{height:2px;background:var(--color-border-strong)}
+.rail-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:var(--thumb,48px);height:var(--space-2);margin-top:-3px;border:0;border-radius:0;background:var(--color-accent)}
+.rail-range::-moz-range-thumb{width:var(--thumb,48px);height:var(--space-2);border:0;border-radius:0;background:var(--color-accent)}
+.rail-range:hover::-webkit-slider-thumb{background:var(--color-accent-hover)}
+.rail-range:hover::-moz-range-thumb{background:var(--color-accent-hover)}
 /* the row reaches out --edge (tokens.css) to the window's edges, and starts --inset in: the column's edge in the
    strip, the gutter when pinned */
 .projects{--inset:var(--edge);
@@ -204,14 +222,19 @@ details.inside ul{margin:var(--space-2) 0 0;padding-left:var(--space-6)}
 details.inside li{margin:0 0 var(--space-2)}
 .links{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:auto;padding-top:var(--space-2)}
 
-/* skills: eight groups under a hairline each, in whole rows -- four across, two, or one -- by the room there is */
-#skills{container:skills / inline-size}
-.skills{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-8) var(--space-gap-l)}
-@container skills (min-width:30rem){ .skills{grid-template-columns:repeat(2,minmax(0,1fr))} }
-@container skills (min-width:56rem){ .skills{grid-template-columns:repeat(4,minmax(0,1fr))} }
-.skill{border-top:1px solid var(--color-border);padding-top:var(--space-4)}
-.skill h3{font-size:var(--text-base);margin:0 0 var(--space-2)}
-.skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);margin:0;padding:0;list-style:none;font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-muted)}
+/* skills: a row per group between hairlines, closed. The group's name is large, with how many skills it holds and
+   a + that turns to a minus once it's open; opening it lists them across the width. */
+.skills{border-bottom:1px solid var(--color-border)}
+.skill{border-top:1px solid var(--color-border)}
+.skill summary{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-4) 0;cursor:pointer;list-style:none}
+.skill summary::-webkit-details-marker{display:none}
+.skill h3{flex:1;font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0;transition:color var(--duration-fast)}
+.skill summary:hover h3{color:var(--color-accent)}
+.skill .n{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:var(--text-sm);color:var(--color-text-subtle)}
+.skill summary::after{content:"+" / "";width:1ch;font:var(--text-xl)/1 var(--font-mono);color:var(--color-accent);text-shadow:var(--glow)}
+.skill[open] summary::after{content:"\2212" / ""}
+.skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-8);margin:0;padding:0 0 var(--space-6);list-style:none;
+  font:var(--text-base)/1.6 var(--font-mono);color:var(--color-text-primary)}
 
 /* contact: the ways to reach me, and a form that hands the message to your mail app */
 .contact{display:flex;flex-wrap:wrap;gap:var(--space-gap-l)}
@@ -279,7 +302,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(-
   .hero h1::after{animation:none}   /* the cursor, still */
 }
 @media print{
-  .bar,.shot,.cta,.links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media{display:none}
+  .bar,.shot,.cta,.links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.rail-pinned .rail-range,.rail-pinned .rail-at{display:none}
+  .intro{display:block}
   .project{break-inside:avoid}
   .reveal-on .reveal{opacity:1;transform:none;transition:none}   /* on paper at once, not mid-fade */
   .hero h1{animation:none;opacity:1}   /* not faded, wherever the page was scrolled to */

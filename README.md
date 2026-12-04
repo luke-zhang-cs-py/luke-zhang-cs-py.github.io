@@ -44,7 +44,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 97 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 104 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -55,9 +55,10 @@ python tools/make_og.py           # re-render og.png, the link-preview image
 - every section and project link;
 - that all eight demo GIFs load at their declared sizes;
 - layout at 1280, 820, 390 and 360 px: the projects as one row that pins and moves sideways with the scroll on a wide
-  screen, a project at a time with its demo filling most of the window (Tab reaching one off to the right), and a strip
-  to swipe on a phone; the About story's pinned image, at least half the window wide, changing step by step, and
-  stacked on a phone;
+  screen, a project at a time with its demo filling most of the window (Tab reaching one off to the right), with a bar
+  that works as its scrollbar (dragged, clicked along, or the keys), and a strip to swipe on a phone; About opening with
+  the photo right beside the text, the pair centred, then the story's pinned still, at least half the window wide,
+  changing step by step, all stacked on a phone;
 - the hero's parallax (half speed, 72px at most, the headline to 60%) and the intro lighting up word by word, read
   whole by screen readers;
 - the terminal overlay: the `~/` brand, `$ whoami` and the cursor (steady with reduced motion), `$ cd` labels, every
@@ -72,11 +73,12 @@ python tools/make_og.py           # re-render og.png, the link-preview image
 - the link-preview tags;
 - the nav following the scroll and the links clicked, each link gliding to its section clear of the sticky header and
   into the URL, and Back to top appearing past the first screen;
-- the featured case study, the category filter, the command palette by keyboard and mouse, and the contact form;
+- the featured case study, the category filter, the skill groups opening and closing, the command palette by keyboard
+  and mouse, and the contact form;
 - blocked storage, no IntersectionObserver, no scroll-driven animations (the script drives the hero and the progress
   bar instead), a clipboard that refuses, and content edited down (no photo, a link or a figure missing);
 - WCAG AA contrast for every piece of text, in dark and light;
-- print;
+- print, with every skill group open;
 - that the figures on the page add up, and each appears in its project's own README;
 - that the W3C validator finds no errors;
 - that every outbound link answers;

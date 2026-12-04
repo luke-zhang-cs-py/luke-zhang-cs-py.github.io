@@ -268,27 +268,25 @@ var THEMES = ['dark', 'light'];
     ledeWords.forEach(function (w, i) { w.style.setProperty('--i', i); });
   }
 
-  // ---- about, as a scroll story: you, then one step per focus area with a still from the project behind it.
-  // Each step carries its own image (shown above it on phones); on wide screens those hide and one pinned
-  // column beside the steps shows the image of the step at the middle of the screen (watched below).
-  var photo = function (id) {
-    return '<figure class="avatar"' + id + ' aria-label="Photo of ' + esc(PROFILE.name) + '">' + (PROFILE.photo
-      ? '<img src="' + esc(PROFILE.photo) + '" alt="' + esc(PROFILE.name) + '">' : '<span aria-hidden="true">' + esc(PROFILE.initials) + '</span>') + '</figure>';
-  };
-  var steps = [{ image: photo, text: '<div class="who" id="who"><b>' + esc(PROFILE.name) + '</b><span>' + esc(PROFILE.program) + '</span><span>' +
+  // ---- about: first you, the photo right beside who you are, the pair centred on the page (on phones the photo
+  // sits above). Then a scroll story, one step per focus area with a still from the project behind it. Each step
+  // carries its own still (shown above it on phones); on wide screens those hide and one pinned column beside the
+  // steps shows the still of the step at the middle of the screen (watched below).
+  $('intro').innerHTML = '<figure class="avatar" id="avatar" aria-label="Photo of ' + esc(PROFILE.name) + '">' + (PROFILE.photo
+      ? '<img src="' + esc(PROFILE.photo) + '" alt="' + esc(PROFILE.name) + '">' : '<span aria-hidden="true">' + esc(PROFILE.initials) + '</span>') + '</figure>' +
+    '<div class="intro-text"><div class="who" id="who"><b>' + esc(PROFILE.name) + '</b><span>' + esc(PROFILE.program) + '</span><span>' +
       esc(PROFILE.school) + '</span>' + (PROFILE.status ? '<span class="open">' + esc(PROFILE.status) + '</span>' : '') + '</div>' +
-      PROFILE.bio.slice(0, 2).map(function (p) { return '<p>' + p + '</p>'; }).join('') }]
-    .concat(PROFILE.focus.map(function (f) {
-      var p = PROJECTS.filter(function (x) { return x.id === f[2]; })[0];
-      return { image: function () {
-                 return '<figure class="window" data-path="~/' + esc(p.id) + '/still.webp"><img src="' + esc(p.still.src) + '" width="' + p.still.w + '" height="' + p.still.h +
-                   '" loading="lazy" alt="' + esc(p.still.alt) + '"></figure>'; },
-               text: '<h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '.</p><p class="in">seen in <b>' + esc(p.title) + '</b></p>' };
-    }));
-  $('storySteps').innerHTML = steps.map(function (s, i) {
-    return '<li class="step"><div class="step-media">' + s.image(i ? '' : ' id="avatar"') + '</div><div class="step-text">' + s.text + '</div></li>';
+      PROFILE.bio.slice(0, 2).map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>';
+  var steps = PROFILE.focus.map(function (f) {
+    var p = PROJECTS.filter(function (x) { return x.id === f[2]; })[0];
+    return { still: '<figure class="window" data-path="~/' + esc(p.id) + '/still.webp"><img src="' + esc(p.still.src) + '" width="' + p.still.w +
+               '" height="' + p.still.h + '" loading="lazy" alt="' + esc(p.still.alt) + '"></figure>',
+             text: '<h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '.</p><p class="in">seen in <b>' + esc(p.title) + '</b></p>' };
+  });
+  $('storySteps').innerHTML = steps.map(function (s) {
+    return '<li class="step"><div class="step-media">' + s.still + '</div><div class="step-text">' + s.text + '</div></li>';
   }).join('');
-  $('storyMedia').innerHTML = steps.map(function (s, i) { return '<div class="frame' + (i ? '' : ' on') + '">' + s.image('') + '</div>'; }).join('');
+  $('storyMedia').innerHTML = steps.map(function (s, i) { return '<div class="frame' + (i ? '' : ' on') + '">' + s.still + '</div>'; }).join('');
   $('storyCoda').innerHTML = PROFILE.bio.slice(2).join(' ');
 
   // ---- the headline figures are counted from the projects, never typed in
@@ -369,10 +367,17 @@ var THEMES = ['dark', 'light'];
   });
   applyFilter('All');
 
-  // ---- skills
+  // ---- skills: a row per group, closed, its name large; opening one lists the skills in it
   $('skillList').innerHTML = SKILLS.map(function (s) {
-    return '<div class="skill"><h3>' + esc(s[0]) + '</h3><ul>' + s[1].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+    return '<details class="skill"><summary><h3>' + esc(s[0]) + '</h3><span class="n">' + s[1].length + ' skills</span></summary><ul>' +
+      s[1].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
   }).join('');
+  // closed, a group would print as its name alone, so they all open to print, and the ones that were closed close again
+  var openedToPrint = [];
+  window.addEventListener('beforeprint', function () {
+    openedToPrint = [].filter.call(document.querySelectorAll('.skill:not([open])'), function (d) { d.open = true; return true; });
+  });
+  window.addEventListener('afterprint', function () { openedToPrint.forEach(function (d) { d.open = false; }); });
 
   // ---- demo GIFs: <picture> already chose a blank still for visitors who ask for less
   // motion; Play takes that choice away, so the GIF loads.
@@ -583,28 +588,57 @@ var THEMES = ['dark', 'light'];
   // pixel down, releasing once the last project is in view; the wrapper is made tall enough for that. Anywhere
   // else the row is a strip to swipe (styles.css), and the browser scrolls it to whatever gets focus.
   var rail = $('rail'), railPin = rail.firstElementChild, strip = $('projectList'), row = strip.firstElementChild;
-  var railPinned = false, railTravel = 0;
+  var railRange = $('railRange'), railAt = $('railAt');
+  var railPinned = false, railTravel = 0, railShown = 0;
   function railStart() { return rail.getBoundingClientRect().top + window.scrollY - bar.offsetHeight; }
   function layoutRail() {
     railPinned = !reducedMotion && window.matchMedia('(min-width: 900px) and (min-height: 820px)').matches;
     rail.classList.toggle('rail-pinned', railPinned);
     var pad = getComputedStyle(strip);
-    railTravel = railPinned ? Math.max(0, row.scrollWidth - (strip.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight))) : 0;
+    railShown = strip.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+    railTravel = railPinned ? Math.max(0, row.scrollWidth - railShown) : 0;
     rail.style.height = railPinned ? railPin.offsetHeight + railTravel + 'px' : '';
     moveRail();
   }
-  function moveRail() {
-    var x = Math.min(Math.max(window.scrollY - railStart(), 0), railTravel);
-    row.style.transform = railPinned ? 'translateX(' + -x + 'px)' : '';
+  // how far along the row is, the projects the filter shows, and which of them it's at: the last whose start is
+  // less than half a panel ahead. A place in the row is measured on screen: offsetLeft would count from the moving
+  // row in Chrome (it has a transform) but not in other browsers.
+  function railOffset() { return Math.min(Math.max(window.scrollY - railStart(), 0), railTravel); }
+  function cardsShown() { return [].filter.call(row.children, function (c) { return !c.hidden; }); }
+  function cardX(card) { return card.getBoundingClientRect().left - row.getBoundingClientRect().left; }
+  function railIndex(cards, x) {
+    var half = cards[0].offsetWidth / 2;
+    return Math.max(cards.filter(function (c) { return cardX(c) - x < half; }).length, 1) - 1;
   }
-  // scrolls the page to where the pinned row shows a project at its start. Its place in the row is measured on
-  // screen: offsetLeft would count from the moving row in Chrome (it has a transform) but not in other browsers.
+  function moveRail() {
+    var x = railOffset(), cards = cardsShown(), at = railIndex(cards, x);
+    row.style.transform = railPinned ? 'translateX(' + -x + 'px)' : '';
+    // the bar's thumb is to its track as the window is to the row, as a scrollbar's is (the whole track if it all
+    // fits). Measured each time: the track is what the count beside it leaves, and that changes as the fonts load.
+    var track = railRange.clientWidth;
+    railRange.style.setProperty('--thumb', Math.min(track, Math.max(48, track * railShown / row.scrollWidth)) + 'px');
+    railRange.value = Math.round(x / Math.max(railTravel, 1) * 1000);
+    railRange.setAttribute('aria-valuetext', cards[at].querySelector('h3').textContent + ', project ' + (at + 1) + ' of ' + cards.length);
+    railAt.textContent = (at + 1) + ' / ' + cards.length;
+  }
+  // scrolls the page to where the pinned row shows a project at its start
   function showCard(card, behavior) {
-    var x = card.getBoundingClientRect().left - row.getBoundingClientRect().left;
-    window.scrollTo({ top: railStart() + Math.min(x, railTravel), behavior: behavior });
+    window.scrollTo({ top: railStart() + Math.min(cardX(card), railTravel), behavior: behavior });
   }
   // Tab can't scroll a pinned row (it's clipped, not scrollable), so a project that gets focus is brought in
   row.addEventListener('focusin', function (e) { if (railPinned) showCard(e.target.closest('.project'), 'instant'); });
+  // The bar: dragging it, clicking along it, Home, End and Page Up/Down move the page to the same place in the row
+  // (and the scroll moves the row, as the wheel does); the arrow keys go a project at a time.
+  railRange.addEventListener('input', function () {
+    window.scrollTo({ top: railStart() + railRange.value / 1000 * railTravel, behavior: 'instant' });
+  });
+  railRange.addEventListener('keydown', function (e) {
+    var step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    var cards = cardsShown();
+    showCard(cards[Math.min(Math.max(railIndex(cards, railOffset()) + step, 0), cards.length - 1)], 'smooth');
+  });
   onFrame.push(moveRail);
 
   // ---- the nav marks the section being read: the last one whose top has passed a line

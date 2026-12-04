@@ -105,8 +105,9 @@ glow is a text-shadow on accent type; box shadows are still only for what floats
 - Motion follows the scroll and never plays on its own (the one exception: the hero's terminal cursor blinks, and
   holds steady with reduced motion): sections ease in once as they arrive, a 3px accent bar fills
   across the top, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the intro
-  lights up word by word, the About story swaps its pinned image step by step, and the projects row moves sideways
-  while its section is pinned.
+  lights up word by word, the About story swaps its pinned still step by step, and the projects row moves sideways
+  while its section is pinned. The pinned row also has a bar on the count's line that works as its scrollbar: drag
+  it, click along it or use the keys, and the page scrolls to match, so the wheel and the bar always agree.
 - Reduced motion turns every one of those off; the page is the same content, still.
 - Nothing is hidden until the script that will reveal it is running, so a page whose JavaScript fails shows everything.
 - AA holds at every step: the intro's words go from text-subtle to text-primary, never below.
@@ -115,6 +116,10 @@ glow is a text-shadow on accent type; box shadows are still only for what floats
   width, the demo filling two thirds of it at full height and the text beside it. In the strip each is a column.
 - Images and demos are big and reach out of the column toward the window's edges (the About story's stills, the
   pinned row); text stays on the grid. The photo is shown no larger than its own 360px.
+- About opens with the photo right beside the who-am-I text, the pair centred on the page and level with each other
+  (the photo above the text on phones); the scroll story of focus areas and stills follows.
+- Skills are a row per group between hairlines, closed: the group's name in display type with its count, opening to
+  list the skills (all open for printing).
 
 ## Components to reuse
 
@@ -127,7 +132,7 @@ These are the real shared pieces. Reuse them instead of hand-rolling new ones.
 | Write-up page | `docs/index.html` in seven repos | Same structure in every copy, with each repo's own palette |
 | Type | `design/fonts.css` + `design/fonts/` | Copy alongside the CSS that uses it |
 | Palette source | `design/palettes.py` → `design/palettes.json` | The only place palette values come from |
-| Portfolio parts | `.hero` (+ `.hero-grid`), `.eyebrow`, `.lede`, `.stats`, `.story`, `.rail` + `.projects` + `.project`, `.filters`, `.skills`, `.contact` `.field` / `.form-status`, `.to-top` | In `index.html`, `styles.css`, `main.js` |
+| Portfolio parts | `.hero` (+ `.hero-grid`), `.eyebrow`, `.lede`, `.stats`, `.intro`, `.story`, `.rail` + `.projects` + `.project`, `.filters`, `.rail-range`, `.skills` + `.skill`, `.contact` `.field` / `.form-status`, `.to-top` | In `index.html`, `styles.css`, `main.js` |
 
 ## Forbidden
 
