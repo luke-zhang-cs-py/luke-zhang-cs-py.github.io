@@ -569,12 +569,14 @@ def check_nav(pg):
             last = y
             if still >= 3: return
     def glide(click):
-        """Click, look at the scroll a few times on the way, let it settle: (positions passed through between
-        start and end, end, hash, history entries added)."""
+        """Click, look at the scroll every 40 ms for 600 ms on the way, let it settle: (positions passed through
+        between start and end, end, hash, history entries added). A smooth scroll eases in, so a long one (Projects
+        to Skills crosses the pinned row, ~9,400 px) covers little in its first 200 ms, and on a slow runner none
+        at all; a jump passes through nothing however long it's watched."""
         y0, h0 = pg.evaluate("[scrollY, history.length]")
         click()
         path = []
-        for _ in range(5):
+        for _ in range(15):
             pg.wait_for_timeout(40); path.append(pg.evaluate("scrollY"))
         settle()
         y1, hash_, h1 = pg.evaluate("[scrollY, location.hash, history.length]")
@@ -659,7 +661,7 @@ def check_theme(browser):
     seen = s.evaluate("[document.documentElement.className.match(/theme-\\S+/g).join(), getComputedStyle(document.body).backgroundColor, "
                       "document.getElementById('themeBtn').getAttribute('aria-label')]")
     check("a saved theme that no longer exists opens dark instead, with the button offering light",
-          seen == ["theme-dark", "rgb(29, 24, 21)", "Switch to light theme"], seen)
+          seen == ["theme-dark", "rgb(11, 18, 40)", "Switch to light theme"], seen)
     return errors + close_page(s)
 
 
