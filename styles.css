@@ -88,13 +88,15 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 /* about, as a scroll story: the steps scroll past on the right while the column on the left stays put and shows
    the image of the step at the middle of the screen (main.js marks its frame .on; the frames cross-fade). On phones
    that column goes, and every step shows its own image above it. */
-.story{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(var(--space-8),5vw,var(--space-16));align-items:start}
-.story-media{position:sticky;top:calc(var(--bar-h) + var(--space-8));height:calc(100vh - var(--bar-h) - var(--space-16));display:grid}
+/* the story reaches out to the window's left gutter, so on a wide screen the images grow with it; the text stays on the grid */
+.story{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(var(--space-8),4vw,var(--space-12));align-items:start;
+  margin-left:calc(var(--space-gutter) - var(--edge))}
+.story-media{position:sticky;top:calc(var(--bar-h) + var(--space-6));height:calc(100vh - var(--bar-h) - var(--space-12));display:grid}
 .story-media .frame{grid-area:1/1;display:grid;align-items:center;min-height:0;opacity:0;visibility:hidden;
   transition:opacity var(--duration-slow) var(--ease),visibility 0s linear var(--duration-slow)}
 .story-media .frame.on{opacity:1;visibility:visible;transition-delay:0s}
 .story figure{margin:0;min-height:0;max-height:100%}
-.story figure img{display:block;max-width:100%;max-height:100%;height:auto;object-fit:contain;object-position:left center}
+.story figure img{display:block;width:100%;max-height:100%;height:auto;object-fit:contain;object-position:left center}   /* the stills fill the column */
 .story-steps{list-style:none;margin:0;padding:0}
 .step{min-height:70vh;display:flex;flex-direction:column;justify-content:center;padding:var(--space-8) 0}
 .step-media{display:none}
@@ -104,6 +106,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .step .in{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-text-subtle)}
 .step .in b{color:var(--color-accent)}
 .story-coda{margin:var(--space-8) 0 0}
+/* the photo is 360px wide, so it's shown no larger than that: scaled up, it would blur */
 .avatar{width:min(100%,360px);aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center;margin:0;
   background:var(--color-accent-subtle);font:var(--weight-display) var(--text-xl) var(--font-display);color:var(--color-accent);letter-spacing:var(--tracking-display)}
 .story .avatar img{width:100%;height:100%;max-height:none;object-fit:cover}
@@ -111,7 +114,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .who b{font-family:var(--font-display);font-weight:var(--weight-display);font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-2)}
 .who span{color:var(--color-text-muted)}
 .who .open{margin-top:var(--space-2);font-family:var(--font-mono);font-size:var(--text-sm);color:var(--color-accent)}
-@media (max-width:720px){
+@media (max-width:899px){
   .story{display:block}
   .story-media{display:none}
   .step{min-height:0;padding:var(--space-10) 0 0}
@@ -129,28 +132,34 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .chip:hover{border-color:var(--color-accent);color:var(--color-text-primary)}
 .chip[aria-pressed="true"]{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-text-on-accent)}
 .count{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:var(--text-sm);color:var(--color-text-subtle);margin:0 0 var(--space-6)}
-.projects{--edge:calc(max(0px, (100vw - var(--wrap-max)) / 2) + var(--space-gutter));
-  margin-inline:calc(-1 * var(--edge));padding:0 var(--edge) var(--space-6);overflow-x:auto;overscroll-behavior-x:contain;
-  scroll-snap-type:x mandatory;scroll-padding-inline:var(--edge);scrollbar-width:thin}
+/* the row reaches out --edge (tokens.css) to the window's edges, and starts --inset in: the column's edge in the
+   strip, the gutter when pinned */
+.projects{--inset:var(--edge);
+  margin-inline:calc(-1 * var(--edge));padding:0 var(--inset) var(--space-6);overflow-x:auto;overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;scroll-padding-inline:var(--inset);scrollbar-width:thin}
 .list{display:flex;gap:var(--space-gap-l);width:max-content;align-items:start}
 .project{flex:0 0 var(--card-w);display:flex;flex-direction:column;gap:var(--space-6);padding-top:var(--space-6);
   border-top:1px solid var(--color-border);scroll-snap-align:start}
 .project[hidden]{display:none}
 .body{display:flex;flex-direction:column;min-width:0}
 /* pinned: the section holds still under the header while main.js moves the row (it sets the wrapper's height to
-   the window plus the row's travel). Nothing here scrolls sideways (main clips at the window's edge), so focus can't
-   pull the row out of step; main.js brings a focused project in instead. The demo takes the height the text
-   leaves, down to nothing when a details panel is opened. */
-.rail-pinned{--card-w:min(34rem,42vw)}
-.rail-pinned .project{gap:var(--space-4)}
-.rail-pinned .tags{display:none}   /* the demo's room; Skills lists the same technologies, and the strip still shows them */
+   the window plus the row's travel). It's a walkthrough, one project at a time: each is a panel nearly the window's
+   width (the next one's edge showing), its demo filling two thirds of it at the full height the filters leave, the
+   text in a column beside it. Nothing here scrolls sideways (main clips at the window's edge), so focus can't pull
+   the row out of step; main.js brings a focused project in instead. */
+.rail-pinned{--card-w:calc(100vw - 2 * var(--space-gutter) - var(--space-16))}
+.rail-pinned .tags{display:none}   /* the text column's room; Skills lists the same technologies, and the strip shows them */
 .rail-pinned .rail-pin{position:sticky;top:var(--bar-h);height:calc(100vh - var(--bar-h));display:flex;flex-direction:column;
   padding-top:var(--space-6)}
-.rail-pinned .projects{flex:1;min-height:0;overflow:visible}
+.rail-pinned .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.rail-pinned .filters::-webkit-scrollbar{display:none}
+.rail-pinned .chip{flex:none;white-space:nowrap}   /* one line of chips that scrolls, rather than chips squeezed onto two lines */
+.rail-pinned .links{margin-top:0}   /* after the facts, clear of Back to top in the corner */
+.rail-pinned .projects{--inset:var(--space-gutter);flex:1;min-height:0;overflow:visible}
 .rail-pinned .list{height:100%;align-items:stretch;will-change:transform}
-.rail-pinned .project{min-height:0}
-.rail-pinned .project .shot{flex:1 1 0;min-height:0;aspect-ratio:auto}
-.rail-pinned .project .body{flex:none;max-height:100%;overflow-y:auto}
+.rail-pinned .project:not([hidden]){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--space-gap-l);min-height:0}   /* :not, or it would outrank .project[hidden] and show what the filter hid */
+.rail-pinned .project .shot{min-height:0;aspect-ratio:auto}
+.rail-pinned .project .body{min-height:0;overflow-y:auto}
 /* every demo gets the same 16:10 frame, so rows keep one rhythm whatever each GIF's shape */
 .shot{position:relative;aspect-ratio:16/10;min-width:0}
 .shot picture,.play{position:absolute;inset:0}
@@ -258,7 +267,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(-
   .hero h1{animation:none;opacity:1}   /* not faded, wherever the page was scrolled to */
   section{padding-top:var(--space-6)}
   /* the row and the story, as plain lists on paper */
-  .story{display:block}
+  .story{display:block;margin-left:0}
   .step{min-height:0;padding:var(--space-4) 0 0}
   .rail{height:auto !important}
   .rail-pin{position:static;height:auto}

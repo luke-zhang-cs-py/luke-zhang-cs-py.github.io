@@ -594,9 +594,11 @@ var THEMES = ['dark', 'light'];
     var x = Math.min(Math.max(window.scrollY - railStart(), 0), railTravel);
     row.style.transform = railPinned ? 'translateX(' + -x + 'px)' : '';
   }
-  // scrolls the page to where the pinned row shows a project at its start
+  // scrolls the page to where the pinned row shows a project at its start. Its place in the row is measured on
+  // screen: offsetLeft would count from the moving row in Chrome (it has a transform) but not in other browsers.
   function showCard(card, behavior) {
-    window.scrollTo({ top: railStart() + Math.min(card.offsetLeft - row.offsetLeft, railTravel), behavior: behavior });
+    var x = card.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    window.scrollTo({ top: railStart() + Math.min(x, railTravel), behavior: behavior });
   }
   // Tab can't scroll a pinned row (it's clipped, not scrollable), so a project that gets focus is brought in
   row.addEventListener('focusin', function (e) { if (railPinned) showCard(e.target.closest('.project'), 'instant'); });

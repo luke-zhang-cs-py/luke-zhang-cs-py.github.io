@@ -100,8 +100,11 @@ Pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) 
 - Reduced motion turns every one of those off; the page is the same content, still.
 - Nothing is hidden until the script that will reveal it is running, so a page whose JavaScript fails shows everything.
 - AA holds at every step: the intro's words go from text-subtle to text-primary, never below.
-- The projects are one row of columns, a hairline on top of each and square corners: a row to scroll through, not a
-  grid of cards (see Forbidden).
+- The projects are one row, a hairline on top of each and square corners: a row to scroll through, not a grid of
+  cards (see Forbidden). Pinned on a wide screen it's a walkthrough, one project at a time: a panel nearly the window's
+  width, the demo filling two thirds of it at full height and the text beside it. In the strip each is a column.
+- Images and demos are big and reach out of the column toward the window's edges (the About story's stills, the
+  pinned row); text stays on the grid. The photo is shown no larger than its own 360px.
 
 ## Components to reuse
 

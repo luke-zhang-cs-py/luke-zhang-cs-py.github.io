@@ -55,8 +55,9 @@ python tools/make_og.py           # re-render og.png, the link-preview image
 - every section and project link;
 - that all eight demo GIFs load at their declared sizes;
 - layout at 1280, 820, 390 and 360 px: the projects as one row that pins and moves sideways with the scroll on a wide
-  screen (Tab reaching a project off to the right), and a strip to swipe on a phone; the About story's pinned image
-  changing step by step, stacked on a phone;
+  screen, a project at a time with its demo filling most of the window (Tab reaching one off to the right), and a strip
+  to swipe on a phone; the About story's pinned image, at least half the window wide, changing step by step, and
+  stacked on a phone;
 - the hero's parallax (half speed, 72px at most, the headline to 60%) and the intro lighting up word by word, read
   whole by screen readers;
 - DESIGN.md's rules on the rendered page: radius, shadows, display weights, no banned fonts, a left-aligned headline;

@@ -262,7 +262,8 @@ def check_components(pg):
     featured = pg.evaluate("[...document.querySelectorAll('.project.featured .case dt')].map(d => d.textContent)")
     check("one featured project, told as problem, approach and result", pg.locator(".project.featured").count() == 1 and featured == ["Problem", "Approach", "Result"], featured)
 
-    visible = lambda: pg.evaluate("[...document.querySelectorAll('.project')].filter(a => !a.hidden).map(a => a.id)")
+    # what's on screen, not just the attribute: a later rule once overrode [hidden] in the pinned row
+    visible = lambda: pg.evaluate("[...document.querySelectorAll('.project')].filter(a => getComputedStyle(a).display !== 'none').map(a => a.id)")
     pg.click('.chip[data-filter="Computer vision"]')
     cv, count = visible(), pg.text_content("#projectCount")
     pg.click('.chip[data-filter="All"]')
@@ -800,14 +801,18 @@ def check_scrolling(browser):
         pg.wait_for_timeout(700)
         seen.append(pg.evaluate("""(() => { const on = [...document.querySelectorAll('.story-media .frame')].map(f => {
             const s = getComputedStyle(f); return s.visibility === 'visible' && +s.opacity === 1; });
-            return [on.indexOf(true), on.filter(Boolean).length, Math.round(document.getElementById('storyMedia').getBoundingClientRect().top)]; })()"""))
-    # pinned through the middle steps (the column is still arriving at the first and leaving at the last)
-    check("About: the image column stays pinned beside the steps and shows each step's image as it reaches the middle of the screen",
-          [s[0] for s in seen] == list(range(5)) and all(s[1] == 1 for s in seen) and len({s[2] for s in seen[1:4]}) == 1, seen)
+            return [on.indexOf(true), on.filter(Boolean).length, Math.round(document.getElementById('storyMedia').getBoundingClientRect().top),
+                    Math.round(document.querySelector('.story-media .frame.on img').getBoundingClientRect().width)]; })()"""))
+    # pinned through the middle steps (the column is still arriving at the first and leaving at the last); the
+    # projects' stills fill at least half the window's width (the photo stays at its own 360px)
+    check("About: the image column stays pinned beside the steps, shows each step's image as it reaches the middle of the screen, "
+          "and the projects' stills fill half the window or more",
+          [s[0] for s in seen] == list(range(5)) and all(s[1] == 1 for s in seen) and len({s[2] for s in seen[1:4]}) == 1
+          and all(s[3] >= 640 for s in seen[1:]), seen)
 
     start = pg.evaluate("document.getElementById('rail').getBoundingClientRect().top + scrollY - document.querySelector('.bar').offsetHeight")
     travel = pg.evaluate("document.getElementById('rail').offsetHeight - document.querySelector('.rail-pin').offsetHeight")
-    edge = pg.evaluate("(w => w.getBoundingClientRect().left + parseFloat(getComputedStyle(w).paddingLeft))(document.querySelector('.wrap'))")
+    edge = pg.evaluate("parseFloat(getComputedStyle(document.getElementById('projectList')).paddingLeft)")   # pinned, the row starts at the gutter
     rail = """(() => { const cards = [...document.querySelectorAll('.project')].map(c => c.getBoundingClientRect());
         return [Math.round(document.querySelector('.rail-pin').getBoundingClientRect().top), Math.round(cards[0].left), Math.round(cards[cards.length - 1].right)]; })()"""
     pos = {}
@@ -818,14 +823,18 @@ def check_scrolling(browser):
           and abs(pos["end"][2] - (1280 - edge)) <= 1 and abs(pos["after"][0] - (64 - 300)) <= 1 and pos["after"][1:] == pos["end"][1:], (pos, travel, edge))
     scroll_to(pg, start)
     cards = pg.evaluate("""[...document.querySelectorAll('.project')].map(c => { const s = getComputedStyle(c), r = c.getBoundingClientRect(),
-        shot = c.querySelector('.shot').getBoundingClientRect(), body = c.querySelector('.body').getBoundingClientRect();
-        return [c.id, s.borderTopWidth + ' ' + s.borderTopStyle, shot.bottom <= body.top + 1, Math.round(r.left), Math.round(r.right), Math.round(shot.height)]; })""")
-    check("each project is a column: a hairline on top, its demo (shown, 100px or more) above its text, Transit first, side by side without overlap",
-          len(cards) == DEMOS and cards[0][0] == "transit" and all(c[1] == "1px solid" and c[2] and c[5] >= 100 for c in cards)
+        shot = c.querySelector('.shot').getBoundingClientRect(), body = c.querySelector('.body'), b = body.getBoundingClientRect();
+        return [c.id, s.borderTopWidth + ' ' + s.borderTopStyle, shot.right <= b.left + 1, Math.round(r.left), Math.round(r.right),
+                Math.round(shot.width), Math.round(shot.height), body.scrollHeight <= body.clientHeight + 1]; })""")
+    check("pinned, each project is a panel one at a time: a hairline on top, its demo filling half the window's width and 70% of its height "
+          "or more, the text beside it with room to spare, Transit first, none overlapping",
+          len(cards) == DEMOS and cards[0][0] == "transit" and all(c[1] == "1px solid" and c[2] and c[5] >= 640 and c[6] >= 630 and c[7] for c in cards)
           and all(a[4] <= b[3] for a, b in zip(cards, cards[1:])), cards)
-    pg.focus("#tally .links a"); pg.wait_for_timeout(300)
-    reached = pg.evaluate("(r => [Math.round(r.left), Math.round(r.right), Math.round(document.querySelector('.rail-pin').getBoundingClientRect().top)])(document.getElementById('tally').getBoundingClientRect())")
-    check("Tab to a project off to the right of the pinned row brings it into view", reached[0] >= 0 and reached[1] <= 1280 and abs(reached[2] - 64) <= 1, reached)
+    # a project mid-row (the last one's place is clamped to the row's end, which hid an 80px error once)
+    pg.focus("#ipo .links a"); pg.wait_for_timeout(300)
+    reached = pg.evaluate("(r => [Math.round(r.left), Math.round(r.right), Math.round(document.querySelector('.rail-pin').getBoundingClientRect().top)])(document.getElementById('ipo').getBoundingClientRect())")
+    check("Tab to a project off to the right of the pinned row brings it in, at the row's start", abs(reached[0] - edge) <= 1 and reached[1] <= 1280
+          and abs(reached[2] - 64) <= 1, (reached, edge))
     return close_page(pg)
 
 

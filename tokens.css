@@ -46,7 +46,8 @@
   --progress-h:3px;   /* the reading-progress bar across the top */
   --parallax-max:72px;   /* the hero's dot grid drifts at half the scroll speed, this far at most (under 80px) */
   --wrap-max:1120px;     /* the page's column, gutters included */
-  --card-w:min(30rem,82vw);   /* one project in the row */
+  --edge:calc(max(0px, (100vw - var(--wrap-max)) / 2) + var(--space-gutter));   /* how far the column's text sits in from the window */
+  --card-w:min(40rem,86vw);   /* one project in the strip to swipe (pinned, styles.css makes each nearly a window wide) */
 }
 
 /* ---- themes. :where(:root) has no specificity, so it is only the fallback for an
