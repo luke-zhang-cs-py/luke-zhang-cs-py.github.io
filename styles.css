@@ -50,7 +50,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .bar nav{display:flex;gap:var(--space-gap-m);flex:1;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - var(--space-6)),transparent)}
 .bar nav::-webkit-scrollbar{display:none}
 /* the section being read is the one nav item in the accent, underlined */
-.bar nav a{display:inline-flex;align-items:center;color:var(--color-text-muted);text-decoration:none;white-space:nowrap;padding:var(--space-2) 0;
+.bar nav a{flex:none;display:inline-flex;align-items:center;color:var(--color-text-muted);text-decoration:none;white-space:nowrap;padding:var(--space-2) 0;
   background:linear-gradient(currentColor,currentColor) no-repeat 0 100%/0 var(--line-thick);transition:background-size var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
 .bar nav a:hover{color:var(--color-text-primary)}
 .bar nav a[aria-current="true"]{color:var(--color-accent);background-size:100% var(--line-thick)}

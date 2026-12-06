@@ -531,9 +531,10 @@ def check_no_js(browser):
 
 
 # Anything a scroll reveal is still holding back: shown (not visibility:hidden, like the About story's other
-# frames) but not fully opaque, or shifted off its place.
+# frames) but not fully opaque, or shifted off its place. Left out: the hero's cursor, whose blink takes it to opacity 0
+# for half of every 1.1 s (so a check run from 550 ms after load would catch it mid-blink).
 HELD_BACK = """[...document.querySelectorAll('main *')].filter(e => { const s = getComputedStyle(e);
-    return s.visibility !== 'hidden' && (s.opacity !== '1' || (s.transform !== 'none' && new DOMMatrix(s.transform).m42 !== 0)); })
+    return s.visibility !== 'hidden' && !e.matches('.cursor') && (s.opacity !== '1' || (s.transform !== 'none' && new DOMMatrix(s.transform).m42 !== 0)); })
   .map(e => e.tagName + (e.id ? '#' + e.id : ''))"""
 
 
@@ -729,7 +730,10 @@ def check_layout(browser):
         over = m.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check("no sideways scroll at %d px" % w, over <= 0, "%d px too wide" % over)
         visible = m.locator(".bar nav a:visible").count()
-        check("at %d px the section links are still in the header" % w, visible == len(SECTIONS), "%d visible" % visible)
+        # each link's text inside its own box, and the links apart (a min-width once let them shrink onto each other)
+        spill = m.evaluate("""[...document.querySelectorAll('.bar nav a')].map((a, i, all) => { const r = a.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(a);
+            const tr = t.getBoundingClientRect(), next = all[i + 1]; return tr.left >= r.left - 1 && tr.right <= r.right + 1 && (!next || r.right <= next.getBoundingClientRect().left); })""")
+        check("at %d px the section links are still in the header, each clear of the next" % w, visible == len(SECTIONS) and all(spill), (visible, spill))
         if w == 390:
             # each row of the listing stacks its name, result, tech and links, nothing cut short
             rows = m.evaluate("""[...document.querySelectorAll('.ls-rows .project')].map(li => {
