@@ -400,11 +400,59 @@ var THEMES = ['dark', 'light'];
   });
   applyFilter('All');
 
-  // ---- skills: a row per group, closed, its name large; opening one lists the skills in it
+  // ---- skills: a row per group, closed; opened, its skills sit on a dial (below), a ring around a centre point
   $('skillList').innerHTML = SKILLS.map(function (s) {
-    return '<details class="skill"><summary><h3>' + esc(s[0]) + '</h3><span class="n">' + s[1].length + ' skills</span></summary><ul>' +
-      s[1].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    var n = s[1].length;
+    return '<details class="skill"><summary><h3>' + esc(s[0]) + '</h3><span class="n">' + n + ' skills</span></summary>' +
+      '<div class="dial" role="group" tabindex="0" aria-label="' + esc(s[0]) + ', a dial: the arrow keys turn it">' +
+      '<ul class="dial-ring" style="--n:' + n + '">' + s[1].map(function (t, i) {
+        return '<li style="--i:' + i + '"' + (i ? '' : ' class="front"') + '>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      '<p class="dial-at" aria-live="polite"><span class="visually-hidden">' + esc(s[1][0]) + ', </span>1 / ' + n + '</p></div>' +
+      '<div class="dial-turn"><button class="icon-btn dial-prev" type="button" aria-label="Turn to the previous skill">‹</button>' +
+      '<button class="icon-btn dial-next" type="button" aria-label="Turn to the next skill">›</button></div></details>';
   }).join('');
+  // A dial: the group's skills on a ring round a centre point, the one at the front (the ring's nearest point, its
+  // foot) picked out. The buttons and the arrow keys turn it a skill at a time; a drag across it turns it with the
+  // pointer and settles on the nearest skill; a click on a skill turns that one to the front, the short way round.
+  var DRAG_STEP = 60;   // px of drag for each skill the ring turns
+  document.querySelectorAll('.dial').forEach(function (dial) {
+    var ring = dial.querySelector('.dial-ring'), items = [].slice.call(ring.children), n = items.length;
+    var at = dial.querySelector('.dial-at'), k = 0, drag = null;   // k: how many skills it has turned, either way
+    function front() { return ((k % n) + n) % n; }
+    function turn(to) { ring.style.setProperty('--turn', -to * 360 / n + 'deg'); }
+    function settle(to) {
+      k = Math.round(to);
+      turn(k);
+      items.forEach(function (li, j) { li.classList.toggle('front', j === front()); });
+      at.innerHTML = '<span class="visually-hidden">' + esc(items[front()].textContent) + ', </span>' + (front() + 1) + ' / ' + n;
+    }
+    dial.nextElementSibling.querySelector('.dial-prev').addEventListener('click', function () { settle(k - 1); });
+    dial.nextElementSibling.querySelector('.dial-next').addEventListener('click', function () { settle(k + 1); });
+    dial.addEventListener('keydown', function (e) {
+      var step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      settle(k + step);
+    });
+    ring.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, from: k, to: k, li: e.target.closest('li') }; ring.setPointerCapture(e.pointerId); });
+    ring.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      drag.to = drag.from - (e.clientX - drag.x) / DRAG_STEP;
+      turn(drag.to);
+    });
+    ring.addEventListener('pointerup', function () {
+      if (!drag) return;   // its drag was cancelled
+      // it hardly moved, so a click: the skill under it turns to the front the short way round; else it settles
+      // on the skill nearest where the drag left it
+      if (Math.abs(drag.to - drag.from) * DRAG_STEP < 6 && drag.li) {
+        var d = ((items.indexOf(drag.li) - front()) % n + n) % n;
+        settle(k + (d > n / 2 ? d - n : d));
+      } else settle(drag.to);
+      drag = null;
+    });
+    // a touch that turns out to be the page scrolling: back to where it was
+    ring.addEventListener('pointercancel', function () { drag = null; settle(k); });
+  });
   // closed, a group would print as its name alone, so they all open to print, and the ones that were closed close again
   var openedToPrint = [];
   window.addEventListener('beforeprint', function () {

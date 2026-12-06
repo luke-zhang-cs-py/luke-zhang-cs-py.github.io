@@ -431,6 +431,8 @@ def contrast_failures(pg, scope="body"):
       for (const el of document.querySelectorAll(scope + ' *')) {
         if (!el.childNodes.length || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
         const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none' || !el.getClientRects().length) continue;
+        if (!el.checkVisibility()) continue;   // not rendered: a closed details' content, where a theme's colour transition doesn't run
+        if (!el.checkVisibility()) continue;   // not rendered: a closed details' content, where a theme's colour transition doesn't run
         if (el.closest('dialog:not([open]), [hidden], .skip, noscript')) continue;
         const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
         const [L1, L2] = [lum(s.color), lum(behind(el))].sort((a, b) => b - a);
@@ -645,7 +647,9 @@ def check_theme(browser):
     theme = lambda: pg.evaluate(THEME_NOW)
     toolbar = lambda: pg.evaluate("[...document.querySelectorAll('meta[name=\"theme-color\"]')].map(m => m.content).join()")
     check("a visitor whose system is light gets the light theme, the browser's toolbar to match", (theme(), toolbar()) == ("light", "#F8F6F5"), (theme(), toolbar()))
-    pg.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))"); pg.wait_for_timeout(700)
+    # every skill group open: closed, its dial isn't rendered and the scans skip it
+    pg.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in')); "
+                "document.querySelectorAll('.skill').forEach(d => d.open = true)"); pg.wait_for_timeout(700)
     light_fail = contrast_failures(pg)
     check("light mode: all text meets WCAG AA contrast", not light_fail, light_fail[:4])
     pg.emulate_media(color_scheme="dark"); pg.wait_for_timeout(400)
@@ -728,7 +732,10 @@ def check_layout(browser):
         over = m.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check("no sideways scroll at %d px" % w, over <= 0, "%d px too wide" % over)
         visible = m.locator(".bar nav a:visible").count()
-        check("at %d px the section links are still in the header" % w, visible == len(SECTIONS), "%d visible" % visible)
+        # each link's text inside its own box, and the links apart (a min-width once let them shrink onto each other)
+        spill = m.evaluate("""[...document.querySelectorAll('.bar nav a')].map((a, i, all) => { const r = a.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(a);
+            const tr = t.getBoundingClientRect(), next = all[i + 1]; return tr.left >= r.left - 1 && tr.right <= r.right + 1 && (!next || r.right <= next.getBoundingClientRect().left); })""")
+        check("at %d px the section links are still in the header, each clear of the next" % w, visible == len(SECTIONS) and all(spill), (visible, spill))
         if w == 390:
             # each row of the listing stacks its name, result, tech and links, nothing cut short
             rows = m.evaluate("""[...document.querySelectorAll('.ls-rows .project')].map(li => {
@@ -742,7 +749,7 @@ def check_layout(browser):
                   story == ["none", [True] * 4], story)
             intro = m.evaluate("""(a => { const t = document.querySelector('.intro-text').getBoundingClientRect(), h = document.getElementById('aboutTitle').getBoundingClientRect();
                 return [Math.round(a.width), a.bottom <= t.top, Math.abs(a.left - h.left) <= 1, Math.abs(t.left - h.left) <= 1]; })(document.getElementById('avatar').getBoundingClientRect())""")
-            check("at 390 px About opens with the photo (240 px) above the who-am-I text, both on the column's edge", intro == [240, True, True, True], intro)
+            check("at 390 px About opens with the photo (270 px) above the who-am-I text, both on the column's edge", intro == [270, True, True, True], intro)
             # one column: each label above its heading, the same gap in every section, all on one left edge
             rhythm = m.evaluate(RHYTHM)
             gaps = {r["heading"][1] - r["label"][3] for r in rhythm}
@@ -793,10 +800,10 @@ def check_layout(browser):
     check("print leaves out the header, the progress bar, Back to top, screenshots, buttons, the photo and the listing's links, and holds nothing back for a reveal",
           p.evaluate("['.bar', '.progress', '.to-top', '.shot', '.links', '#avatar', '.ls-links'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
           and p.evaluate(HELD_BACK) == [], p.evaluate(HELD_BACK)[:4])
-    printed = p.evaluate("[...document.querySelectorAll('.skill')].map(d => d.open && d.querySelector('ul').checkVisibility())")
+    printed = p.evaluate("[...document.querySelectorAll('.skill')].map(d => d.open && d.querySelector('ul').checkVisibility() && [...d.querySelectorAll('.dial-ring li')].every(li => getComputedStyle(li).position === 'static'))")
     p.evaluate("dispatchEvent(new Event('afterprint'))"); p.emulate_media(media="screen")
     after = p.evaluate("[...document.querySelectorAll('.skill')].map(d => d.open)")
-    check("printing opens every skill group, so none prints as a name alone, and afterwards only the one the visitor opened stays open",
+    check("printing opens every skill group, each dial a plain list, so none prints as a name alone, and afterwards only the one the visitor opened stays open",
           printed == [True] * SKILL_BLOCKS and after == [False, True] + [False] * (SKILL_BLOCKS - 2), (printed, after))
     return errors + close_page(p)
 
@@ -828,7 +835,7 @@ def check_motion(browser):
     still = rm.evaluate("""[new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42, +getComputedStyle(document.getElementById('heroName')).opacity,
         document.querySelectorAll('#heroLede .word').length, document.getElementById('heroLede').textContent === PROFILE.lede,
         getComputedStyle(document.querySelector('.cursor')).animationName,
-        ['a', '.btn', '.chip', '.bar nav a', '.ls-toggle'].every(s => getComputedStyle(document.querySelector(s)).transitionDuration.split(',').every(d => parseFloat(d) === 0))]""")
+        ['a', '.btn', '.chip', '.bar nav a', '.ls-toggle', '.dial-ring'].every(s => getComputedStyle(document.querySelector(s)).transitionDuration.split(',').every(d => parseFloat(d) === 0))]""")
     check("reduced motion: the hero holds still (no drift, no fade, the cursor steady), the sentence is the plain paragraph, and hovers change at once",
           still == [0, 1, 0, True, "none", True], still)
     return close_page(rm)
@@ -943,8 +950,8 @@ def check_scrolling(browser):
         i = document.getElementById('intro').getBoundingClientRect();
         return {gap: Math.round(t.left - p.right), sides: Math.round((p.left - i.left) - (i.right - t.right)), level: Math.round((p.top + p.bottom - t.top - t.bottom) / 2),
                 photo: Math.round(p.width)}; })()""")
-    check("About opens with the photo (300 px) right beside the who-am-I text, 48 px apart at most, the pair centred in the column and level with each other",
-          0 < intro["gap"] <= 48 and abs(intro["sides"]) <= 1 and abs(intro["level"]) <= 1 and intro["photo"] == 300, intro)
+    check("About opens with the photo (340 px) right beside the who-am-I text, 48 px apart at most, the pair centred in the column and level with each other",
+          0 < intro["gap"] <= 48 and abs(intro["sides"]) <= 1 and abs(intro["level"]) <= 1 and intro["photo"] == 340, intro)
     seen = []
     for i in range(4):
         scroll_to(pg, "(e => e.getBoundingClientRect().top + scrollY + e.offsetHeight / 2 - innerHeight / 2)(document.querySelectorAll('.step')[%d])" % i)
@@ -1008,6 +1015,55 @@ def check_scrolling(browser):
         return [Math.round(r.width / r.height * 100) / 100, c.borderTopWidth + ' ' + c.borderTopStyle + ' ' + c.borderTopColor, c.borderTopLeftRadius]; })""")
     check("every project screenshot and still: the same 16:10 frame, hairline and radius (%d on screen)" % len(shots),
           len(shots) >= DEMOS and len({tuple(s[1:]) for s in shots}) == 1 and all(abs(s[0] - 1.6) <= .01 for s in shots), shots[:3])
+    return close_page(pg)
+
+
+def check_dial(browser):
+    """An opened skill group's dial: its skills round a centre point, the front one picked out and counted, and the
+    ways it turns: its buttons, the arrow keys (and no other key), a drag, a click on a skill (the short way round),
+    a click on the ring where there's no skill (nothing), and a touch cancelled by the page scrolling (nothing)."""
+    pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
+    pg.wait_for_timeout(400)
+    pg.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))")
+    pg.click(".skill:nth-child(3) summary")
+    pg.evaluate("document.querySelector('.skill:nth-child(3)').scrollIntoView({block: 'center', behavior: 'instant'})")
+    pg.mouse.move(2, 2); pg.wait_for_timeout(800)
+    dial = ".skill:nth-child(3) .dial"
+    # per skill, its centre from the dial's centre; the front skill, the count, and the ring's turn
+    state = lambda: pg.evaluate("""s => (d => { const r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        return {spots: [...d.querySelectorAll('li')].map(li => { const b = li.getBoundingClientRect(); return [b.left + b.width / 2 - cx, b.top + b.height / 2 - cy]; }),
+                names: [...d.querySelectorAll('li')].map(li => li.textContent), front: [...d.querySelectorAll('li.front')].map(li => li.textContent),
+                at: d.querySelector('.dial-at').textContent, turn: parseFloat(d.querySelector('.dial-ring').style.getPropertyValue('--turn') || '0'),
+                box: [r.left, r.top, r.width, r.height]}; })(document.querySelector(s))""", dial)
+    s = state(); names, (x, y) = s["names"], zip(*s["spots"])
+    x, y = list(x), list(y); n = len(names); ry = y[0]
+    sin, cos = (lambda a: __import__("math").sin(__import__("math").radians(a))), (lambda a: __import__("math").cos(__import__("math").radians(a)))
+    rx = x[1] / sin(360 / n)
+    on_ring = all(abs(x[i] - rx * sin(360 * i / n)) <= 2 and abs(y[i] - ry * cos(360 * i / n)) <= 2 for i in range(n))
+    check("opened, a skill group's skills sit evenly round a centre point on a ring, the front one at its foot picked out and counted at the centre",
+          n == 5 and on_ring and rx > ry > 40 and s["front"] == [names[0]] and s["at"] == "%s, 1 / %d" % (names[0], n), (s["spots"], s["front"], s["at"]))
+    steps = []
+    pg.click(".skill:nth-child(3) .dial-next"); steps.append(state()["front"])
+    pg.click(".skill:nth-child(3) .dial-prev"); steps.append(state()["front"])
+    pg.focus(dial); pg.keyboard.press("ArrowRight"); steps.append(state()["front"])
+    pg.keyboard.press("ArrowLeft"); pg.keyboard.press("Enter"); steps.append(state()["front"])   # only the arrows turn it (not Home: that scrolls the page away)
+    left, top, width, height = s["box"]; mx, my = left + width / 2, top + height / 2 - 20
+    pg.mouse.move(mx + 90, my); pg.mouse.move(mx + 80, my)   # passing over it turns nothing
+    pg.mouse.down(); pg.mouse.move(mx - 40, my, steps=8); pg.mouse.up(); pg.wait_for_timeout(700); steps.append(state()["front"])   # dragged 2 skills' worth left
+    turns = []
+    for i in (1, 4, 0):   # three skills, each brought to the front the short way round (back, back, then forward)
+        before = state(); bx, by = before["spots"][i]; bl, bt, bw, bh = before["box"]
+        pg.mouse.click(bl + bw / 2 + bx, bt + bh / 2 + by); pg.wait_for_timeout(700)
+        after = state(); turns.append([after["front"], abs(after["turn"] - before["turn"])])
+    blank = state(); pg.mouse.click(left + 6, top + 6); pg.wait_for_timeout(400); untouched = state()["front"] == blank["front"]
+    pg.mouse.move(left + 6, top + 6); pg.mouse.down()
+    pg.evaluate("s => document.querySelector(s + ' .dial-ring').dispatchEvent(new PointerEvent('pointercancel', {bubbles: true}))", dial)
+    pg.mouse.move(left + 200, top + 6); pg.mouse.up(); pg.wait_for_timeout(400); cancelled = state()["front"] == blank["front"]
+    want = [[names[1]], [names[0]], [names[1]], [names[0]], [names[2]]]
+    check("the dial turns a skill at a time by its buttons and the arrow keys (no other key), with a drag across it, and to a clicked skill the short way round; "
+          "a click where there's no skill, or a touch the page takes for a scroll, leaves it be",
+          steps == want and [t[0] for t in turns] == [[names[1]], [names[4]], [names[0]]] and all(0 < t[1] <= 180 for t in turns)
+          and untouched and cancelled, (steps, want, turns, untouched, cancelled))
     return close_page(pg)
 
 
@@ -1217,6 +1273,7 @@ with sync_playwright() as pw:
     errors += check_motion(browser)
     errors += check_reveal(browser)
     errors += check_scrolling(browser)
+    errors += check_dial(browser)
     errors += check_touch(browser)
     errors += check_leaving(browser)
     errors += check_fallbacks(browser)

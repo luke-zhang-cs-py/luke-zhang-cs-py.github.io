@@ -134,9 +134,12 @@ for the portfolio alone.
   sentence lights up word by word (from the muted tone to the text colour, AA at every step), and the About story swaps
   its pinned still step by step. Reduced motion turns every one of those off. Nothing is hidden until the script that
   will reveal it is running.
-- **About** opens with the photo (shown no larger than its own 360px) right beside the who-am-I text, the pair centred
-  in the column; the scroll story of focus areas and stills follows. **Skills** are a row per group between hairlines,
-  closed, each opening on its skills as tech tags (all open for printing).
+- **About** opens with the photo (340px wide, 270px on a phone; never past its own 360px) right beside the who-am-I
+  text, the pair centred in the column; the scroll story of focus areas and stills follows, the stills taking two
+  thirds of the width beside the steps. **Skills** are a row per group between hairlines, closed, each opening on a dial: its
+  skills evenly round an ellipse, the front one at its foot in bold and counted at the centre, turned a skill at a time
+  by the ‹ › buttons or the arrow keys, by a drag, or to a clicked skill the short way round (at once with reduced
+  motion). For printing every group is open and its dial laid flat as a list.
 
 ## Components to reuse
 

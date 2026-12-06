@@ -50,7 +50,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .bar nav{display:flex;gap:var(--space-gap-m);flex:1;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - var(--space-6)),transparent)}
 .bar nav::-webkit-scrollbar{display:none}
 /* the section being read is the one nav item in the accent, underlined */
-.bar nav a{display:inline-flex;align-items:center;color:var(--color-text-muted);text-decoration:none;white-space:nowrap;padding:var(--space-2) 0;
+.bar nav a{flex:none;display:inline-flex;align-items:center;color:var(--color-text-muted);text-decoration:none;white-space:nowrap;padding:var(--space-2) 0;
   background:linear-gradient(currentColor,currentColor) no-repeat 0 100%/0 var(--line-thick);transition:background-size var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
 .bar nav a:hover{color:var(--color-text-primary)}
 .bar nav a[aria-current="true"]{color:var(--color-accent);background-size:100% var(--line-thick)}
@@ -137,7 +137,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .who b{font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-2)}
 .who span{color:var(--color-text-muted)}
 .who .open{margin-top:var(--space-2);color:var(--color-text-primary)}
-.story{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-pair);align-items:start}
+.story{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--space-pair);align-items:start}   /* the stills two thirds of the column */
 .story-media{position:sticky;top:calc(var(--bar-h) + var(--space-6));height:calc(100vh - var(--bar-h) - var(--space-12));display:grid}
 .story-media .frame{grid-area:1/1;display:grid;align-items:center;min-height:0;opacity:0;visibility:hidden;
   transition:opacity var(--duration-slow) var(--ease),visibility 0s linear var(--duration-slow)}
@@ -229,6 +229,24 @@ details.inside summary:hover{color:var(--color-text-primary)}
 .skill summary::after{content:"+" / "";width:1ch;font:var(--text-lg)/var(--leading-none) var(--font-sans);color:var(--color-text-muted)}
 .skill[open] summary::after{content:"\2212" / ""}
 .skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6);margin:0;padding:0 0 var(--space-6);list-style:none;font:var(--text-sm)/var(--leading-body) var(--font-mono);color:var(--color-text-primary)}
+/* an opened group's dial: its skills on a ring round a centre point (an ellipse: a ring seen from a little above), the
+   one at the front, the ring's foot, picked out and nearest; the rest smaller as they go round the back. --turn is
+   registered, so a turn eases round the ring rather than jumping across it; each skill sits at its share of the circle
+   plus the turn (sin and cos place it). The centre shows which skill of how many is at the front. */
+@property --turn{syntax:"<angle>";inherits:true;initial-value:0deg}
+.dial{--dial-ry:84px;position:relative;container-type:inline-size;height:calc(2 * var(--dial-ry) + var(--space-16));margin:var(--space-2) 0 0;
+  touch-action:pan-y;-webkit-user-select:none;user-select:none;border-radius:var(--radius)}
+.skill .dial-ring{--dial-rx:min(260px,38cqw);display:block;position:absolute;inset:0;padding:0;cursor:grab;transition:--turn var(--duration-slow) var(--ease)}
+.dial-ring::before{content:"";position:absolute;left:50%;top:50%;width:calc(2 * var(--dial-rx));height:calc(2 * var(--dial-ry));transform:translate(-50%,-50%);
+  border:var(--line) solid var(--color-border);border-radius:50%}   /* the orbit */
+.dial-ring li{--a:calc(var(--i) * 360deg / var(--n) + var(--turn));position:absolute;left:50%;top:50%;max-width:16ch;text-align:center;padding:var(--space-1) var(--space-2);
+  transform:translate(-50%,-50%) translate(calc(sin(var(--a)) * var(--dial-rx)),calc(cos(var(--a)) * var(--dial-ry))) scale(calc(.86 + .14 * cos(var(--a))));
+  z-index:calc(round(cos(var(--a)) * 10) + 10);color:var(--color-text-muted);background:var(--color-bg);cursor:pointer}
+.dial-ring li.front{color:var(--color-text-primary);font-weight:var(--weight-bold)}
+.dial-at{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;font-size:var(--text-sm);font-variant-numeric:tabular-nums;color:var(--color-text-muted);pointer-events:none}
+.dial-turn{display:flex;justify-content:center;gap:var(--space-3);padding:0 0 var(--space-6)}
+.dial-turn .icon-btn{font:var(--text-lg)/var(--leading-none) var(--font-sans)}
+@media (max-width:799px){ .dial{--dial-ry:72px} .dial-ring li{max-width:12ch} }
 
 /* ---- contact: the ways to reach me, and a form that hands the message to your mail app */
 .contact{display:flex;flex-wrap:wrap;gap:var(--space-gap-l)}
@@ -317,4 +335,9 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   .story{display:block}
   .step{min-height:0;padding:var(--space-4) 0 0}
   .ls-more{display:block !important}
+  /* a dial, on paper, as the plain list it is */
+  .dial{height:auto}
+  .skill .dial-ring{position:static;display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6)}
+  .dial-ring li{position:static;transform:none;max-width:none;padding:0}
+  .dial-ring::before,.dial-at,.dial-turn{display:none}
 }
