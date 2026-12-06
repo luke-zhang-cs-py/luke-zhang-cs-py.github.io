@@ -86,6 +86,9 @@ def record(url):
             glide(frames, pg, top_of(pg, pid, 160), GLIDE["step"])
             pg.click(f"{pid} .ls-toggle"); dwell(frames, pg, DEMO_FRAMES, DEMO_FRAME_MS)
             pg.click(f"{pid} .ls-toggle")
+            # off the list: a pointer left there would rest on each row the next glide carries past it, and a row
+            # the pointer rests on opens (the listing's hover), so rows nobody chose would open on camera
+            pg.mouse.move(0, 0)
         # to the heading rather than the section, so all eight groups, and the two it opens, fit in the window
         glide(frames, pg, top_of(pg, "#skillsTitle", 90)); dwell(frames, pg, 1, HOLD_MS["section"])
         for name in SKILLS_OPENED:

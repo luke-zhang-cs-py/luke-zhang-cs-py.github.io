@@ -11,10 +11,10 @@ Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> on the site to jump anywhere.
 
 ### ▶ [Open the portfolio →](https://luke-zhang-cs-py.github.io/)
 
-![Scrolling the portfolio in dark mode: the introduction; About, with the photo beside the text, then a still for each focus area; the projects pinned and moving sideways through Toronto Transit, Almanac, the chess coach, the IPO bot, face recognition, the spam classifier, Wallet FX and Tally, each with its own demo playing and the bar above counting them; Skills opening Data and ML and Computer vision; then contact](docs/demo.gif)
+![Scrolling the portfolio in dark mode: the hero, with the status prompt, the name and the title; About, with the photo beside the text, then a still for each focus area; Toronto Transit featured at full width with its demo playing; the projects listing, where the IPO bot's row and then face recognition's open on their demos; Skills opening Data and ML and Computer vision; then contact](docs/demo.gif)
 
-*Above: the live site in dark mode, top to bottom. Each project's own demo plays beside its text as
-the rows ease in. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
+*Above: the live site in dark mode, top to bottom. The featured project's demo plays, then two rows of
+the listing open on theirs. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
 
 If `github.io` is blocked on your network (some university wifi is), open [`index.html`](index.html) locally instead.
 

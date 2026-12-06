@@ -19,6 +19,7 @@ class FakePage:
 
     def __init__(self, log, **kw):
         self.log, self.y = log, 0.0
+        self.mouse = types.SimpleNamespace(move=lambda x, y: log.append(("mouse.move", x, y)))
         log.append(("new_page", kw))
 
     def goto(self, url, **kw):
@@ -215,6 +216,10 @@ def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     assert [s.split("'")[-2] for s in steps] == [".step:nth-child(%d)" % i for i in range(1, FakePage.STEPS + 1)]
     assert [e[1] for e in fakes if e[0] == "click"] == ["%s .ls-toggle" % r for r in rec.ROWS_OPENED for _ in "oc"] + [
         '.skill summary:has-text("%s")' % n for n in rec.SKILLS_OPENED]
+    # after each row is closed the pointer leaves the list, so no row opens on hover as the page glides past it
+    acts = [e for e in fakes if e[0] in ("click", "mouse.move")]
+    closes = [i for i, e in enumerate(acts) if e[0] == "click" and ".ls-toggle" in e[1]][1::2]
+    assert [acts[i + 1] for i in closes] == [("mouse.move", 0, 0)] * len(rec.ROWS_OPENED)
     assert fakes[-2:] == [("close",), ("stop",)]
 
 
