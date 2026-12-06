@@ -532,9 +532,11 @@ def check_no_js(browser):
 
 
 # Anything a scroll reveal is still holding back: shown (not visibility:hidden, like the About story's other
-# frames) but not fully opaque, or shifted off its place.
+# frames) but not fully opaque, or shifted off its place. Left out: what's inside a skill dial, where a transform is
+# how its skills and count sit round its centre (the dial itself is still checked), and the hero's cursor, whose blink
+# takes it to opacity 0 for half of every 1.1 s (so a check run from 550 ms after load would catch it mid-blink).
 HELD_BACK = """[...document.querySelectorAll('main *')].filter(e => { const s = getComputedStyle(e);
-    return s.visibility !== 'hidden' && (s.opacity !== '1' || (s.transform !== 'none' && new DOMMatrix(s.transform).m42 !== 0)); })
+    return s.visibility !== 'hidden' && !e.matches('.dial *, .cursor') && (s.opacity !== '1' || (s.transform !== 'none' && new DOMMatrix(s.transform).m42 !== 0)); })
   .map(e => e.tagName + (e.id ? '#' + e.id : ''))"""
 
 
