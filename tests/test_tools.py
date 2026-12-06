@@ -186,6 +186,13 @@ def test_the_skill_groups_opened_are_on_the_page_in_order(fakes):
     assert opened and all(g in groups for g in opened) and sorted(opened, key=groups.index) == list(opened)
 
 
+def test_the_settled_frame_waits_out_the_dials_turn(fakes):
+    # the dial turns over --duration-slow; a shorter wait would catch a "settled" frame still mid-turn
+    tokens, styles = ((ROOT / f).read_text(encoding="utf-8") for f in ("tokens.css", "styles.css"))
+    slow = float(re.search(r"--duration-slow:\s*([\d.]+)s", tokens).group(1)) * 1000
+    assert "transition:--turn var(--duration-slow)" in styles and load("record_demo").SETTLE_MS >= slow
+
+
 def test_dwell_waits_between_frames(fakes):
     rec = load("record_demo")
     page, frames = FakePage(fakes), []
@@ -207,7 +214,8 @@ def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     # then a frame for each group it opens; and the end. Each stop is a glide (frames by kind) and its dwell.
     g, rows = rec.GLIDE, len(rec.ROWS_OPENED)
     assert len(frames) == (1 + g["section"] + 1 + FakePage.STEPS * (g["step"] + 1) + g["section"] + rec.DEMO_FRAMES
-                           + rows * (g["step"] + rec.DEMO_FRAMES) + g["section"] + 1 + len(rec.SKILLS_OPENED) + g["section"] + 1)
+                           + rows * (g["step"] + rec.DEMO_FRAMES) + g["section"] + 1
+                           + len(rec.SKILLS_OPENED) * (1 + rec.DIAL_TURNS * (rec.TURN_FRAMES + 1)) + g["section"] + 1)
     # every image asked to load before the wait for them
     assert ("evaluate", "document.querySelectorAll('.shot img').forEach(i => { i.loading = 'eager'; })") in fakes
     assert frames[0][1] == rec.HOLD_MS["intro"] and frames[-1][1] == rec.HOLD_MS["end"]
@@ -215,7 +223,13 @@ def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     steps = [e[1] for e in fakes if e[0] == "evaluate" and e[1].startswith("(e => ")]
     assert [s.split("'")[-2] for s in steps] == [".step:nth-child(%d)" % i for i in range(1, FakePage.STEPS + 1)]
     assert [e[1] for e in fakes if e[0] == "click"] == ["%s .ls-toggle" % r for r in rec.ROWS_OPENED for _ in "oc"] + [
-        '.skill summary:has-text("%s")' % n for n in rec.SKILLS_OPENED]
+        c for n in rec.SKILLS_OPENED for c in ['.skill summary:has-text("%s")' % n] + ['.skill:has(summary:has-text("%s")) .dial-next' % n] * rec.DIAL_TURNS]
+    # each turn of a dial: frames straight after the click (no wait, so the ring is caught turning), then one once it settles
+    turns = [i for i, e in enumerate(fakes) if e[0] == "click" and e[1].endswith(".dial-next")]
+    for i in turns:
+        after = [e for e in fakes[i + 1:] if e[0] in ("screenshot", "wait")][:rec.TURN_FRAMES + 2]
+        assert after == [("screenshot", None)] * rec.TURN_FRAMES + [("wait", rec.SETTLE_MS), ("screenshot", None)]
+    assert len(turns) == rec.DIAL_TURNS * len(rec.SKILLS_OPENED) and rec.TURN_FRAMES >= 1
     # after each row is closed the pointer leaves the list, so no row opens on hover as the page glides past it
     acts = [e for e in fakes if e[0] in ("click", "mouse.move")]
     closes = [i for i, e in enumerate(acts) if e[0] == "click" and ".ls-toggle" in e[1]][1::2]
