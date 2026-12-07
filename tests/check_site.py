@@ -707,24 +707,36 @@ DESIGN_RULES = r"""(places) => {
   return bad;
 }"""
 
-# Each skill group's drawing, as the list of what's wrong with it: every circle round; no two circles of a group within
-# 4px; every line of text inside its circle; the skills below the group's circle, left to right in order, alternately
-# high and low, centred under it; and the branches joined up (read off their pseudo-elements, in the group's own
-# coordinates): the trunk from the circle's foot to the bar, the bar from the first skill's drop to the last's, and
-# each drop from the bar into its skill's circle, wherever that has drifted.
-SKILL_TREES = r"""(() => { const bad = [], px = parseFloat, pe = (e, p) => getComputedStyle(e, p);
+# Each skill group's drawing, as the list of what's wrong with it: every circle round and inside the column; no two
+# circles within 4px (of one group or two); every line of text inside its circle; and the form for the screen, its branches joined up (read
+# off their pseudo-elements). Hanging from a bar: the skills below the group's circle, left to right in order,
+# alternately high and low, centred under it; the trunk from the circle's foot to the bar, the bar from the first
+# skill's drop to the last's, and each drop from the bar into its skill's circle, wherever that has drifted (in the
+# group's own coordinates). Round the circle (a phone): the skills in order across, centred under it, each resting the
+# same reach from its centre, and each branch from where its skill rests into the group's circle.
+SKILL_TREES = r"""(() => { const bad = [], every = [], px = parseFloat, pe = (e, p) => getComputedStyle(e, p), col = document.getElementById('skillList').getBoundingClientRect();
   for (const t of document.querySelectorAll('.skill')) {
     const name = t.querySelector('h3').textContent, T = t.getBoundingClientRect(), hub = t.querySelector('.hub'), lis = [...t.querySelectorAll('li')];
     const circles = [hub, ...t.querySelectorAll('li span')].map(e => { const r = e.getBoundingClientRect();
       return {e, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, round: Math.abs(r.width - r.height) < .5}; });
     circles.forEach((c, i) => {
       if (!c.round) bad.push(name + ': not round, ' + c.e.textContent);
+      if (c.x - c.r < col.left - 1 || c.x + c.r > col.right + 1) bad.push(name + ': outside the column, ' + c.e.textContent);
       circles.slice(i + 1).forEach(d => { if (Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r < 4) bad.push(name + ': touching, ' + c.e.textContent + ' / ' + d.e.textContent); });
       const range = document.createRange(); range.selectNodeContents(c.e);
       if ([...range.getClientRects()].some(b => [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].some(([x, y]) => Math.hypot(x - c.x, y - c.y) > c.r - 1)))
         bad.push(name + ': text outside its circle, ' + c.e.textContent);
     });
+    every.push(...circles.map(c => [name, c]));
     const h = circles[0], sk = circles.slice(1);
+    if (pe(t.querySelector('ul'), '::before').display === 'none') {
+      const rest = lis.map(li => { const r = li.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }), reach = rest.map(([x, y]) => Math.hypot(x - h.x, y - h.y));
+      if (sk.some((c, i) => i && c.x <= sk[i - 1].x) || Math.abs((sk[0].x + sk[sk.length - 1].x) / 2 - h.x) > 1 || Math.max(...reach) - Math.min(...reach) > 1)
+        bad.push(name + ': skills not evenly round the circle');
+      lis.forEach((li, i) => { const d = pe(li, '::before'), m = new DOMMatrix(d.transform), end = [rest[i][0] + m.a * px(d.width), rest[i][1] + m.b * px(d.width)];
+        if (Math.hypot(end[0] - h.x, end[1] - h.y) > 1 || Math.hypot(rest[i][0] - sk[i].x, rest[i][1] - sk[i].y) >= sk[i].r) bad.push(name + ': a branch does not join its skill to the group, ' + sk[i].e.textContent); });
+      continue;
+    }
     if (sk.some(c => c.y - c.r <= h.y + h.r)) bad.push(name + ': a skill not below the group');
     if (sk.some((c, i) => i && (c.x <= sk[i - 1].x || (c.y > sk[i - 1].y) !== (i % 2 === 1)))) bad.push(name + ': skills not in order, alternately high and low');
     if (Math.abs((sk[0].x + sk[sk.length - 1].x) / 2 - h.x) > 1) bad.push(name + ': skills not centred under the group');
@@ -736,6 +748,8 @@ SKILL_TREES = r"""(() => { const bad = [], px = parseFloat, pe = (e, p) => getCo
     drops.forEach((d, i) => { const c = sk[i];
       if (Math.abs(d.top - barY) > 1 || Math.abs(d.x - (c.x - T.left)) > 1 || Math.abs(d.foot - (c.y - T.top)) >= c.r) bad.push(name + ': a drop does not join the bar to its circle, ' + c.e.textContent); });
   }
+  every.forEach(([g, c], i) => every.slice(i + 1).forEach(([k, d]) => {
+    if (g !== k && Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r < 4) bad.push(g + ' / ' + k + ': touching, ' + c.e.textContent + ' / ' + d.e.textContent); }));
   return bad; })()"""
 
 # Every control a phone shows, with its size: the ones under 44 x 44 px.
@@ -758,10 +772,22 @@ def check_layout(browser):
         m.wait_for_timeout(300)
         over = m.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check("no sideways scroll at %d px" % w, over <= 0, "%d px too wide" % over)
+        # one to a row; the form (round the circle on a phone, from the bar's display); the tallest group; and the drawing
         drawn = m.evaluate(SKILL_TREES)
-        rows = m.evaluate("new Set([...document.querySelectorAll('.skill')].map(t => t.offsetLeft)).size")
-        check("at %d px the skill groups go one to a row, each still drawn cleanly: nothing touching, no text outside its circle, "
-              "the branches joined up" % w, rows == 1 and not drawn, (rows, drawn[:4]))
+        form = m.evaluate("""[new Set([...document.querySelectorAll('.skill')].map(t => t.offsetLeft)).size,
+            getComputedStyle(document.querySelector('.skill ul'), '::before').display === 'none' ? 'round' : 'bar',
+            Math.max(...[...document.querySelectorAll('.skill')].map(t => t.offsetHeight))]""")
+        phone = w < 800
+        drifts = "every(t => +t.style.getPropertyValue('--float') === %d)"
+        ends = [m.evaluate("[...document.querySelectorAll('.skill')]." + drifts % -1)]   # loaded at the top: every group still to come
+        if phone:   # and drifted the other way: scrolled till the last group's middle is just past the window's top, every group past
+            scroll_to(m, "(t => t.getBoundingClientRect().top + scrollY + t.offsetHeight / 2 + 20)(document.querySelector('.skill:last-child'))")
+            ends.append(m.evaluate("[...document.querySelectorAll('.skill')]." + drifts % 1)); drawn += m.evaluate(SKILL_TREES)
+            scroll_to(m, 0)
+        check(("at %d px the skill groups go one to a row, " % w) + ("each group's skills round its circle's lower half on short branches, "
+              "no group taller than 300px" if phone else "their skills hanging from a bar") + ", each drawn cleanly"
+              + (" at both ends of its drift" if phone else "") + ": nothing touching, no text outside its circle, the branches joined up",
+              form[:2] == [1, "round" if phone else "bar"] and (form[2] <= 300 or not phone) and all(ends) and not drawn, (form, ends, drawn[:4]))
         visible = m.locator(".bar nav a:visible").count()
         # each link's text inside its own box, and the links apart (a min-width once let them shrink onto each other)
         spill = m.evaluate("""[...document.querySelectorAll('.bar nav a')].map((a, i, all) => { const r = a.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(a);

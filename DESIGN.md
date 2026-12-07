@@ -108,8 +108,8 @@ for the portfolio alone.
 - **Type.** Space Grotesk (variable, self-hosted) for headings and text: drawn from Space Mono, so it shares the
   terminal's shapes without being monospaced. IBM Plex Mono only where the terminal belongs: the `$ status` prompt, the
   command palette, code (`kbd`) and tech tags, and the projects listing, which is terminal output. Six sizes: 13 (the
-  palette's hints, kbd), 15 (labels, captions, chips, mono rows), 17 (body), 22 (item headings, the hero's sentence),
-  30-40 (section headings, the title under the name, the figures) and 52-112 (the name, the largest text on the page).
+  palette's hints, kbd, the skills' names on a phone), 15 (labels, captions, chips, mono rows), 17 (body), 22 (item
+  headings, the hero's sentence), 30-40 (section headings, the title under the name, the figures) and 52-112 (the name, the largest text on the page).
   Body text at 1.6 line height, 68 characters at most. Large headings sit tighter (-0.022em, the name -0.045em).
 - **Colour.** The amber accent is only on links, focus rings and the active nav item (a filled primary button is a
   link). Everything else is the off-white, the muted tone and the hairline; the reading-progress bar is the muted tone.
@@ -142,7 +142,10 @@ for the portfolio alone.
   longest word in mono; a longer one gets a soft hyphen). The branches are hairlines in the strong border tone: a trunk
   from the circle's foot to a bar, then a drop from the bar to each skill. The skills alternate high and low so that
   neighbours can share width without touching (three across, two below them in the gaps), spaced from the column's
-  width. Two groups share a row where the column fits two, otherwise one. As a group crosses the screen each skill
+  width. Two groups share a row where the column fits two, otherwise one. On a phone (below 800px) the circles are
+  smaller (136px and 96px, the skills' names at 13px, the groups' at 17px), and each group's skills sit round the lower
+  half of its circle on short branches instead of hanging from a bar, going up the circle's sides where the column is
+  narrow, so a group is little taller than its circle. As a group crosses the screen each skill
   drifts with the scroll, by its own share of 10px, against the scroll at the foot of the screen and with it at the top.
   On paper each group is laid flat as its name, its count and a plain list.
 

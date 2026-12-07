@@ -409,19 +409,32 @@ var THEMES = ['dark', 'light'];
     return '<li class="skill" style="--n:' + s[1].length + '"><div class="hub"><h3>' + esc(s[0]) + '</h3><p class="n">' + s[1].length + ' skills</p></div>' +
       '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + esc(t) + '</span></li>'; }).join('') + '</ul></li>';
   }).join('');
-  // A group's skills go evenly across its column, every other one lower, so that neighbours can share width without
-  // touching: --s is the step from one to the next, --h how far the low ones hang below the high. The step keeps two
-  // on one level apart, and is at most a little over a circle; the low ones hang just far enough to clear their
+  // Both of a group's forms are spaced from its column's width, and the stylesheet draws the one for the screen (the
+  // circles' sizes come from it too, so they're read each time: a resize can cross from one to the other).
+  // Hanging from a bar: the skills go evenly across, every other one lower, so that neighbours can share width without
+  // touching. --s is the step from one to the next, --h how far the low ones hang below the high: the step keeps two on
+  // one level apart and is at most a little over a circle; the low ones hang just far enough to clear their
   // neighbours, with room for the most two of them drift apart, and never less than a little.
+  // On a phone, round the circle's lower half: --r from the group's centre to each skill's (a branch's length clear of
+  // it), spread --from either side of straight down, --step apart, just far enough apart to clear each other; past the
+  // side of the circle, and up it, where the column is too narrow for that. --lift is how far the highest skill
+  // reaches above the circle's top, and --ring-h the whole group's height.
   var skillTrees = [].slice.call(document.querySelectorAll('.skill'));
   function cssPx(name) { return parseFloat(getComputedStyle(root).getPropertyValue(name)); }
-  var BUBBLE = cssPx('--bubble'), APART = cssPx('--space-1'), CLEAR = cssPx('--space-3'), STAGGER = cssPx('--space-6');
+  var APART = cssPx('--space-1'), CLEAR = cssPx('--space-3'), STAGGER = cssPx('--space-6'), BRANCH = cssPx('--space-4');
   function hangSkills() {
+    var bubble = cssPx('--bubble'), hub = cssPx('--hub'), r = hub / 2 + BRANCH + bubble / 2;
     skillTrees.map(function (tree) { return [tree.clientWidth, tree.querySelectorAll('li').length]; }).forEach(function (wn, i) {
-      var s = Math.min(Math.max((wn[0] - BUBBLE) / Math.max(wn[1] - 1, 1), (BUBBLE + APART) / 2), BUBBLE + STAGGER);
-      var h = Math.max(Math.sqrt(Math.max((BUBBLE + CLEAR) * (BUBBLE + CLEAR) - s * s, 0)), STAGGER);
-      skillTrees[i].style.setProperty('--s', s + 'px');
-      skillTrees[i].style.setProperty('--h', h + 'px');
+      var w = wn[0], n = wn[1], gaps = Math.max(n - 1, 1);
+      var s = Math.min(Math.max((w - bubble) / gaps, (bubble + APART) / 2), bubble + STAGGER);
+      var h = Math.max(Math.sqrt(Math.max((bubble + CLEAR) * (bubble + CLEAR) - s * s, 0)), STAGGER);
+      var wide = (n - 1) * Math.asin(Math.min((bubble + CLEAR) / 2 / r, 1)), fit = Math.min((w - bubble) / 2 / r, 1);
+      if (Math.sin(wide) > fit) wide = Math.PI - Math.asin(fit);   // too wide for the column: on round, up the circle's sides
+      var lift = Math.max(bubble / 2 - r * Math.cos(wide) - hub / 2, 0), low = r * Math.cos(wide * ((n - 1) % 2) / gaps);
+      var set = { '--s': s, '--h': h, '--r': r, '--lift': lift, '--ring-h': lift + hub / 2 + low + bubble / 2 };
+      Object.keys(set).forEach(function (k) { skillTrees[i].style.setProperty(k, set[k] + 'px'); });
+      skillTrees[i].style.setProperty('--from', -wide + 'rad');
+      skillTrees[i].style.setProperty('--step', 2 * wide / gaps + 'rad');
     });
   }
   hangSkills();

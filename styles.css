@@ -243,6 +243,21 @@ details.inside summary:hover{color:var(--color-text-primary)}
 .skill li span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 var(--space-1);text-align:center;
   border:var(--line) solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-text-primary);
   transform:translateY(calc(var(--float, 0) * (.4 + .15 * mod(var(--i) * 3, 5)) * var(--float-max)))}
+/* on a phone, a group's skills sit round the lower half of its circle instead, each on a short branch from it: the
+   group is little taller than its circle. main.js sets the spread (--from, --step), the reach (--r) and how far the
+   highest skill rises above the circle's top (--lift). The branch runs from the skill's middle to the group's, and the
+   two circles' fills hide all of it but the stretch between them. */
+@media (max-width:799px){
+  .skills{gap:var(--space-8)}
+  .skill{height:var(--ring-h)}
+  .skill::before,.skill ul::before{display:none}
+  .hub{top:var(--lift);padding:var(--space-3)}
+  .hub h3{font-size:var(--text-base)}
+  .skill ul{font-size:var(--text-xs)}
+  .skill li{--a:calc(var(--from) + var(--i) * var(--step));left:calc(50% + sin(var(--a)) * var(--r) - var(--bubble) / 2);
+    top:calc(var(--lift) + var(--hub) / 2 + cos(var(--a)) * var(--r) - var(--bubble) / 2)}
+  .skill li::before{top:50%;bottom:auto;width:var(--r);height:0;border-left-width:0;border-top-width:var(--line);transform-origin:0 0;transform:rotate(calc(-90deg - var(--a)))}
+}
 
 /* ---- contact: the ways to reach me, and a form that hands the message to your mail app */
 .contact{display:flex;flex-wrap:wrap;gap:var(--space-gap-l)}

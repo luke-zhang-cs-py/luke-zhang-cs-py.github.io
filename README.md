@@ -82,7 +82,7 @@ python tools/make_og.py           # re-render og.png, the link-preview image
   and mouse, and the contact form;
 - each skill group's drawing at every width: its circle and its skills' circles round, none touching, every line of
   text inside its circle, and the branches joined up from the group to each skill; two groups to a row only where both
-  fit; and the skills drifting with the scroll, each by its own amount up to 10px, still drawn cleanly at the furthest;
+  fit; on a phone, each group's skills round the lower half of its circle and no group over 300px tall; and the skills drifting with the scroll, each by its own amount up to 10px, still drawn cleanly at the furthest;
 - blocked storage, no IntersectionObserver, no scroll-driven animations (the script drives the hero and the progress
   bar instead), a clipboard that refuses, and content edited down (no photo, a link or a figure missing);
 - WCAG AA contrast for every piece of text, in dark and light;

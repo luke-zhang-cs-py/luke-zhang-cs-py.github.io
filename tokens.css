@@ -12,7 +12,7 @@
      code and tech tags, and the projects listing. Self-hosted in design/fonts.css. A stack ends at the generic family. */
   --font-sans:"Space Grotesk",sans-serif;
   --font-mono:"IBM Plex Mono",monospace;
-  /* six sizes. xs: the palette's hints, kbd. sm: labels, captions, chips, mono rows. base: body text. lg: item
+  /* six sizes. xs: the palette's hints, kbd, and the skills' names on a phone. sm: labels, captions, chips, mono rows. base: body text. lg: item
      headings and the hero's sentence. xl: section headings, the title under the name, the figures. display: the name,
      and nothing else that large. */
   --text-xs:13px;
@@ -70,6 +70,8 @@
   --float-max:10px;        /* how far a skill's circle drifts with the scroll, at most */
   --hover-intent:200ms;    /* how long the pointer rests on a project row before it opens */
 }
+/* on a phone the Skills circles are smaller, the skills' names in --text-xs: their longest word still on a line of its own */
+@media (max-width:799px){ :root{--hub:136px;--bubble:96px} }
 
 /* ---- themes. :where(:root) has no specificity, so it is only the fallback for an <html> carrying no theme class or
    an unknown one; any .theme-* block wins over it. The colours are design/palettes.json's "portfolio": the warm
