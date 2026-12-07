@@ -226,7 +226,7 @@ details.inside summary:hover{color:var(--color-text-primary)}
 .hub{position:absolute;top:0;left:calc(50% - var(--hub) / 2);z-index:1;width:var(--hub);height:var(--hub);display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:var(--space-1);padding:var(--space-4);text-align:center;border:var(--line) solid var(--color-border-strong);border-radius:50%;background:var(--color-bg)}
 .hub h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
-.hub .n{font-size:var(--text-sm);font-variant-numeric:tabular-nums;color:var(--color-text-muted)}
+.hub .n{font-size:var(--text-sm);line-height:var(--leading-snug);font-variant-numeric:tabular-nums;color:var(--color-text-muted)}
 /* the branches: the trunk; the bar, from the first skill's drop to the last's; and each drop, from the bar to its
    skill's middle, under its circle (whose fill hides the rest, wherever the circle has drifted) */
 .skill::before,.skill ul::before,.skill li::before{content:"";position:absolute;border:0 solid var(--color-border-strong)}

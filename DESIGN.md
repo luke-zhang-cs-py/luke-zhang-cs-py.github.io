@@ -143,7 +143,7 @@ for the portfolio alone.
   from the circle's foot to a bar, then a drop from the bar to each skill. The skills alternate high and low so that
   neighbours can share width without touching (three across, two below them in the gaps), spaced from the column's
   width. Two groups share a row where the column fits two, otherwise one. On a phone (below 800px) the circles are
-  smaller (136px and 96px, the skills' names at 13px, the groups' at 17px), and each group's skills sit round the lower
+  smaller (136px and 100px, the skills' names at 13px, the groups' at 17px), and each group's skills sit round the lower
   half of its circle on short branches instead of hanging from a bar, going up the circle's sides where the column is
   narrow, so a group is little taller than its circle. As a group crosses the screen each skill
   drifts with the scroll, by its own share of 10px, against the scroll at the foot of the screen and with it at the top.

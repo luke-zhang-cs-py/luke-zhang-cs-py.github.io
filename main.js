@@ -421,9 +421,9 @@ var THEMES = ['dark', 'light'];
   // reaches above the circle's top, and --ring-h the whole group's height.
   var skillTrees = [].slice.call(document.querySelectorAll('.skill'));
   function cssPx(name) { return parseFloat(getComputedStyle(root).getPropertyValue(name)); }
-  var APART = cssPx('--space-1'), CLEAR = cssPx('--space-3'), STAGGER = cssPx('--space-6'), BRANCH = cssPx('--space-4');
+  var APART = cssPx('--space-1'), CLEAR = cssPx('--space-3'), STAGGER = cssPx('--space-6');
   function hangSkills() {
-    var bubble = cssPx('--bubble'), hub = cssPx('--hub'), r = hub / 2 + BRANCH + bubble / 2;
+    var bubble = cssPx('--bubble'), hub = cssPx('--hub'), r = hub / 2 + cssPx('--branch') + bubble / 2;
     skillTrees.map(function (tree) { return [tree.clientWidth, tree.querySelectorAll('li').length]; }).forEach(function (wn, i) {
       var w = wn[0], n = wn[1], gaps = Math.max(n - 1, 1);
       var s = Math.min(Math.max((w - bubble) / gaps, (bubble + APART) / 2), bubble + STAGGER);
