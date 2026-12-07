@@ -282,14 +282,14 @@ def check_components(pg):
     check("the filter shows only a category's projects, and says how many", cv == ["faces"] and "1 of %d" % DEMOS in count and len(visible()) == DEMOS, (cv, count))
     check("the pressed filter is announced as pressed", pg.get_attribute('.chip[data-filter="All"]', "aria-pressed") == "true")
 
-    # per group: its name's size, a count that matches, its circle's size and its skills'; and how many go to a row
+    # per group: its name's size, its circle's size and its skills'; and how many go to a row
     groups = pg.evaluate("""[...document.querySelectorAll('.skill')].map(t => [getComputedStyle(t.querySelector('h3')).fontSize,
-        t.querySelector('.n').textContent === t.querySelectorAll('li').length + ' skills', t.querySelector('.hub').offsetWidth,
-        [...new Set([...t.querySelectorAll('li span')].map(e => e.offsetWidth))], t.offsetLeft])""")
+        t.querySelector('.hub').offsetWidth, [...new Set([...t.querySelectorAll('li span')].map(e => e.offsetWidth))], t.offsetLeft])""")
     drawn = pg.evaluate(SKILL_TREES)
-    check("skills: each group a large circle with its name (an item heading) and count, its skills small circles hanging below it "
-          "on joined-up branches, two groups to a row, nothing touching or spilling out of its circle",
-          all(g[:4] == ["22px", True, 176, [112]] for g in groups) and len({g[4] for g in groups}) == 2 and not drawn, (groups[:1], drawn[:4]))
+    check("skills: each group a large circle with its name (an item heading) and nothing else, its skills small circles hanging "
+          "below it on joined-up branches, two groups to a row, nothing touching or spilling out of its circle",
+          all(g[:3] == ["22px", 176, [112]] for g in groups) and len({g[3] for g in groups}) == 2 and not drawn
+          and pg.locator(".hub").evaluate_all("hs => hs.every(h => h.children.length === 1)"), (groups[:1], drawn[:4]))
 
     # the pointer off the page's content first: left where the filter's clicks put it, it rests on a row of the
     # listing as the palette's jump scrolls past, the row opens (the listing's hover), and Skills moves down
@@ -857,13 +857,13 @@ def check_layout(browser):
     check("print leaves out the header, the progress bar, Back to top, screenshots, buttons, the photo and the listing's links, and holds nothing back for a reveal",
           p.evaluate("['.bar', '.progress', '.to-top', '.shot', '.links', '#avatar', '.ls-links'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
           and p.evaluate(HELD_BACK) == [], p.evaluate(HELD_BACK)[:4])
-    # per group: its name and count on one line, then its skills in the flow of the page, none in a circle or on a branch
+    # per group: its name, then its skills in the flow of the page, none in a circle or on a branch
     printed = p.evaluate("""[...document.querySelectorAll('.skill')].map(t => { const hub = t.querySelector('.hub'), c = e => getComputedStyle(e);
-        return [c(hub).position, c(hub).borderTopStyle, Math.abs(t.querySelector('h3').getBoundingClientRect().top - t.querySelector('.n').getBoundingClientRect().top) < 12,
+        return [c(hub).position, c(hub).borderTopStyle, t.querySelector('h3').getBoundingClientRect().bottom <= t.querySelector('li').getBoundingClientRect().top,
             [...t.querySelectorAll('li, li span')].every(e => c(e).position === 'static' && c(e).borderTopStyle === 'none' && c(e).transform === 'none'),
             [[t, '::before'], [t.querySelector('ul'), '::before'], ...[...t.querySelectorAll('li')].map(li => [li, '::before'])].every(([e, w]) => getComputedStyle(e, w).display === 'none')]; })""")
     p.emulate_media(media="screen")
-    check("printing lays each skill group flat: its name and count, then its skills as a plain list, no circles and no branches",
+    check("printing lays each skill group flat: its name, then its skills as a plain list, no circles and no branches",
           printed == [["static", "none", True, True, True]] * SKILL_BLOCKS, printed[:2])
     return errors + close_page(p)
 

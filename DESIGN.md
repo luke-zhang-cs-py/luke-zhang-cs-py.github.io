@@ -138,7 +138,7 @@ for the portfolio alone.
 - **About** opens with the photo (340px wide, 270px on a phone; never past its own 360px) right beside the who-am-I
   text, the pair centred in the column; the scroll story of focus areas and stills follows, the stills taking two
   thirds of the width beside the steps. **Skills** are drawn, with nothing to open: each group is a
-  176px circle holding its name and how many skills it has, and its skills hang below it in 112px circles (sized for the
+  176px circle holding its name alone (no count), and its skills hang below it in 112px circles (sized for the
   longest word in mono; a longer one gets a soft hyphen). The branches are hairlines in the strong border tone: a trunk
   from the circle's foot to a bar, then a drop from the bar to each skill. The skills alternate high and low so that
   neighbours can share width without touching (three across, two below them in the gaps), spaced from the column's
@@ -147,7 +147,7 @@ for the portfolio alone.
   half of its circle on short branches instead of hanging from a bar, going up the circle's sides where the column is
   narrow, so a group is little taller than its circle. As a group crosses the screen each skill
   drifts with the scroll, by its own share of 10px, against the scroll at the foot of the screen and with it at the top.
-  On paper each group is laid flat as its name, its count and a plain list.
+  On paper each group is laid flat as its name and a plain list.
 
 ## Components to reuse
 

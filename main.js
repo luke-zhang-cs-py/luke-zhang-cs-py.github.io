@@ -402,11 +402,11 @@ var THEMES = ['dark', 'light'];
   });
   applyFilter('All');
 
-  // ---- skills: each group a large circle with its name and how many skills it holds, its skills small circles
-  // hanging below it (styles.css draws the branches). Where they hang comes from the column's width (hangSkills), and
+  // ---- skills: each group a large circle with its name, its skills small circles hanging below it (styles.css draws
+  // the branches). Where they hang comes from the column's width (hangSkills), and
   // they drift a little as the page scrolls (with the rest of what follows the scroll, below).
   $('skillList').innerHTML = SKILLS.map(function (s) {
-    return '<li class="skill" style="--n:' + s[1].length + '"><div class="hub"><h3>' + esc(s[0]) + '</h3><p class="n">' + s[1].length + ' skills</p></div>' +
+    return '<li class="skill" style="--n:' + s[1].length + '"><div class="hub"><h3>' + esc(s[0]) + '</h3></div>' +
       '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + esc(t) + '</span></li>'; }).join('') + '</ul></li>';
   }).join('');
   // Both of a group's forms are spaced from its column's width, and the stylesheet draws the one for the screen (the

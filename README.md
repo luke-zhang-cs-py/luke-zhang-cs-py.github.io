@@ -80,13 +80,15 @@ python tools/make_og.py           # re-render og.png, the link-preview image
   into the URL, and Back to top appearing past the first screen;
 - the featured case study, the category filter, the skill groups' drawing, the command palette by keyboard
   and mouse, and the contact form;
-- each skill group's drawing at every width: its circle and its skills' circles round, none touching, every line of
-  text inside its circle, and the branches joined up from the group to each skill; two groups to a row only where both
-  fit; on a phone, each group's skills round the lower half of its circle and no group over 320px tall; and the skills drifting with the scroll, each by its own amount up to 10px, still drawn cleanly at the furthest;
+- each skill group's drawing at every width: its circle (its name alone) and its skills' circles round, none touching,
+  every line of text inside its circle, and the branches joined up from the group to each skill; two groups to a row
+  only where both fit; on a phone, each group's skills round the lower half of its circle and no group over 320px
+  tall; and the skills drifting with the scroll, each by its own amount up to 10px, still drawn cleanly at the
+  furthest;
 - blocked storage, no IntersectionObserver, no scroll-driven animations (the script drives the hero and the progress
   bar instead), a clipboard that refuses, and content edited down (no photo, a link or a figure missing);
 - WCAG AA contrast for every piece of text, in dark and light;
-- print, with each skill group laid flat as its name, its count and a plain list;
+- print, with each skill group laid flat as its name and a plain list;
 - that the figures on the page add up, and each appears in its project's own README;
 - that the W3C validator finds no errors;
 - that every outbound link answers;

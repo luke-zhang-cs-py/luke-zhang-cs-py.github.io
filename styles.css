@@ -217,16 +217,15 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .featured .body{grid-template-columns:minmax(0,1fr)}
 }
 
-/* ---- skills: each group a large circle with its name and count, its skills small circles hanging below it on
+/* ---- skills: each group a large circle with its name, its skills small circles hanging below it on
    hairline branches: a trunk from the circle's foot to a bar, and from the bar a drop to each skill. They hang
    alternately high and low, so neighbours can share width without touching; main.js sets the step between them (--s)
    and how far the low ones hang (--h) from the column's width. Two groups to a row where the column holds two. */
 .skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--skill-cell)),1fr));gap:var(--space-12);margin:0;padding:0;list-style:none}
 .skill{--top:calc(var(--hub) + 2 * var(--space-4));position:relative;isolation:isolate;height:calc(var(--top) + var(--h) + var(--bubble))}
 .hub{position:absolute;top:0;left:calc(50% - var(--hub) / 2);z-index:1;width:var(--hub);height:var(--hub);display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:var(--space-1);padding:var(--space-4);text-align:center;border:var(--line) solid var(--color-border-strong);border-radius:50%;background:var(--color-bg)}
+  padding:var(--space-4);text-align:center;border:var(--line) solid var(--color-border-strong);border-radius:50%;background:var(--color-bg)}
 .hub h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
-.hub .n{font-size:var(--text-sm);line-height:var(--leading-snug);font-variant-numeric:tabular-nums;color:var(--color-text-muted)}
 /* the branches: the trunk; the bar, from the first skill's drop to the last's; and each drop, from the bar to its
    skill's middle, under its circle (whose fill hides the rest, wherever the circle has drifted) */
 .skill::before,.skill ul::before,.skill li::before{content:"";position:absolute;border:0 solid var(--color-border-strong)}
@@ -346,11 +345,11 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   .story{display:block}
   .step{min-height:0;padding:var(--space-4) 0 0}
   .ls-more{display:block !important}
-  /* the skills, on paper, as the plain lists they are: each group's name and count, then its skills on a line */
+  /* the skills, on paper, as the plain lists they are: each group's name, then its skills on a line */
   .skills{display:block}
   .skill{height:auto;padding:var(--space-4) 0 0;break-inside:avoid}
   .skill::before,.skill ul::before,.skill li::before{display:none}
   .hub,.skill li,.skill li span{position:static;width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;transform:none;text-align:left}
-  .hub{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:var(--space-4)}
+  .hub{display:block}
   .skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6)}
 }
