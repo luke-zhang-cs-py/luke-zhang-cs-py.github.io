@@ -784,7 +784,9 @@ def check_layout(browser):
         if phone:   # and drifted the other way: scrolled till the last group's middle is just past the window's top, every group past
             scroll_to(m, "(t => t.getBoundingClientRect().top + scrollY + t.offsetHeight / 2 + 20)(document.querySelector('.skill:last-child'))")
             ends.append(m.evaluate("[...document.querySelectorAll('.skill')]." + drifts % 1)); drawn += m.evaluate(SKILL_TREES)
-            scroll_to(m, 0)
+            # back at the top, once the sections that scroll revealed have finished easing in: half-way, a label and its
+            # heading would sit different distances down, and the rhythm check below would measure that
+            scroll_to(m, 0); m.wait_for_timeout(1200)
         check(("at %d px the skill groups go one to a row, " % w) + ("each group's skills round its circle's lower half on short branches, "
               "no group taller than 320px" if phone else "their skills hanging from a bar") + ", each drawn cleanly"
               + (" at both ends of its drift" if phone else "") + ": nothing touching, no text outside its circle, the branches joined up",
