@@ -217,36 +217,32 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .featured .body{grid-template-columns:minmax(0,1fr)}
 }
 
-/* ---- skills: a row per group between hairlines, closed. The group's name, how many skills it holds and a + that
-   turns to a minus once it's open; opening it lists them, in the terminal's type, as tech tags. */
-.skills{border-bottom:var(--line) solid var(--color-border)}
-.skill{border-top:var(--line) solid var(--color-border)}
-.skill summary{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-4) 0;cursor:pointer;list-style:none;border-radius:var(--radius)}
-.skill summary::-webkit-details-marker{display:none}
-.skill h3{flex:1;font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
-.skill summary:hover h3{text-decoration:underline;text-decoration-thickness:var(--underline);text-underline-offset:var(--underline-offset)}
-.skill .n{font-size:var(--text-sm);font-variant-numeric:tabular-nums;color:var(--color-text-muted)}
-.skill summary::after{content:"+" / "";width:1ch;font:var(--text-lg)/var(--leading-none) var(--font-sans);color:var(--color-text-muted)}
-.skill[open] summary::after{content:"\2212" / ""}
-.skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6);margin:0;padding:0 0 var(--space-6);list-style:none;font:var(--text-sm)/var(--leading-body) var(--font-mono);color:var(--color-text-primary)}
-/* an opened group's dial: its skills on a ring round a centre point (an ellipse: a ring seen from a little above), the
-   one at the front, the ring's foot, picked out and nearest; the rest smaller as they go round the back. --turn is
-   registered, so a turn eases round the ring rather than jumping across it; each skill sits at its share of the circle
-   plus the turn (sin and cos place it). The centre shows which skill of how many is at the front. */
-@property --turn{syntax:"<angle>";inherits:true;initial-value:0deg}
-.dial{--dial-ry:84px;position:relative;container-type:inline-size;height:calc(2 * var(--dial-ry) + var(--space-16));margin:var(--space-2) 0 0;
-  touch-action:pan-y;-webkit-user-select:none;user-select:none;border-radius:var(--radius)}
-.skill .dial-ring{--dial-rx:min(260px,38cqw);display:block;position:absolute;inset:0;padding:0;cursor:grab;transition:--turn var(--duration-slow) var(--ease)}
-.dial-ring::before{content:"";position:absolute;left:50%;top:50%;width:calc(2 * var(--dial-rx));height:calc(2 * var(--dial-ry));transform:translate(-50%,-50%);
-  border:var(--line) solid var(--color-border);border-radius:50%}   /* the orbit */
-.dial-ring li{--a:calc(var(--i) * 360deg / var(--n) + var(--turn));position:absolute;left:50%;top:50%;max-width:16ch;text-align:center;padding:var(--space-1) var(--space-2);
-  transform:translate(-50%,-50%) translate(calc(sin(var(--a)) * var(--dial-rx)),calc(cos(var(--a)) * var(--dial-ry))) scale(calc(.86 + .14 * cos(var(--a))));
-  z-index:calc(round(cos(var(--a)) * 10) + 10);color:var(--color-text-muted);background:var(--color-bg);cursor:pointer}
-.dial-ring li.front{color:var(--color-text-primary);font-weight:var(--weight-bold)}
-.dial-at{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;font-size:var(--text-sm);font-variant-numeric:tabular-nums;color:var(--color-text-muted);pointer-events:none}
-.dial-turn{display:flex;justify-content:center;gap:var(--space-3);padding:0 0 var(--space-6)}
-.dial-turn .icon-btn{font:var(--text-lg)/var(--leading-none) var(--font-sans)}
-@media (max-width:799px){ .dial{--dial-ry:72px} .dial-ring li{max-width:12ch} }
+/* ---- skills: each group a large circle with its name and count, its skills small circles hanging below it on
+   hairline branches: a trunk from the circle's foot to a bar, and from the bar a drop to each skill. They hang
+   alternately high and low, so neighbours can share width without touching; main.js sets the step between them (--s)
+   and how far the low ones hang (--h) from the column's width. Two groups to a row where the column holds two. */
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--skill-cell)),1fr));gap:var(--space-12);margin:0;padding:0;list-style:none}
+.skill{--top:calc(var(--hub) + 2 * var(--space-4));position:relative;isolation:isolate;height:calc(var(--top) + var(--h) + var(--bubble))}
+.hub{position:absolute;top:0;left:calc(50% - var(--hub) / 2);z-index:1;width:var(--hub);height:var(--hub);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:var(--space-1);padding:var(--space-4);text-align:center;border:var(--line) solid var(--color-border-strong);border-radius:50%;background:var(--color-bg)}
+.hub h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
+.hub .n{font-size:var(--text-sm);font-variant-numeric:tabular-nums;color:var(--color-text-muted)}
+/* the branches: the trunk; the bar, from the first skill's drop to the last's; and each drop, from the bar to its
+   skill's middle, under its circle (whose fill hides the rest, wherever the circle has drifted) */
+.skill::before,.skill ul::before,.skill li::before{content:"";position:absolute;border:0 solid var(--color-border-strong)}
+.skill::before{left:50%;top:var(--hub);height:var(--space-4);border-left-width:var(--line)}
+.skill ul{margin:0;padding:0;list-style:none;font:var(--text-sm)/var(--leading-snug) var(--font-mono)}
+.skill ul::before{top:calc(var(--hub) + var(--space-4));left:calc(50% - (var(--n) - 1) * var(--s) / 2);width:calc((var(--n) - 1) * var(--s));border-top-width:var(--line)}
+/* a skill's place: --i steps across, centred under the group, every other one --h lower */
+.skill li{--low:mod(var(--i),2);position:absolute;left:calc(50% + (var(--i) - (var(--n) - 1) / 2) * var(--s) - var(--bubble) / 2);top:calc(var(--top) + var(--low) * var(--h));
+  width:var(--bubble);height:var(--bubble)}
+.skill li::before{left:50%;bottom:50%;height:calc(var(--space-4) + var(--low) * var(--h) + var(--bubble) / 2);border-left-width:var(--line)}
+/* the circle. A word too long for a line of it breaks at its soft hyphen (SKILLS, main.js). As its group crosses the screen it
+   drifts (--float, from main.js: -1 to 1) by its own share of --float-max, a rate from its place, so neighbours
+   drift by different amounts and the low ones never reach the high */
+.skill li span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 var(--space-1);text-align:center;
+  border:var(--line) solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-text-primary);
+  transform:translateY(calc(var(--float, 0) * (.4 + .15 * mod(var(--i) * 3, 5)) * var(--float-max)))}
 
 /* ---- contact: the ways to reach me, and a form that hands the message to your mail app */
 .contact{display:flex;flex-wrap:wrap;gap:var(--space-gap-l)}
@@ -307,7 +303,7 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
 
 /* ---- phones: every control at least 44px each way */
 @media (max-width:799px){
-  .btn,.chip,.bar nav a,.ls-toggle,.ls-links a,.ls-extra a,.skill summary,details.inside summary,.field input,.palette li,.play{min-height:var(--tap)}
+  .btn,.chip,.bar nav a,.ls-toggle,.ls-links a,.ls-extra a,details.inside summary,.field input,.palette li,.play{min-height:var(--tap)}
   .btn,.chip{justify-content:center;min-width:var(--tap)}
   .btn:not(.small) + .btn.small{margin-left:0}   /* the buttons wrap here, so no hairline between the two sets */
   .btn:not(.small) + .btn.small::before{display:none}
@@ -335,9 +331,11 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   .story{display:block}
   .step{min-height:0;padding:var(--space-4) 0 0}
   .ls-more{display:block !important}
-  /* a dial, on paper, as the plain list it is */
-  .dial{height:auto}
-  .skill .dial-ring{position:static;display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6)}
-  .dial-ring li{position:static;transform:none;max-width:none;padding:0}
-  .dial-ring::before,.dial-at,.dial-turn{display:none}
+  /* the skills, on paper, as the plain lists they are: each group's name and count, then its skills on a line */
+  .skills{display:block}
+  .skill{height:auto;padding:var(--space-4) 0 0;break-inside:avoid}
+  .skill::before,.skill ul::before,.skill li::before{display:none}
+  .hub,.skill li,.skill li span{position:static;width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;transform:none;text-align:left}
+  .hub{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:var(--space-4)}
+  .skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6)}
 }

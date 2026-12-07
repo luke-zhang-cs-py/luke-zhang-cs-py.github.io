@@ -212,6 +212,8 @@ var PROJECTS = [
   }
 ];
 
+// Each group's name and its skills, drawn as a circle with its skills' circles below it. A name too long for a line
+// of its circle gets a soft hyphen (\u00ad) where it may break; tests/check_site.py fails on any that spills.
 var SKILLS = [
   ['Languages', ['Python', 'Java', 'JavaScript', 'SQL', 'HTML/CSS']],
   ['Backend and APIs', ['Flask', 'REST API design', 'JWT auth', 'RBAC', 'SMTP email']],
@@ -219,7 +221,7 @@ var SKILLS = [
   ['Data and ML', ['pandas', 'NumPy', 'scikit-learn', 'TF-IDF', 'Cross-validation']],
   ['Algorithms', ['Dijkstra', 'Binary heaps', 'Alpha-beta search', 'Zobrist hashing', 'Interval scheduling']],
   ['Computer vision', ['OpenCV', 'LBPH recognition', 'YuNet detection', 'MediaPipe', 'Liveness checks']],
-  ['Geospatial and real-time', ['GTFS', 'GTFS-realtime', 'Protobuf', 'Leaflet', 'OpenStreetMap']],
+  ['Geospatial and real-time', ['GTFS', 'GTFS-realtime', 'Protobuf', 'Leaflet', 'OpenStreet\u00adMap']],
   ['Testing and tooling', ['pytest', 'Playwright', 'GitHub Actions', 'Coverage', 'Web Workers']]
 ];
 
@@ -400,65 +402,30 @@ var THEMES = ['dark', 'light'];
   });
   applyFilter('All');
 
-  // ---- skills: a row per group, closed; opened, its skills sit on a dial (below), a ring around a centre point
+  // ---- skills: each group a large circle with its name and how many skills it holds, its skills small circles
+  // hanging below it (styles.css draws the branches). Where they hang comes from the column's width (hangSkills), and
+  // they drift a little as the page scrolls (with the rest of what follows the scroll, below).
   $('skillList').innerHTML = SKILLS.map(function (s) {
-    var n = s[1].length;
-    return '<details class="skill"><summary><h3>' + esc(s[0]) + '</h3><span class="n">' + n + ' skills</span></summary>' +
-      '<div class="dial" role="group" tabindex="0" aria-label="' + esc(s[0]) + ', a dial: the arrow keys turn it">' +
-      '<ul class="dial-ring" style="--n:' + n + '">' + s[1].map(function (t, i) {
-        return '<li style="--i:' + i + '"' + (i ? '' : ' class="front"') + '>' + esc(t) + '</li>'; }).join('') + '</ul>' +
-      '<p class="dial-at" aria-live="polite"><span class="visually-hidden">' + esc(s[1][0]) + ', </span>1 / ' + n + '</p></div>' +
-      '<div class="dial-turn"><button class="icon-btn dial-prev" type="button" aria-label="Turn to the previous skill">‹</button>' +
-      '<button class="icon-btn dial-next" type="button" aria-label="Turn to the next skill">›</button></div></details>';
+    return '<li class="skill" style="--n:' + s[1].length + '"><div class="hub"><h3>' + esc(s[0]) + '</h3><p class="n">' + s[1].length + ' skills</p></div>' +
+      '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + esc(t) + '</span></li>'; }).join('') + '</ul></li>';
   }).join('');
-  // A dial: the group's skills on a ring round a centre point, the one at the front (the ring's nearest point, its
-  // foot) picked out. The buttons and the arrow keys turn it a skill at a time; a drag across it turns it with the
-  // pointer and settles on the nearest skill; a click on a skill turns that one to the front, the short way round.
-  var DRAG_STEP = 60;   // px of drag for each skill the ring turns
-  document.querySelectorAll('.dial').forEach(function (dial) {
-    var ring = dial.querySelector('.dial-ring'), items = [].slice.call(ring.children), n = items.length;
-    var at = dial.querySelector('.dial-at'), k = 0, drag = null;   // k: how many skills it has turned, either way
-    function front() { return ((k % n) + n) % n; }
-    function turn(to) { ring.style.setProperty('--turn', -to * 360 / n + 'deg'); }
-    function settle(to) {
-      k = Math.round(to);
-      turn(k);
-      items.forEach(function (li, j) { li.classList.toggle('front', j === front()); });
-      at.innerHTML = '<span class="visually-hidden">' + esc(items[front()].textContent) + ', </span>' + (front() + 1) + ' / ' + n;
-    }
-    dial.nextElementSibling.querySelector('.dial-prev').addEventListener('click', function () { settle(k - 1); });
-    dial.nextElementSibling.querySelector('.dial-next').addEventListener('click', function () { settle(k + 1); });
-    dial.addEventListener('keydown', function (e) {
-      var step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      settle(k + step);
+  // A group's skills go evenly across its column, every other one lower, so that neighbours can share width without
+  // touching: --s is the step from one to the next, --h how far the low ones hang below the high. The step keeps two
+  // on one level apart, and is at most a little over a circle; the low ones hang just far enough to clear their
+  // neighbours, with room for the most two of them drift apart, and never less than a little.
+  var skillTrees = [].slice.call(document.querySelectorAll('.skill'));
+  function cssPx(name) { return parseFloat(getComputedStyle(root).getPropertyValue(name)); }
+  var BUBBLE = cssPx('--bubble'), APART = cssPx('--space-1'), CLEAR = cssPx('--space-3'), STAGGER = cssPx('--space-6');
+  function hangSkills() {
+    skillTrees.map(function (tree) { return [tree.clientWidth, tree.querySelectorAll('li').length]; }).forEach(function (wn, i) {
+      var s = Math.min(Math.max((wn[0] - BUBBLE) / Math.max(wn[1] - 1, 1), (BUBBLE + APART) / 2), BUBBLE + STAGGER);
+      var h = Math.max(Math.sqrt(Math.max((BUBBLE + CLEAR) * (BUBBLE + CLEAR) - s * s, 0)), STAGGER);
+      skillTrees[i].style.setProperty('--s', s + 'px');
+      skillTrees[i].style.setProperty('--h', h + 'px');
     });
-    ring.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, from: k, to: k, li: e.target.closest('li') }; ring.setPointerCapture(e.pointerId); });
-    ring.addEventListener('pointermove', function (e) {
-      if (!drag) return;
-      drag.to = drag.from - (e.clientX - drag.x) / DRAG_STEP;
-      turn(drag.to);
-    });
-    ring.addEventListener('pointerup', function () {
-      if (!drag) return;   // its drag was cancelled
-      // it hardly moved, so a click: the skill under it turns to the front the short way round; else it settles
-      // on the skill nearest where the drag left it
-      if (Math.abs(drag.to - drag.from) * DRAG_STEP < 6 && drag.li) {
-        var d = ((items.indexOf(drag.li) - front()) % n + n) % n;
-        settle(k + (d > n / 2 ? d - n : d));
-      } else settle(drag.to);
-      drag = null;
-    });
-    // a touch that turns out to be the page scrolling: back to where it was
-    ring.addEventListener('pointercancel', function () { drag = null; settle(k); });
-  });
-  // closed, a group would print as its name alone, so they all open to print, and the ones that were closed close again
-  var openedToPrint = [];
-  window.addEventListener('beforeprint', function () {
-    openedToPrint = [].filter.call(document.querySelectorAll('.skill:not([open])'), function (d) { d.open = true; return true; });
-  });
-  window.addEventListener('afterprint', function () { openedToPrint.forEach(function (d) { d.open = false; }); });
+  }
+  hangSkills();
+  window.addEventListener('resize', hangSkills);
 
   // ---- demo GIFs: <picture> already chose a blank still for visitors who ask for less
   // motion; Play takes that choice away, so the GIF loads.
@@ -656,6 +623,16 @@ var THEMES = ['dark', 'light'];
     onFrame.push(function () {
       var range = Math.max(lede.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3, window.innerHeight * 0.25);
       lede.style.setProperty('--lit', Math.min(window.scrollY / range, 1) * ledeWords.length);
+    });
+  }
+
+  // ---- skills: as a group crosses the screen its skills drift, each by its own share of --float-max (styles.css).
+  // --float runs from -1, the group's middle at the foot of the screen, through 0 at the middle, to 1 at the top, so
+  // they lag a little behind the scroll. Still with reduced motion. All the groups are measured, then all are set.
+  if (!reducedMotion) {
+    onFrame.push(function () {
+      skillTrees.map(function (tree) { var r = tree.getBoundingClientRect(); return (window.innerHeight / 2 - r.top - r.height / 2) / (window.innerHeight / 2); })
+        .forEach(function (p, i) { skillTrees[i].style.setProperty('--float', Math.min(Math.max(p, -1), 1).toFixed(3)); });
     });
   }
 

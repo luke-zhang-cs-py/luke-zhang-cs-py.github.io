@@ -117,7 +117,8 @@ for the portfolio alone.
   gap above every section (96-128px), and from 800px each section's lowercase label in a narrow left column level with
   its heading; below 800px one column, the label the same distance above its heading in every section.
 - **Shape.** One radius, 6px, on everything that draws a box (buttons, chips, fields, kbd, the palette, screenshots,
-  the photo, focus rings). Hairlines between things, a shadow only on the palette.
+  the photo, focus rings). The one exception is the Skills drawing, whose circles are round. Hairlines between things,
+  a shadow only on the palette.
 - **Hero.** Most of the first screen on a laptop: the status as a terminal prompt with a blinking block cursor (still
   with reduced motion; a wrapped status hangs after its `$ `), the name, "Machine Learning and AI Engineer" light under
   it, one sentence, "See projects" and "Get in touch" with the ways to reach me after them, the Ctrl K hint, and the
@@ -131,15 +132,19 @@ for the portfolio alone.
   and still in the same 16:10 frame, hairline and radius.
 - **Motion** follows the scroll and never plays on its own (the cursor's blink aside): sections ease in once, the
   progress bar fills, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the
-  sentence lights up word by word (from the muted tone to the text colour, AA at every step), and the About story swaps
-  its pinned still step by step. Reduced motion turns every one of those off. Nothing is hidden until the script that
-  will reveal it is running.
+  sentence lights up word by word (from the muted tone to the text colour, AA at every step), the About story swaps
+  its pinned still step by step, and each skill's circle drifts a little as its group crosses the screen. Reduced
+  motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
 - **About** opens with the photo (340px wide, 270px on a phone; never past its own 360px) right beside the who-am-I
   text, the pair centred in the column; the scroll story of focus areas and stills follows, the stills taking two
-  thirds of the width beside the steps. **Skills** are a row per group between hairlines, closed, each opening on a dial: its
-  skills evenly round an ellipse, the front one at its foot in bold and counted at the centre, turned a skill at a time
-  by the ‹ › buttons or the arrow keys, by a drag, or to a clicked skill the short way round (at once with reduced
-  motion). For printing every group is open and its dial laid flat as a list.
+  thirds of the width beside the steps. **Skills** are drawn, with nothing to open: each group is a
+  176px circle holding its name and how many skills it has, and its skills hang below it in 112px circles (sized for the
+  longest word in mono; a longer one gets a soft hyphen). The branches are hairlines in the strong border tone: a trunk
+  from the circle's foot to a bar, then a drop from the bar to each skill. The skills alternate high and low so that
+  neighbours can share width without touching (three across, two below them in the gaps), spaced from the column's
+  width. Two groups share a row where the column fits two, otherwise one. As a group crosses the screen each skill
+  drifts with the scroll, by its own share of 10px, against the scroll at the foot of the screen and with it at the top.
+  On paper each group is laid flat as its name, its count and a plain list.
 
 ## Components to reuse
 
@@ -152,7 +157,7 @@ These are the real shared pieces. Reuse them instead of hand-rolling new ones.
 | Write-up page | `docs/index.html` in seven repos | Same structure in every copy, with each repo's own palette |
 | Type | `design/fonts.css` + `design/fonts/` | Copy alongside the CSS that uses it |
 | Palette source | `design/palettes.py` → `design/palettes.json` | The only place palette values come from |
-| Portfolio parts | `.section` + `.label`, `.hero` (+ `.hero-grid`, `.prompt`, `.cursor`), `.lede`, `.stats`, `.intro`, `.story`, `.shot`, `.featured`, `.ls` + `.ls-rows` + `.project`, `.filters`, `.skills` + `.skill`, `.contact` `.field` / `.form-status`, `.to-top` | In `index.html`, `styles.css`, `main.js` |
+| Portfolio parts | `.section` + `.label`, `.hero` (+ `.hero-grid`, `.prompt`, `.cursor`), `.lede`, `.stats`, `.intro`, `.story`, `.shot`, `.featured`, `.ls` + `.ls-rows` + `.project`, `.filters`, `.skills` + `.skill` + `.hub`, `.contact` `.field` / `.form-status`, `.to-top` | In `index.html`, `styles.css`, `main.js` |
 
 ## Forbidden
 

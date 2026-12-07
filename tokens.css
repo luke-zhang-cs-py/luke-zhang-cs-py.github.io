@@ -47,6 +47,9 @@
   --bar-h:64px;
   --photo-w:340px; --photo-w-s:270px;   /* the photo is 360px wide, so it's never shown larger */
   --column-min:200px;   /* the figures' narrowest column */
+  /* Skills: a group's circle; each skill's, wide enough for the longest word on a line of its own; and the narrowest
+     a group's column gets (three of its skills across), so two groups share a row only where both fit */
+  --hub:176px; --bubble:112px; --skill-cell:360px;
   --shot-ratio:16 / 10;   /* every project screenshot and still */
 
   /* ---- shape: one radius for everything that draws a box; hairlines, rings and underlines */
@@ -64,6 +67,7 @@
   --reveal-shift:24px; --reveal-stagger:80ms;   /* scroll reveal: how far a piece rises, the gap between pieces */
   --progress-h:3px;        /* the reading-progress bar across the top */
   --parallax-max:72px;     /* the hero's dot grid drifts at half the scroll speed, this far at most */
+  --float-max:10px;        /* how far a skill's circle drifts with the scroll, at most */
   --hover-intent:200ms;    /* how long the pointer rests on a project row before it opens */
 }
 
