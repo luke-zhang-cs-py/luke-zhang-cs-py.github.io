@@ -4,8 +4,8 @@
 
 One browser, real waits, in dark mode throughout: the page loads on the hero; About shows the
 photo beside the text, then its story steps through each focus area's still; the featured
-project plays its demo; two rows of the projects listing open in turn on theirs; Skills opens
-two of its groups; and the page ends on contact. Frames are captured at 1440x900 and saved at
+project plays its demo; two rows of the projects listing open in turn on theirs; Skills goes
+down its groups a row at a time, their skills drifting as they pass; and the page ends on contact. Frames are captured at 1440x900 and saved at
 880x550, the same shape.
 """
 import io, pathlib, sys
@@ -22,7 +22,9 @@ DEMO_FRAMES, DEMO_FRAME_MS = 3, 300    # frames captured on a project, so its ow
 # the short ones keeps the GIF under 4 MB.
 GLIDE = {"section": 4, "step": 2}
 ROWS_OPENED = ("#ipo", "#faces")   # the rows of the projects listing the recording opens, in page order
-SKILLS_OPENED = ("Data and ML", "Computer vision")   # the skill groups the recording opens, in page order
+# after the Skills heading (and the first row of groups under it), the groups the recording glides to, a row at a time:
+# the first of each later row, two groups to a row in its window
+SKILL_STOPS = (3, 5, 7)
 
 
 def parse_args(argv):
@@ -86,10 +88,10 @@ def record(url):
             glide(frames, pg, top_of(pg, pid, 160), GLIDE["step"])
             pg.click(f"{pid} .ls-toggle"); dwell(frames, pg, DEMO_FRAMES, DEMO_FRAME_MS)
             pg.click(f"{pid} .ls-toggle")
-        # to the heading rather than the section, so all eight groups, and the two it opens, fit in the window
+        # to the heading, with the first row of groups under it, then a row at a time, the skills drifting as they glide
         glide(frames, pg, top_of(pg, "#skillsTitle", 90)); dwell(frames, pg, 1, HOLD_MS["section"])
-        for name in SKILLS_OPENED:
-            pg.click(f'.skill summary:has-text("{name}")'); dwell(frames, pg, 1, HOLD_MS["section"])
+        for n in SKILL_STOPS:
+            glide(frames, pg, top_of(pg, f".skill:nth-child({n})", 90), GLIDE["step"]); dwell(frames, pg, 1, HOLD_MS["step"])
         glide(frames, pg, pg.evaluate("document.body.scrollHeight - innerHeight")); dwell(frames, pg, 1, HOLD_MS["end"])
         b.close()
     return frames

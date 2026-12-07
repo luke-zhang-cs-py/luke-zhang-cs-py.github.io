@@ -12,7 +12,7 @@
      code and tech tags, and the projects listing. Self-hosted in design/fonts.css. A stack ends at the generic family. */
   --font-sans:"Space Grotesk",sans-serif;
   --font-mono:"IBM Plex Mono",monospace;
-  /* six sizes. xs: the palette's hints, kbd. sm: labels, captions, chips, mono rows. base: body text. lg: item
+  /* six sizes. xs: the palette's hints, kbd, and the skills' names on a phone. sm: labels, captions, chips, mono rows. base: body text. lg: item
      headings and the hero's sentence. xl: section headings, the title under the name, the figures. display: the name,
      and nothing else that large. */
   --text-xs:13px;
@@ -47,6 +47,10 @@
   --bar-h:64px;
   --photo-w:300px; --photo-w-s:240px;   /* the photo is 360px wide, so it's never shown larger */
   --column-min:200px;   /* the figures' narrowest column */
+  /* Skills: a group's circle; each skill's, wide enough for the longest word on a line of its own; and the narrowest
+     a group's column gets (three of its skills across), so two groups share a row only where both fit. --branch: how
+     far a skill sits from its group's circle, on a phone, where they go round it */
+  --hub:176px; --bubble:112px; --skill-cell:360px; --branch:var(--space-4);
   --shot-ratio:16 / 10;   /* every project screenshot and still */
 
   /* ---- shape: one radius for everything that draws a box; hairlines, rings and underlines */
@@ -64,8 +68,12 @@
   --reveal-shift:24px; --reveal-stagger:80ms;   /* scroll reveal: how far a piece rises, the gap between pieces */
   --progress-h:3px;        /* the reading-progress bar across the top */
   --parallax-max:72px;     /* the hero's dot grid drifts at half the scroll speed, this far at most */
+  --float-max:10px;        /* how far a skill's circle drifts with the scroll, at most */
   --hover-intent:200ms;    /* how long the pointer rests on a project row before it opens */
 }
+/* on a phone the Skills circles are smaller, the skills' names in --text-xs: their longest word still on a line of its
+   own, with room to spare; and the branches shorter, so that five go round a circle in a 328px column */
+@media (max-width:799px){ :root{--hub:136px;--bubble:100px;--branch:var(--space-3)} }
 
 /* ---- themes. :where(:root) has no specificity, so it is only the fallback for an <html> carrying no theme class or
    an unknown one; any .theme-* block wins over it. The colours are design/palettes.json's "portfolio": the warm

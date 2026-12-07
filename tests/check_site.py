@@ -283,21 +283,18 @@ def check_components(pg):
     check("the filter shows only a category's projects, and says how many", cv == ["faces"] and "1 of %d" % DEMOS in count and len(visible()) == DEMOS, (cv, count))
     check("the pressed filter is announced as pressed", pg.get_attribute('.chip[data-filter="All"]', "aria-pressed") == "true")
 
-    # per group: a <details>, open or not, its name's size, a count that matches, its list shown or not, and the mark.
-    # Shown is checkVisibility(): a closed group's list is hidden by content-visibility, so it still has a box.
-    skills = lambda: pg.evaluate("""[...document.querySelectorAll('.skill')].map(d => [d.tagName, d.open, getComputedStyle(d.querySelector('h3')).fontSize,
-        d.querySelector('.n').textContent === d.querySelectorAll('li').length + ' skills', d.querySelector('ul').checkVisibility(),
-        getComputedStyle(d.querySelector('summary'), '::after').content])""")
-    closed = skills()
-    pg.click(".skill:nth-child(4) summary"); pg.focus(".skill:nth-child(6) summary"); pg.keyboard.press("Enter")
-    opened = skills()
-    pg.click(".skill:nth-child(4) summary"); pg.focus(".skill:nth-child(6) summary"); pg.keyboard.press("Enter")
-    check("skills are a row per group, all closed, the name an item heading with its count; a click or Enter opens one to list "
-          "its skills, its + turned to a minus, and closes it again",
-          all(s == ["DETAILS", False, "17px", True, False, '"+" / ""'] for s in closed)
-          and [s[1] for s in opened] == [False, False, False, True, False, True, False, False]
-          and all(s[4] == s[1] and s[5] == ('"−" / ""' if s[1] else '"+" / ""') for s in opened)
-          and not any(s[1] for s in skills()), (closed[:1], opened[3:6]))
+    # per group: its name's size, its circle's size and its skills'; and how many go to a row
+    groups = pg.evaluate("""[...document.querySelectorAll('.skill')].map(t => [getComputedStyle(t.querySelector('h3')).fontSize,
+        t.querySelector('.hub').offsetWidth, [...new Set([...t.querySelectorAll('li span')].map(e => e.offsetWidth))], t.offsetLeft])""")
+    drawn = pg.evaluate(SKILL_TREES)
+    check("skills: each group a large circle with its name (an item heading, the manual's one size) and nothing else, its skills "
+          "small circles hanging below it on joined-up branches, two groups to a row, nothing touching or spilling out of its circle",
+          all(g[:3] == ["17px", 176, [112]] for g in groups) and len({g[3] for g in groups}) == 2 and not drawn
+          and pg.locator(".hub").evaluate_all("hs => hs.every(h => h.children.length === 1)"), (groups[:1], drawn[:4]))
+
+    # the pointer off the page's content first: left where the filter's clicks put it, it rests on a row of the
+    # listing as the palette's jump scrolls past, the row opens (the listing's hover), and Skills moves down
+    pg.mouse.move(0, 0)
 
     pg.keyboard.press("Control+k")
     opened = pg.evaluate("document.getElementById('palette').open && document.activeElement.id === 'paletteInput'")
@@ -687,7 +684,7 @@ def check_theme(browser):
 
 
 # DESIGN.md's rules, read off every element of the rendered page: the list of what breaks them. One radius for
-# everything that draws a box; a shadow only on the dialog; the site's two families and no banned ones; the terminal's
+# everything that draws a box, but for the skills' circles, which are round (50%, as wide as they are tall); a shadow only on the dialog; the site's two families and no banned ones; the terminal's
 # type only in its places (passed in); the headline on the column's left edge.
 DESIGN_RULES = r"""(places) => {
   const bad = [], banned = /\b(inter|roboto|open sans|arial|system-ui|-apple-system|segoe ui|helvetica)\b/i;
@@ -695,7 +692,8 @@ DESIGN_RULES = r"""(places) => {
   for (const el of document.querySelectorAll('body, body *')) {
     const s = getComputedStyle(el), name = el.tagName + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '');
     const radii = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomLeftRadius, s.borderBottomRightRadius].flatMap(v => v.split(' ').map(parseFloat));
-    if (radii.some(r => r && r !== radius)) bad.push('radius ' + radii.join('/') + ' on ' + name);
+    const round = el.matches('.hub, .skill li span') && s.borderTopLeftRadius === '50%' && radii.every(r => r === 50) && el.offsetWidth === el.offsetHeight;
+    if (!round && radii.some(r => r && r !== radius)) bad.push('radius ' + radii.join('/') + ' on ' + name);
     if (s.boxShadow !== 'none' && !el.matches('dialog')) bad.push('shadow on ' + name);
     if (banned.test(s.fontFamily)) bad.push('banned font on ' + name + ': ' + s.fontFamily);
     const text = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && el.getClientRects().length;
@@ -709,8 +707,54 @@ DESIGN_RULES = r"""(places) => {
   return bad;
 }"""
 
+# Each skill group's drawing, as the list of what's wrong with it: every circle round and inside the column; no two
+# circles within 4px (of one group or two); every line of text at least 2px inside its circle (text measures a little
+# differently from one system to the next: a name 1.5px clear on Windows reached the edge on CI's Linux); and the form for the screen, its branches joined up (read
+# off their pseudo-elements). Hanging from a bar: the skills below the group's circle, left to right in order,
+# alternately high and low, centred under it; the trunk from the circle's foot to the bar, the bar from the first
+# skill's drop to the last's, and each drop from the bar into its skill's circle, wherever that has drifted (in the
+# group's own coordinates). Round the circle (a phone): the skills in order across, centred under it, each resting the
+# same reach from its centre, and each branch from where its skill rests into the group's circle.
+SKILL_TREES = r"""(() => { const bad = [], every = [], px = parseFloat, pe = (e, p) => getComputedStyle(e, p), col = document.getElementById('skillList').getBoundingClientRect();
+  for (const t of document.querySelectorAll('.skill')) {
+    const name = t.querySelector('h3').textContent, T = t.getBoundingClientRect(), hub = t.querySelector('.hub'), lis = [...t.querySelectorAll('li')];
+    const circles = [hub, ...t.querySelectorAll('li span')].map(e => { const r = e.getBoundingClientRect();
+      return {e, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, round: Math.abs(r.width - r.height) < .5}; });
+    circles.forEach((c, i) => {
+      if (!c.round) bad.push(name + ': not round, ' + c.e.textContent);
+      if (c.x - c.r < col.left - 1 || c.x + c.r > col.right + 1) bad.push(name + ': outside the column, ' + c.e.textContent);
+      circles.slice(i + 1).forEach(d => { if (Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r < 4) bad.push(name + ': touching, ' + c.e.textContent + ' / ' + d.e.textContent); });
+      const range = document.createRange(); range.selectNodeContents(c.e);
+      if ([...range.getClientRects()].some(b => [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].some(([x, y]) => Math.hypot(x - c.x, y - c.y) > c.r - 2)))
+        bad.push(name + ': text outside its circle, ' + c.e.textContent);
+    });
+    every.push(...circles.map(c => [name, c]));
+    const h = circles[0], sk = circles.slice(1);
+    if (pe(t.querySelector('ul'), '::before').display === 'none') {
+      const rest = lis.map(li => { const r = li.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }), reach = rest.map(([x, y]) => Math.hypot(x - h.x, y - h.y));
+      if (sk.some((c, i) => i && c.x <= sk[i - 1].x) || Math.abs((sk[0].x + sk[sk.length - 1].x) / 2 - h.x) > 1 || Math.max(...reach) - Math.min(...reach) > 1)
+        bad.push(name + ': skills not evenly round the circle');
+      lis.forEach((li, i) => { const d = pe(li, '::before'), m = new DOMMatrix(d.transform), end = [rest[i][0] + m.a * px(d.width), rest[i][1] + m.b * px(d.width)];
+        if (Math.hypot(end[0] - h.x, end[1] - h.y) > 1 || Math.hypot(rest[i][0] - sk[i].x, rest[i][1] - sk[i].y) >= sk[i].r) bad.push(name + ': a branch does not join its skill to the group, ' + sk[i].e.textContent); });
+      continue;
+    }
+    if (sk.some(c => c.y - c.r <= h.y + h.r)) bad.push(name + ': a skill not below the group');
+    if (sk.some((c, i) => i && (c.x <= sk[i - 1].x || (c.y > sk[i - 1].y) !== (i % 2 === 1)))) bad.push(name + ': skills not in order, alternately high and low');
+    if (Math.abs((sk[0].x + sk[sk.length - 1].x) / 2 - h.x) > 1) bad.push(name + ': skills not centred under the group');
+    const trunk = pe(t, '::before'), bar = pe(t.querySelector('ul'), '::before'), barY = px(bar.top), barL = px(bar.left), barR = barL + px(bar.width);
+    if (Math.abs(px(trunk.top) - hub.offsetHeight) > 1 || Math.abs(px(trunk.top) + px(trunk.height) - barY) > 1 || Math.abs(px(trunk.left) - hub.offsetLeft - hub.offsetWidth / 2) > 1)
+      bad.push(name + ': the trunk does not run from the circle to the bar');
+    const drops = lis.map(li => { const d = pe(li, '::before'), foot = li.offsetTop + li.offsetHeight - px(d.bottom); return {x: li.offsetLeft + px(d.left), top: foot - px(d.height), foot}; });
+    if (Math.abs(drops[0].x - barL) > 1 || Math.abs(drops[drops.length - 1].x - barR) > 1) bad.push(name + ': the bar does not span the drops');
+    drops.forEach((d, i) => { const c = sk[i];
+      if (Math.abs(d.top - barY) > 1 || Math.abs(d.x - (c.x - T.left)) > 1 || Math.abs(d.foot - (c.y - T.top)) >= c.r) bad.push(name + ': a drop does not join the bar to its circle, ' + c.e.textContent); });
+  }
+  every.forEach(([g, c], i) => every.slice(i + 1).forEach(([k, d]) => {
+    if (g !== k && Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r < 4) bad.push(g + ' / ' + k + ': touching, ' + c.e.textContent + ' / ' + d.e.textContent); }));
+  return bad; })()"""
+
 # Every control a phone shows, with its size: the ones under 44 x 44 px.
-SMALL_TARGETS = """[...document.querySelectorAll('.btn, .chip, .icon-btn, .bar nav a, .ls-toggle, .ls-links a, .ls-extra a, .skill summary, details.inside summary, .field input, .field textarea')]
+SMALL_TARGETS = """[...document.querySelectorAll('.btn, .chip, .icon-btn, .bar nav a, .ls-toggle, .ls-links a, .ls-extra a, details.inside summary, .field input, .field textarea')]
     .filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
     .map(e => { const r = e.getBoundingClientRect(); return [e.className || e.tagName, Math.round(r.width), Math.round(r.height)]; })
     .filter(([, w, h]) => w < 44 || h < 44)"""
@@ -729,6 +773,24 @@ def check_layout(browser):
         m.wait_for_timeout(300)
         over = m.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check("no sideways scroll at %d px" % w, over <= 0, "%d px too wide" % over)
+        # one to a row; the form (round the circle on a phone, from the bar's display); the tallest group; and the drawing
+        drawn = m.evaluate(SKILL_TREES)
+        form = m.evaluate("""[new Set([...document.querySelectorAll('.skill')].map(t => t.offsetLeft)).size,
+            getComputedStyle(document.querySelector('.skill ul'), '::before').display === 'none' ? 'round' : 'bar',
+            Math.max(...[...document.querySelectorAll('.skill')].map(t => t.offsetHeight))]""")
+        phone = w < 800
+        drifts = "every(t => +t.style.getPropertyValue('--float') === %d)"
+        ends = [m.evaluate("[...document.querySelectorAll('.skill')]." + drifts % -1)]   # loaded at the top: every group still to come
+        if phone:   # and drifted the other way: scrolled till the last group's middle is just past the window's top, every group past
+            scroll_to(m, "(t => t.getBoundingClientRect().top + scrollY + t.offsetHeight / 2 + 20)(document.querySelector('.skill:last-child'))")
+            ends.append(m.evaluate("[...document.querySelectorAll('.skill')]." + drifts % 1)); drawn += m.evaluate(SKILL_TREES)
+            # back at the top, once the sections that scroll revealed have finished easing in: half-way, a label and its
+            # heading would sit different distances down, and the rhythm check below would measure that
+            scroll_to(m, 0); m.wait_for_timeout(1200)
+        check(("at %d px the skill groups go one to a row, " % w) + ("each group's skills round its circle's lower half on short branches, "
+              "no group taller than 320px" if phone else "their skills hanging from a bar") + ", each drawn cleanly"
+              + (" at both ends of its drift" if phone else "") + ": nothing touching, no text outside its circle, the branches joined up",
+              form[:2] == [1, "round" if phone else "bar"] and (form[2] <= 320 or not phone) and all(ends) and not drawn, (form, ends, drawn[:4]))
         visible = m.locator(".bar nav a:visible").count()
         # each link's text inside its own box, and the links apart (a min-width once let them shrink onto each other)
         spill = m.evaluate("""[...document.querySelectorAll('.bar nav a')].map((a, i, all) => { const r = a.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(a);
@@ -781,7 +843,7 @@ def check_layout(browser):
           and head[5] == [["See projects", "#projects"], ["Get in touch", "#contact"]], head)
     p = open_page(browser, viewport={"width": 1280, "height": 900})
     broken = p.evaluate(DESIGN_RULES, MONO_PLACES)
-    check("DESIGN.md holds: one radius on everything that draws a box, a shadow only on the dialog, Space Grotesk with Plex Mono "
+    check("DESIGN.md holds: one radius on everything that draws a box (the skills' circles round), a shadow only on the dialog, Space Grotesk with Plex Mono "
           "only where the terminal belongs, no banned fonts, and the headline left-aligned", not broken, broken[:4])
     # the rhythm: the same gap above every section, each label in a narrow left column level with its heading, every
     # heading on one edge in the wide column, all within one column of 1,100 px
@@ -800,18 +862,18 @@ def check_layout(browser):
           and man["foot"][0].split()[3] == man["foot"][1], (man, column))
     if SHOTS:
         p.locator("#projectList").screenshot(path=SHOTS + "/pf-list.png")
-    # a visitor opens one skill group, then prints (Chrome's print preview sends beforeprint, then afterprint)
-    p.click(".skill:nth-child(2) summary")
-    p.evaluate("dispatchEvent(new Event('beforeprint'))")
     p.emulate_media(media="print"); p.wait_for_timeout(200)
     check("print leaves out the header, the progress bar, Back to top, screenshots, buttons, the photo and the listing's links, and holds nothing back for a reveal",
           p.evaluate("['.bar', '.progress', '.to-top', '.shot', '.links', '#avatar', '.ls-links'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
           and p.evaluate(HELD_BACK) == [], p.evaluate(HELD_BACK)[:4])
-    printed = p.evaluate("[...document.querySelectorAll('.skill')].map(d => d.open && d.querySelector('ul').checkVisibility())")
-    p.evaluate("dispatchEvent(new Event('afterprint'))"); p.emulate_media(media="screen")
-    after = p.evaluate("[...document.querySelectorAll('.skill')].map(d => d.open)")
-    check("printing opens every skill group, so none prints as a name alone, and afterwards only the one the visitor opened stays open",
-          printed == [True] * SKILL_BLOCKS and after == [False, True] + [False] * (SKILL_BLOCKS - 2), (printed, after))
+    # per group: its name, then its skills in the flow of the page, none in a circle or on a branch
+    printed = p.evaluate("""[...document.querySelectorAll('.skill')].map(t => { const hub = t.querySelector('.hub'), c = e => getComputedStyle(e);
+        return [c(hub).position, c(hub).borderTopStyle, t.querySelector('h3').getBoundingClientRect().bottom <= t.querySelector('li').getBoundingClientRect().top,
+            [...t.querySelectorAll('li, li span')].every(e => c(e).position === 'static' && c(e).borderTopStyle === 'none' && c(e).transform === 'none'),
+            [[t, '::before'], [t.querySelector('ul'), '::before'], ...[...t.querySelectorAll('li')].map(li => [li, '::before'])].every(([e, w]) => getComputedStyle(e, w).display === 'none')]; })""")
+    p.emulate_media(media="screen")
+    check("printing lays each skill group flat: its name, then its skills as a plain list, no circles and no branches",
+          printed == [["static", "none", True, True, True]] * SKILL_BLOCKS, printed[:2])
     return errors + close_page(p)
 
 
@@ -842,9 +904,10 @@ def check_motion(browser):
     still = rm.evaluate("""[new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42, +getComputedStyle(document.getElementById('heroName')).opacity,
         document.querySelectorAll('#heroLede .word').length, document.getElementById('heroLede').textContent === PROFILE.lede,
         getComputedStyle(document.querySelector('.cursor')).animationName,
+        [...document.querySelectorAll('.skill li span')].every(e => new DOMMatrix(getComputedStyle(e).transform).m42 === 0),
         ['a', '.btn', '.chip', '.bar nav a', '.ls-toggle'].every(s => getComputedStyle(document.querySelector(s)).transitionDuration.split(',').every(d => parseFloat(d) === 0))]""")
-    check("reduced motion: the hero holds still (no drift, no fade, the cursor steady), the sentence is the plain paragraph, and hovers change at once",
-          still == [0, 1, 0, True, "none", True], still)
+    check("reduced motion: the hero holds still (no drift, no fade, the cursor steady), the sentence is the plain paragraph, the skills don't drift, "
+          "and hovers change at once", still == [0, 1, 0, True, "none", True, True], still)
     return close_page(rm)
 
 
@@ -860,7 +923,7 @@ def check_reveal(browser):
           len(waiting) == SKILL_BLOCKS + 2 and all(s[:3] == [False, 0, 24] for s in waiting), waiting[:3])
     to_skills = "document.getElementById('skills').getBoundingClientRect().top + scrollY - 80"
     scroll_to(pg, to_skills); pg.wait_for_timeout(1800)
-    # the eight rows are taller than the window, so on past the section's foot for the last ones (a second batch):
+    # the eight groups are taller than the window, so on past the section's foot for the last ones (a second batch):
     # a piece arrives once it's 8% of the window clear of the bottom edge
     scroll_to(pg, "document.getElementById('skills').getBoundingClientRect().bottom + scrollY - innerHeight + 200"); pg.wait_for_timeout(1800)
     shown = state("#skills .reveal")
@@ -1022,6 +1085,32 @@ def check_scrolling(browser):
         return [Math.round(r.width / r.height * 100) / 100, c.borderTopWidth + ' ' + c.borderTopStyle + ' ' + c.borderTopColor, c.borderTopLeftRadius]; })""")
     check("every project screenshot and still: the same 16:10 frame, hairline and radius (%d on screen)" % len(shots),
           len(shots) >= DEMOS and len({tuple(s[1:]) for s in shots}) == 1 and all(abs(s[0] - 1.6) <= .01 for s in shots), shots[:3])
+    return close_page(pg)
+
+
+def check_skill_float(browser):
+    """The skills drift as their group crosses the screen: each by its own share of --float-max, against the scroll at
+    the foot of the screen and with it at the top, still at the middle, while the group's circle stays put; and drifted
+    their furthest, every group's drawing still holds together."""
+    pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
+    pg.wait_for_timeout(400)
+    pg.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))"); pg.wait_for_timeout(700)
+    most = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--float-max'))")
+    # the third group: each skill's drift (its circle's shift), and where the group's circle sits on the page
+    state = lambda: pg.evaluate("""(t => [[...t.querySelectorAll('li span')].map(e => new DOMMatrix(getComputedStyle(e).transform).m42),
+        t.querySelector('.hub').getBoundingClientRect().top + scrollY])(document.querySelector('.skill:nth-child(3)'))""")
+    # scrolled so the group's middle is at the foot of the window (1), its middle (.5) or its top (0)
+    at = lambda f: "(t => t.getBoundingClientRect().top + scrollY + t.offsetHeight / 2 - innerHeight * %s)(document.querySelector('.skill:nth-child(3)'))" % f
+    scroll_to(pg, at(1)); low, low_drawn = state(), pg.evaluate(SKILL_TREES)
+    scroll_to(pg, at(.5)); mid = state()
+    scroll_to(pg, at(0)); high, high_drawn = state(), pg.evaluate(SKILL_TREES)
+    check("as a group crosses the screen its skills drift, each its own amount up to --float-max (%gpx): up at the foot of the "
+          "window, down at the top, still at the middle, while the group's circle stays put" % most,
+          all(-most - .01 <= d < -1 for d in low[0]) and all(1 < d <= most + .01 for d in high[0]) and all(abs(d) < .1 for d in mid[0])
+          and max(map(abs, low[0])) > most - .1 and len({round(d, 1) for d in low[0]}) == len(low[0])
+          and abs(low[1] - mid[1]) < .5 and abs(high[1] - mid[1]) < .5, (low, mid, high))
+    check("drifted their furthest, at the foot of the window and at its top, every group's drawing still holds: nothing touching, "
+          "no text outside its circle, each drop reaching its circle", not low_drawn and not high_drawn, (low_drawn[:3], high_drawn[:3]))
     return close_page(pg)
 
 
@@ -1231,6 +1320,7 @@ with sync_playwright() as pw:
     errors += check_motion(browser)
     errors += check_reveal(browser)
     errors += check_scrolling(browser)
+    errors += check_skill_float(browser)
     errors += check_touch(browser)
     errors += check_leaving(browser)
     errors += check_fallbacks(browser)

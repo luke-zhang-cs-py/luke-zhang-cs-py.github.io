@@ -108,8 +108,8 @@ for the portfolio alone.
 - **Type.** Space Grotesk (variable, self-hosted) for headings and text: drawn from Space Mono, so it shares the
   terminal's shapes without being monospaced. IBM Plex Mono only where the terminal belongs: the `$ status` prompt, the
   command palette, code (`kbd`) and tech tags, and the projects listing, which is terminal output. Six sizes: 13 (the
-  palette's hints, kbd), 15 (labels, captions, chips, mono rows), 17 (body), 22 (item headings, the hero's sentence),
-  30-40 (section headings, the title under the name, the figures) and 52-112 (the name, the largest text on the page).
+  palette's hints, kbd, the skills' names on a phone), 15 (labels, captions, chips, mono rows), 17 (body), 22 (item
+  headings, the hero's sentence), 30-40 (section headings, the title under the name, the figures) and 52-112 (the name, the largest text on the page).
   Body text at 1.6 line height, 68 characters at most. Large headings sit tighter (-0.022em, the name -0.045em).
 - **Colour.** The amber accent is only on links, focus rings and the active nav item (a filled primary button is a
   link). Everything else is the off-white, the muted tone and the hairline; the reading-progress bar is the muted tone.
@@ -117,7 +117,8 @@ for the portfolio alone.
   gap above every section (96-128px), and from 800px each section's lowercase label in a narrow left column level with
   its heading; below 800px one column, the label the same distance above its heading in every section.
 - **Shape.** One radius, 6px, on everything that draws a box (buttons, chips, fields, kbd, the palette, screenshots,
-  the photo, focus rings). Hairlines between things, a shadow only on the palette.
+  the photo, focus rings). The one exception is the Skills drawing, whose circles are round. Hairlines between things,
+  a shadow only on the palette.
 - **Hero.** Most of the first screen on a laptop: the status as a terminal prompt with a blinking block cursor (still
   with reduced motion; a wrapped status hangs after its `$ `), the name, "Machine Learning and AI Engineer" light under
   it, one sentence, "See projects" and "Get in touch" with the ways to reach me after them, the Ctrl K hint, and the
@@ -131,12 +132,21 @@ for the portfolio alone.
   and still in the same 16:10 frame, hairline and radius.
 - **Motion** follows the scroll and never plays on its own (the cursor's blink aside): sections ease in once, the
   progress bar fills, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the
-  sentence lights up word by word (from the muted tone to the text colour, AA at every step), and the About story swaps
-  its pinned still step by step. Reduced motion turns every one of those off. Nothing is hidden until the script that
-  will reveal it is running.
+  sentence lights up word by word (from the muted tone to the text colour, AA at every step), the About story swaps
+  its pinned still step by step, and each skill's circle drifts a little as its group crosses the screen. Reduced
+  motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
 - **About** opens with the photo (shown no larger than its own 360px) right beside the who-am-I text, the pair centred
-  in the column; the scroll story of focus areas and stills follows. **Skills** are a row per group between hairlines,
-  closed, each opening on its skills as tech tags (all open for printing).
+  in the column; the scroll story of focus areas and stills follows. **Skills** are drawn, with nothing to
+  open: each group is a 176px circle holding its name alone (no count), in the manual's one size, and its skills hang
+  below it in 112px circles (sized for the longest word; a longer one gets a soft hyphen). The branches are hairlines in
+  the strong border tone: a trunk from the circle's foot to a bar, then a drop from the bar to each skill. The skills
+  alternate high and low so that neighbours can share width without touching (three across, two below them in the
+  gaps), spaced from the column's width. Two groups share a row where the column fits two, otherwise one. On a phone
+  (below 800px) the drawing takes the column's whole width, as a figure would, past the section's indent; the circles
+  are smaller (136px and 100px, the skills' names at 13px), and each group's skills sit round the lower half of its
+  circle on short branches instead of hanging from a bar, going up the circle's sides where the column is narrow. As a
+  group crosses the screen each skill drifts with the scroll, by its own share of 10px, against the scroll at the foot
+  of the screen and with it at the top. On paper each group is laid flat as its name and a plain list.
 
 ## Components to reuse
 
@@ -149,7 +159,7 @@ These are the real shared pieces. Reuse them instead of hand-rolling new ones.
 | Write-up page | `docs/index.html` in seven repos | Same structure in every copy, with each repo's own palette |
 | Type | `design/fonts.css` + `design/fonts/` | Copy alongside the CSS that uses it |
 | Palette source | `design/palettes.py` → `design/palettes.json` | The only place palette values come from |
-| Portfolio parts | `.section` + `.label`, `.hero` (+ `.hero-grid`, `.prompt`, `.cursor`), `.lede`, `.stats`, `.intro`, `.story`, `.shot`, `.featured`, `.ls` + `.ls-rows` + `.project`, `.filters`, `.skills` + `.skill`, `.contact` `.field` / `.form-status`, `.to-top` | In `index.html`, `styles.css`, `main.js` |
+| Portfolio parts | `.section` + `.label`, `.hero` (+ `.hero-grid`, `.prompt`, `.cursor`), `.lede`, `.stats`, `.intro`, `.story`, `.shot`, `.featured`, `.ls` + `.ls-rows` + `.project`, `.filters`, `.skills` + `.skill` + `.hub`, `.contact` `.field` / `.form-status`, `.to-top` | In `index.html`, `styles.css`, `main.js` |
 
 ## Forbidden
 

@@ -179,10 +179,10 @@ def test_the_window_has_the_gifs_shape(fakes):
     assert rec.VIEW["width"] * rec.SIZE[1] == rec.VIEW["height"] * rec.SIZE[0]   # scaled down, not squashed
 
 
-def test_the_skill_groups_opened_are_on_the_page_in_order(fakes):
+def test_the_skill_stops_are_groups_on_the_page_in_order(fakes):
     groups = re.findall(r"^\s+\['([^']+)', \[", (ROOT / "main.js").read_text(encoding="utf-8"), re.M)
-    opened = load("record_demo").SKILLS_OPENED
-    assert opened and all(g in groups for g in opened) and sorted(opened, key=groups.index) == list(opened)
+    stops = load("record_demo").SKILL_STOPS
+    assert stops and list(stops) == sorted(set(stops)) and stops[0] > 1 and stops[-1] <= len(groups)
 
 
 def test_dwell_waits_between_frames(fakes):
@@ -202,19 +202,21 @@ def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     whole = [e[1] for e in fakes if e[0] == "evaluate" and re.fullmatch(r"window\.scrollTo\(0, \d+\)", e[1])]
     assert whole == ["window.scrollTo(0, %d)" % y for y in (0, 700, 1400, 2100, 2800)] + ["window.scrollTo(0, 0)"]
     assert any(e[0] == "wait_for_function" and e[2] == 90000 for e in fakes)
-    # the intro; About and each of its steps; the featured project's demo; each row opened on its demo; Skills,
-    # then a frame for each group it opens; and the end. Each stop is a glide (frames by kind) and its dwell.
+    # the intro; About and each of its steps; the featured project's demo; each row opened on its demo; Skills, then
+    # each row of its groups; and the end. Each stop is a glide (frames by kind) and its dwell.
     g, rows = rec.GLIDE, len(rec.ROWS_OPENED)
     assert len(frames) == (1 + g["section"] + 1 + FakePage.STEPS * (g["step"] + 1) + g["section"] + rec.DEMO_FRAMES
-                           + rows * (g["step"] + rec.DEMO_FRAMES) + g["section"] + 1 + len(rec.SKILLS_OPENED) + g["section"] + 1)
+                           + rows * (g["step"] + rec.DEMO_FRAMES) + g["section"] + 1 + len(rec.SKILL_STOPS) * (g["step"] + 1) + g["section"] + 1)
     # every image asked to load before the wait for them
     assert ("evaluate", "document.querySelectorAll('.shot img').forEach(i => { i.loading = 'eager'; })") in fakes
     assert frames[0][1] == rec.HOLD_MS["intro"] and frames[-1][1] == rec.HOLD_MS["end"]
-    # every step, each by its place; each row opened and then closed, in order; the groups opened by name
+    # every step, each by its place; each row opened and then closed, in order, and nothing else clicked; the Skills
+    # heading, then each group it stops at, in order
     steps = [e[1] for e in fakes if e[0] == "evaluate" and e[1].startswith("(e => ")]
     assert [s.split("'")[-2] for s in steps] == [".step:nth-child(%d)" % i for i in range(1, FakePage.STEPS + 1)]
-    assert [e[1] for e in fakes if e[0] == "click"] == ["%s .ls-toggle" % r for r in rec.ROWS_OPENED for _ in "oc"] + [
-        '.skill summary:has-text("%s")' % n for n in rec.SKILLS_OPENED]
+    assert [e[1] for e in fakes if e[0] == "click"] == ["%s .ls-toggle" % r for r in rec.ROWS_OPENED for _ in "oc"]
+    skills = [e[1].split("'")[1] for e in fakes if e[0] == "evaluate" and re.search(r"querySelector\('(#skillsTitle|\.skill:)", e[1])]
+    assert skills == ["#skillsTitle"] + [".skill:nth-child(%d)" % n for n in rec.SKILL_STOPS]
     assert fakes[-2:] == [("close",), ("stop",)]
 
 

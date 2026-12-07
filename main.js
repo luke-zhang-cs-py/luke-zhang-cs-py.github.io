@@ -212,6 +212,8 @@ var PROJECTS = [
   }
 ];
 
+// Each group's name and its skills, drawn as a circle with its skills' circles below it. A name too long for a line
+// of its circle gets a soft hyphen (\u00ad) where it may break; tests/check_site.py fails on any that spills.
 var SKILLS = [
   ['Languages', ['Python', 'Java', 'JavaScript', 'SQL', 'HTML/CSS']],
   ['Backend and APIs', ['Flask', 'REST API design', 'JWT auth', 'RBAC', 'SMTP email']],
@@ -219,7 +221,7 @@ var SKILLS = [
   ['Data and ML', ['pandas', 'NumPy', 'scikit-learn', 'TF-IDF', 'Cross-validation']],
   ['Algorithms', ['Dijkstra', 'Binary heaps', 'Alpha-beta search', 'Zobrist hashing', 'Interval scheduling']],
   ['Computer vision', ['OpenCV', 'LBPH recognition', 'YuNet detection', 'MediaPipe', 'Liveness checks']],
-  ['Geospatial and real-time', ['GTFS', 'GTFS-realtime', 'Protobuf', 'Leaflet', 'OpenStreetMap']],
+  ['Geospatial and real-time', ['GTFS', 'GTFS-realtime', 'Protobuf', 'Leaflet', 'OpenStreet\u00adMap']],
   ['Testing and tooling', ['pytest', 'Playwright', 'GitHub Actions', 'Coverage', 'Web Workers']]
 ];
 
@@ -400,17 +402,42 @@ var THEMES = ['dark', 'light'];
   });
   applyFilter('All');
 
-  // ---- skills: a row per group, closed, its name large; opening one lists the skills in it
+  // ---- skills: each group a large circle with its name, its skills small circles hanging below it (styles.css draws the branches). Where they hang comes from the column's width (hangSkills), and
+  // they drift a little as the page scrolls (with the rest of what follows the scroll, below).
   $('skillList').innerHTML = SKILLS.map(function (s) {
-    return '<details class="skill"><summary><h3>' + esc(s[0]) + '</h3><span class="n">' + s[1].length + ' skills</span></summary><ul>' +
-      s[1].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    return '<li class="skill" style="--n:' + s[1].length + '"><div class="hub"><h3>' + esc(s[0]) + '</h3></div>' +
+      '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + esc(t) + '</span></li>'; }).join('') + '</ul></li>';
   }).join('');
-  // closed, a group would print as its name alone, so they all open to print, and the ones that were closed close again
-  var openedToPrint = [];
-  window.addEventListener('beforeprint', function () {
-    openedToPrint = [].filter.call(document.querySelectorAll('.skill:not([open])'), function (d) { d.open = true; return true; });
-  });
-  window.addEventListener('afterprint', function () { openedToPrint.forEach(function (d) { d.open = false; }); });
+  // Both of a group's forms are spaced from its column's width, and the stylesheet draws the one for the screen (the
+  // circles' sizes come from it too, so they're read each time: a resize can cross from one to the other).
+  // Hanging from a bar: the skills go evenly across, every other one lower, so that neighbours can share width without
+  // touching. --s is the step from one to the next, --h how far the low ones hang below the high: the step keeps two on
+  // one level apart and is at most a little over a circle; the low ones hang just far enough to clear their
+  // neighbours, with room for the most two of them drift apart, and never less than a little.
+  // On a phone, round the circle's lower half: --r from the group's centre to each skill's (a branch's length clear of
+  // it), spread --from either side of straight down, --step apart, just far enough apart to clear each other; past the
+  // side of the circle, and up it, where the column is too narrow for that. --lift is how far the highest skill
+  // reaches above the circle's top, and --ring-h the whole group's height.
+  var skillTrees = [].slice.call(document.querySelectorAll('.skill'));
+  function cssPx(name) { return parseFloat(getComputedStyle(root).getPropertyValue(name)); }
+  var APART = cssPx('--space-1'), CLEAR = cssPx('--space-3'), STAGGER = cssPx('--space-6');
+  function hangSkills() {
+    var bubble = cssPx('--bubble'), hub = cssPx('--hub'), r = hub / 2 + cssPx('--branch') + bubble / 2;
+    skillTrees.map(function (tree) { return [tree.clientWidth, tree.querySelectorAll('li').length]; }).forEach(function (wn, i) {
+      var w = wn[0], n = wn[1], gaps = Math.max(n - 1, 1);
+      var s = Math.min(Math.max((w - bubble) / gaps, (bubble + APART) / 2), bubble + STAGGER);
+      var h = Math.max(Math.sqrt(Math.max((bubble + CLEAR) * (bubble + CLEAR) - s * s, 0)), STAGGER);
+      var wide = (n - 1) * Math.asin(Math.min((bubble + CLEAR) / 2 / r, 1)), fit = Math.min((w - bubble) / 2 / r, 1);
+      if (Math.sin(wide) > fit) wide = Math.PI - Math.asin(fit);   // too wide for the column: on round, up the circle's sides
+      var lift = Math.max(bubble / 2 - r * Math.cos(wide) - hub / 2, 0), low = r * Math.cos(wide * ((n - 1) % 2) / gaps);
+      var set = { '--s': s, '--h': h, '--r': r, '--lift': lift, '--ring-h': lift + hub / 2 + low + bubble / 2 };
+      Object.keys(set).forEach(function (k) { skillTrees[i].style.setProperty(k, set[k] + 'px'); });
+      skillTrees[i].style.setProperty('--from', -wide + 'rad');
+      skillTrees[i].style.setProperty('--step', 2 * wide / gaps + 'rad');
+    });
+  }
+  hangSkills();
+  window.addEventListener('resize', hangSkills);
 
   // ---- demo GIFs: <picture> already chose a blank still for visitors who ask for less
   // motion; Play takes that choice away, so the GIF loads.
@@ -608,6 +635,16 @@ var THEMES = ['dark', 'light'];
     onFrame.push(function () {
       var range = Math.max(lede.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3, window.innerHeight * 0.25);
       lede.style.setProperty('--lit', Math.min(window.scrollY / range, 1) * ledeWords.length);
+    });
+  }
+
+  // ---- skills: as a group crosses the screen its skills drift, each by its own share of --float-max (styles.css).
+  // --float runs from -1, the group's middle at the foot of the screen, through 0 at the middle, to 1 at the top, so
+  // they lag a little behind the scroll. Still with reduced motion. All the groups are measured, then all are set.
+  if (!reducedMotion) {
+    onFrame.push(function () {
+      skillTrees.map(function (tree) { var r = tree.getBoundingClientRect(); return (window.innerHeight / 2 - r.top - r.height / 2) / (window.innerHeight / 2); })
+        .forEach(function (p, i) { skillTrees[i].style.setProperty('--float', Math.min(Math.max(p, -1), 1).toFixed(3)); });
     });
   }
 
