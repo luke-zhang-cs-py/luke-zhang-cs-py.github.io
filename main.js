@@ -15,8 +15,7 @@ var PROFILE = {
   lede: 'Projects that pertain to the likes of my passions. Financial modeling, chess coaching analysis, and transit heat mapping. Each has a strong test suite and a live demo that runs native to the browser checking upon its own published numbers.',
   bio: [
     "I'm a first-year <strong>Computer Science and Business Administration</strong> student at Northeastern University, graduating in 2030, on a Dean's Scholarship.",
-    'My work sits where software meets measurement: <strong>routing and search</strong>, <strong>backend systems</strong>, and <strong>machine learning</strong> that has been benchmarked for fairness. Each project ships with a test suite, a browser demo and an honest account of its limits.',
-    "I'm looking for <strong>Summer 2027 internships</strong> in software engineering, AI/ML or data, and I'm happy to talk through any of the work below."
+    'My work sits where software meets measurement: <strong>routing and search</strong>, <strong>backend systems</strong>, and <strong>machine learning</strong> that has been benchmarked for fairness. Each project ships with a test suite, a browser demo and an honest account of its limits.'
   ],
   // The About section's scroll story: your photo with the first two bio paragraphs, then one step per focus
   // area, shown with a still from the project (by id) that proves it. That project needs a `still` below.
@@ -404,7 +403,10 @@ var SKILLS = [
       '" height="' + p.still.h + '" loading="lazy" alt="' + esc(p.still.alt) + '"></figure><ul class="step-points">' +
       f[1].split(/,\s*/).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div><p class="in">seen in <b>' + esc(p.title) + '</b></p></li>';
   }).join('');
-  $('storyCoda').innerHTML = PROFILE.bio.slice(2).join(' ');
+  // after the story, any bio paragraphs past the first two; none, and there's no closing line
+  var coda = PROFILE.bio.slice(2).join(' ');
+  $('storyCoda').innerHTML = coda;
+  $('storyCoda').hidden = !coda;
 
   // ---- the headline figures are counted from the projects, never typed in
   var totalTests = 0;
