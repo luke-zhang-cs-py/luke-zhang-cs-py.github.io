@@ -12,7 +12,7 @@ var PROFILE = {
   school: 'Northeastern University',
   program: 'CS and Business Administration',
   status: 'Open to Summer 2027 internships',
-  lede: 'I build systems that can show their working: every project below has a live demo that runs in your browser, a write-up of how it works and what went wrong, and a test suite that checks its own published numbers.',
+  lede: 'Projects that pertain to the likes of my passions. Financial modeling, chess coaching analysis, and transit heat mapping. Each has a strong test suite and a live demo that runs native to the browser checking upon its own published numbers.',
   bio: [
     "I'm a first-year <strong>Computer Science and Business Administration</strong> student at Northeastern University, graduating in 2030, on a Dean's Scholarship.",
     'My work sits where software meets measurement: <strong>routing and search</strong>, <strong>backend systems</strong>, and <strong>machine learning</strong> that has been benchmarked for fairness. Each project ships with a test suite, a browser demo and an honest account of its limits.',

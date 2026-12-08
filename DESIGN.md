@@ -121,7 +121,7 @@ for the portfolio alone.
   a shadow only on the palette.
 - **Hero.** Most of the first screen on a laptop: the status as a terminal prompt with a blinking block cursor (still
   with reduced motion; a wrapped status hangs after its `$ `), the name, "Machine Learning and AI Engineer" light under
-  it, one sentence, "See projects" and "Get in touch" with the ways to reach me after them, the Ctrl K hint, and the
+  it, a short introduction, "See projects" and "Get in touch" with the ways to reach me after them, the Ctrl K hint, and the
   figures along its foot. Aligned to the sections' left edge.
 - **Projects.** The strongest project at full width with the largest screenshot and its case study; the rest as a
   listing like `ls -l`: one row each (name, one result, main tech, demo and code links) in columns that line up. A click,

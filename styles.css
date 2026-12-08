@@ -62,7 +62,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .icon-btn .sun{display:var(--icon-sun)}
 
 /* ---- hero: most of the first screen, on the column's left edge. The status as a terminal prompt with a block
-   cursor; the name, the largest type on the page; the title; one sentence; the two ways on; the figures at its foot. */
+   cursor; the name, the largest type on the page; the title; a short introduction; the two ways on; the figures at its foot. */
 .hero{position:relative;isolation:isolate;min-height:calc(100svh - var(--bar-h));display:flex;flex-direction:column;justify-content:space-between;
   gap:var(--space-8);padding:clamp(var(--space-6),6vh,var(--space-24)) 0 0}
 /* a hanging indent: a wrapped status lines up after the "$ ", as in a terminal */
@@ -97,7 +97,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 @keyframes hero-drift{from{transform:translateY(0)}to{transform:translateY(var(--parallax-max))}}
 @keyframes hero-fade{from{opacity:1}to{opacity:.6}}
 /* the figures: a spec-sheet row under one hairline, the numbers in tabular figures */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--column-min)),1fr));gap:var(--space-6) var(--space-gap-l);padding:var(--space-6) 0 var(--space-8);border-top:var(--line) solid var(--color-border)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--column-min)),1fr));gap:var(--space-6) var(--space-gap-l);padding:var(--space-6) 0;border-top:var(--line) solid var(--color-border)}
 .stats b{display:block;font-size:var(--text-xl);line-height:var(--leading-tight);font-variant-numeric:tabular-nums;letter-spacing:var(--tracking-tight)}
 .stats span{display:block;margin-top:var(--space-2);font-size:var(--text-sm);color:var(--color-text-muted)}
 
