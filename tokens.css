@@ -45,7 +45,7 @@
   --section-gap:clamp(var(--space-24),10vw,var(--space-32));
   --label-col:8rem; --col-gap:var(--space-12); --label-gap:var(--space-3);
   --bar-h:64px;
-  --photo-w:340px; --photo-w-s:270px;   /* the photo is 360px wide, so it's never shown larger */
+  --photo-w:340px; --photo-w-s:160px;   /* the photo is 360px wide, so it's never shown larger */
   --column-min:200px;   /* the figures' narrowest column */
   /* Skills: a group's circle; each skill's, wide enough for the longest word on a line of its own; and the narrowest
      a group's column gets (three of its skills across), so two groups share a row only where both fit. --branch: how
@@ -71,7 +71,7 @@
   --float-max:10px;        /* how far a skill's circle drifts with the scroll, at most */
   /* the Skills story: the pinned stage (the window below the header), how far the page scrolls for each group, the
      index's column beside the stage, and the wait between one part of a group growing out and the next */
-  --stage-h:calc(100svh - var(--bar-h)); --skill-step:50svh; --index-w:15rem; --grow-step:120ms;
+  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --skill-step:50svh; --index-w:15rem; --grow-step:120ms;
   --hover-intent:200ms;    /* how long the pointer rests on a project row before it opens */
 }
 /* on a phone the Skills circles are smaller, the skills' names in --text-xs: their longest word still on a line of its

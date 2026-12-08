@@ -130,38 +130,63 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .play{position:absolute;inset:0;width:100%;border:0;background:none;color:var(--color-text-primary);font:var(--weight-medium) var(--text-base) var(--font-sans);cursor:pointer}
 .play:hover{text-decoration:underline}
 
-/* ---- about: you first, the photo right beside who you are, the pair centred in the column and on each other's
-   middle; then a scroll story: the steps scroll past on the right while the column on the left stays put and shows
-   the still of the step at the middle of the screen (main.js marks its frame .on; the frames cross-fade). Below
-   900px the photo sits above the text and every step shows its own still above it. */
-.intro{display:grid;grid-template-columns:minmax(0,var(--photo-w)) minmax(0,var(--measure));justify-content:center;align-items:center;gap:var(--space-pair);margin:0 0 var(--space-16)}
+/* ---- about: you first, the photo a circle at the start of the text, which wraps round its curve (shape-outside) and
+   on under it; then a scroll story: the steps scroll past on the right while the column on the left stays put and
+   shows the still of the step at the middle of the screen (main.js marks its frame .on; the frames cross-fade). Below
+   900px the photo is smaller, the text still round it, and every step shows its own still above it. */
+.intro{margin:0 0 var(--space-16)}
 .intro p,.step p,.story-coda{color:var(--color-text-muted);max-width:var(--measure)}
 .intro p + p{margin-top:var(--space-4)}
+/* the text a measure wide beside the photo; on a wide screen its column carries on straight down under the photo (an
+   empty float, its own height taken back by its margin, so it holds the text off without making the block taller) */
+.intro-text{max-width:calc(var(--photo-w) + var(--space-4) + var(--measure))}
+.intro-text p{max-width:none}
+.wrap-tail{display:none}
+@media (min-width:900px){ .wrap-tail{display:block;float:left;clear:left;width:calc(var(--photo-w) + var(--space-4));height:100vh;margin-bottom:-100vh} }
 .intro p strong,.step p strong,.story-coda strong{color:var(--color-text-primary)}
-.avatar{width:min(100%,var(--photo-w));aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center;margin:0;border-radius:var(--radius);
+.intro-text::after{content:"";display:block;clear:both}   /* the photo's float held inside the text */
+.avatar{float:left;width:min(100%,var(--photo-w));aspect-ratio:1;margin:0 var(--space-pair) var(--space-4) 0;overflow:hidden;display:grid;place-items:center;
+  border-radius:50%;shape-outside:circle(50%) border-box;shape-margin:var(--space-4);
   background:var(--color-surface);font:var(--weight-bold) var(--text-xl) var(--font-sans);color:var(--color-text-primary)}
-.avatar img{display:block;width:100%;height:100%;object-fit:cover}
-/* the photo is a card (main.js) that turns over, round its upright axis in --duration-slow (at once with reduced
-   motion), to every project's demo running, two to a row, each titled at its foot; its button sits under it. The card
-   keeps the photo's size; each face draws its own box, so nothing is clipped as it turns. */
-.card-wrap{display:grid;justify-items:start;gap:var(--space-3)}
-/* beside the text, the button hangs under the card, in the gap below the pair, so the photo stays level with the text */
-@media (min-width:900px){ .card-wrap{position:relative} .card-wrap .flip{position:absolute;top:calc(100% + var(--space-3));left:0} }
-.card{display:block;overflow:visible;background:none;perspective:1400px;cursor:pointer}
-.card-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform var(--duration-slow) var(--ease)}
-.card.flipped .card-inner{transform:rotateY(180deg)}
-.card-face{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border-radius:var(--radius);background:var(--color-surface);backface-visibility:hidden}
-.card-back{transform:rotateY(180deg)}
-.card-demos{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:var(--line);width:100%;height:100%;margin:0;padding:0;list-style:none;background:var(--color-border)}
-.card-demos li{position:relative;min-height:0;overflow:hidden;background:var(--color-surface)}
-.card-demos img{position:absolute;inset:0}   /* each fills its tile, so the rows share the card's height evenly */
-.card-demos span{position:absolute;left:var(--space-1);bottom:var(--space-1);max-width:calc(100% - var(--space-2));padding:0 var(--space-1);
-  font:var(--text-xs)/var(--leading-snug) var(--font-sans);color:var(--color-text-primary);background:color-mix(in srgb,var(--color-bg) 85%,transparent);border-radius:var(--radius)}
-.card-play{position:absolute;inset:0;width:max-content;height:max-content;margin:auto}
-.who{display:grid;line-height:var(--leading-snug);margin:0 0 var(--space-6)}
+.avatar img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.who{line-height:var(--leading-snug);margin:0 0 var(--space-6)}
+.who > *{display:block}   /* a line each, and lines, so they wrap round the photo too */
 .who b{font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-2)}
 .who span{color:var(--color-text-muted)}
 .who .open{margin-top:var(--space-2);color:var(--color-text-primary)}
+.intro .flip{margin-top:var(--space-6)}
+/* the whole of it turns over (main.js) round its upright axis, in --duration-slow (at once with reduced motion), to
+   every project: its demo running in the 16:10 frame, its title (the link) and what it is, four to a row. Both faces
+   share one grid cell, so it's as tall as the taller of them. */
+.about-card{position:relative;perspective:2000px}
+.about-inner{display:grid;transform-style:preserve-3d;transition:transform var(--duration-slow) var(--ease)}
+.about-card.flipped .about-inner{transform:rotateY(180deg)}
+.about-face{grid-area:1/1;min-width:0;backface-visibility:hidden}
+.about-back{transform:rotateY(180deg)}
+.wall-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-4);margin:0 0 var(--space-6)}
+.wall-head h3{font-size:var(--text-lg);line-height:var(--leading-snug)}
+.wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-6) var(--space-4);margin:0;padding:0;list-style:none}
+.wall a{display:grid;gap:var(--space-1);text-decoration:none}
+.wall picture{display:block;aspect-ratio:var(--shot-ratio);overflow:hidden;border:var(--line) solid var(--color-border);border-radius:var(--radius);background:var(--color-surface)}
+.wall img{display:block;width:100%;height:100%;object-fit:cover}
+.wall b{margin-top:var(--space-1);font-size:var(--text-sm);line-height:var(--leading-snug)}
+.wall a:hover b{text-decoration:underline;text-decoration-thickness:var(--underline-hover);text-underline-offset:var(--underline-offset)}
+.wall span{font-size:var(--text-xs);line-height:var(--leading-snug);color:var(--color-text-muted)}
+.wall-play{margin-top:var(--space-6)}
+/* With motion, on a wide screen, About opens as a scene (main.js adds .scene, and sets --p from 0 to 1 by how far its
+   stage has come down its track; the stage pins under the header for --about-scene of scrolling): the photo starts
+   half as large again in the middle of the stage (--dx, --dy, from its place) and settles there in the first half of
+   it; from 45%, as it lands, the words come in one after another round it (--w of --n), and the button last. */
+@media screen and (min-width:900px){
+  .intro.scene{height:calc(var(--stage-h) + var(--about-scene))}
+  .scene .intro-stage{position:sticky;top:var(--bar-h);height:var(--stage-h);display:grid;align-items:center}
+  .scene .avatar{--move:clamp(0, var(--p, 0) / .5, 1);position:relative;z-index:2;
+    transform:translate(calc((1 - var(--move)) * var(--dx, 0px)), calc((1 - var(--move)) * var(--dy, 0px))) scale(calc(1 + (1 - var(--move)) * .55))}
+  .scene .intro-text{--flow:clamp(0, (var(--p, 0) - .45) / .5, 1)}
+  .scene .w{opacity:clamp(0, (var(--flow) * (var(--n) + 8) - var(--w)) / 8, 1)}
+  .scene .about-front .flip{opacity:clamp(0, (var(--flow) - .9) * 10, 1)}
+  .scene .about-front .flip:focus-visible{opacity:1}
+}
 .story{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--space-pair);align-items:start}   /* the stills two thirds of the column */
 .story-media{position:sticky;top:calc(var(--bar-h) + var(--space-6));height:calc(100vh - var(--bar-h) - var(--space-12));display:grid}
 .story-media .frame{grid-area:1/1;display:grid;align-items:center;min-height:0;opacity:0;visibility:hidden;
@@ -179,8 +204,8 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
   .story-media{display:none}
   .step{min-height:0;padding:var(--space-10) 0 0}
   .step-media{display:block;margin:0 0 var(--space-6)}
-  .intro{grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:start;gap:var(--space-6)}
-  .intro .avatar{width:min(100%,var(--photo-w-s))}
+  .intro .avatar{width:min(45%,var(--photo-w-s));margin-right:var(--space-4)}
+  .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 /* ---- projects: the filters and count, the featured project at full width, then the listing */
@@ -398,8 +423,10 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   .cursor{animation:none}   /* the cursor, still */
 }
 @media print{
-  .bar,.shot,.cta,.links,.ls-links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.flip,.hint,.typed{display:none}
+  .bar,.shot,.cta,.links,.ls-links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.wrap-tail,.flip,.hint,.typed{display:none}
   .intro{display:block}
+  .about-back,.wall-play{display:none}
+  .about-card.flipped .about-inner{transform:none}
   .hero{min-height:0}
   .project{break-inside:avoid}
   .reveal-on .reveal{opacity:1;transform:none;transition:none}   /* on paper at once, not mid-fade */

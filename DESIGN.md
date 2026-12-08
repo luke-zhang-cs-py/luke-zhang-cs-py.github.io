@@ -141,11 +141,14 @@ for the portfolio alone.
   sentence lights up word by word (from the muted tone to the text colour, AA at every step), the About story swaps
   its pinned still step by step, and the Skills story steps a group at a time, each skill drifting a little through
   its group's step. Reduced motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
-- **About** opens with the photo (340px wide, 270px on a phone; never past its own 360px) right beside the who-am-I
-  text, the pair centred in the column. The photo is a card: its button below it ("See my projects running"), or a
-  click on it, turns it over round its upright axis to every project's demo GIF running, two to a row, each titled at
-  its foot (the GIFs load only once it's first turned); again, and it's the photo. With reduced motion it turns at
-  once and the demos wait for one Play button. Then the scroll story of focus areas and stills follows, the stills taking two
+- **About** opens on the photo, a circle (340px across, 160px on a phone; never past its own 360px) at the start of
+  the who-am-I text, which wraps round its curve and on under it. With motion, on a wide screen, it's a scene: the
+  stage pins under the header for `--about-scene` of scrolling, the photo starts half as large again in the middle of
+  the window and settles into its place in the first half, and then the words come in round it one after another,
+  the button last. The whole of it turns over, round its upright axis, by "See all my projects" at the foot of the text,
+  to every project: its demo GIF running in the 16:10 frame, its title (a link to it in Projects) and what it is, four
+  to a row (two on a phone); the GIFs load only once it's first turned, and "Back to me" turns it back. With reduced
+  motion there's no scene, it turns at once and the demos wait for one Play button. Then the scroll story of focus areas and stills follows, the stills taking two
   thirds of the width beside the steps. **Skills** are drawn, with nothing to open: each group is a
   176px circle holding its name alone (no count), and its skills hang below it in 112px circles (sized for the
   longest word in mono; a longer one gets a soft hyphen). The branches are hairlines in the strong border tone: a trunk

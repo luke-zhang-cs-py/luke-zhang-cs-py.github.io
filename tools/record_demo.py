@@ -2,8 +2,8 @@
 
     python tools/record_demo.py [url] [--out file.gif]      (default: the published site, docs/demo.gif)
 
-One browser, real waits, in dark mode throughout: the page loads on the hero, its name typed in; About shows the
-photo beside the text, turns it over to every project's demo running and back, then its story steps through each focus area's still; the featured
+One browser, real waits, in dark mode throughout: the page loads on the hero, its name typed in; About's photo
+settles into place as the text flows in round it, and the whole of it turns over to every project running and back, then its story steps through each focus area's still; the featured
 project plays its demo; two rows of the projects listing open in turn on theirs; Skills, a story,
 steps from its first group to the next three, each caught growing in; and the page ends on contact. Frames are captured
 at 1440x900 and saved at 880x550, the same shape.
@@ -23,7 +23,7 @@ DEMO_FRAMES, DEMO_FRAME_MS = 3, 300    # frames captured on a project, so its ow
 GLIDE = {"section": 4, "step": 2}
 # the name typed in as the page loads, caught as it happens: TYPE_FRAMES frames TYPE_MS apart, from when the fonts are in
 TYPE_FRAMES, TYPE_MS = 8, 160
-# About's card turned over to every project's demo: CARD_FRAMES frames CARD_MS apart, the first caught mid-turn
+# About turned over to every project running: CARD_FRAMES frames CARD_MS apart, the first caught mid-turn
 CARD_FRAMES, CARD_MS = 3, 450
 ROWS_OPENED = ("#ipo", "#faces")   # the rows of the projects listing the recording opens, in page order
 # Skills is a story: after its heading, its first group arriving under it, the steps the recording glides to (0 is the
@@ -71,6 +71,13 @@ def story_at(pg, at):
                        "(document.getElementById('skillTrack'))")
 
 
+def scene_end(pg):
+    """Where the page has to be for About's scene to be done: its track's place in the layout, less its stage's sticky
+    top, plus all of its travel."""
+    return pg.evaluate("(scene => { let y = 0; for (let e = scene; e; e = e.offsetParent) y += e.offsetTop; const s = document.getElementById('introStage');"
+                       " return y - parseFloat(getComputedStyle(s).top) + scene.offsetHeight - s.offsetHeight; })(document.getElementById('intro'))")
+
+
 def grow(frames, pg):
     """A group arriving in the Skills story: caught as it grows in, then once it has settled."""
     for _ in range(GROW_FRAMES):
@@ -103,15 +110,17 @@ def record(url):
             pg.evaluate(f"window.scrollTo(0, {y})"); pg.wait_for_timeout(150)
         # a closed row's GIF waits for its row to open; asked for now, it's there when the row opens on camera
         pg.evaluate("document.querySelectorAll('.shot img').forEach(i => { i.loading = 'eager'; })")
-        # the card's back is built on its first turn: turned and back now, so its GIFs are in before it turns on camera
-        pg.click("#flipCard"); pg.click("#flipCard")
+        # About's back is built on its first turn: turned and back now, so its GIFs are in before it turns on camera
+        pg.click("#flipCard"); pg.click("#flipBack")
         # a function, not a bare expression: Playwright evals an expression in the page, which its CSP refuses
-        pg.wait_for_function("() => [...document.querySelectorAll('.shot img, .story-media img, .card-demos img')].every(i => i.complete && i.naturalWidth)", timeout=90000)
+        pg.wait_for_function("() => [...document.querySelectorAll('.shot img, .story-media img, .wall img')].every(i => i.complete && i.naturalWidth)", timeout=90000)
         pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(600)
 
         grab(frames, pg, HOLD_MS["intro"])
-        glide(frames, pg, top_of(pg, "#about")); dwell(frames, pg, 1, HOLD_MS["section"])
-        pg.click("#flipCard"); dwell(frames, pg, CARD_FRAMES, CARD_MS); pg.click("#flipCard")   # the card over, its demos running, and back
+        # About's scene: in at the section, the photo large; on to its end, the photo in place and the text round it
+        glide(frames, pg, top_of(pg, "#about")); dwell(frames, pg, 1, HOLD_MS["step"])
+        glide(frames, pg, scene_end(pg), GLIDE["step"]); dwell(frames, pg, 1, HOLD_MS["section"])
+        pg.click("#flipCard"); dwell(frames, pg, CARD_FRAMES, CARD_MS); pg.click("#flipBack")   # over to every project running, and back
         for i in range(1, pg.evaluate("document.querySelectorAll('.step').length") + 1):
             glide(frames, pg, middle_of(pg, f".step:nth-child({i})"), GLIDE["step"]); dwell(frames, pg, 1, HOLD_MS["step"])
         glide(frames, pg, top_of(pg, "#projects")); dwell(frames, pg, DEMO_FRAMES, DEMO_FRAME_MS)   # the featured project's demo
