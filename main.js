@@ -769,7 +769,8 @@ var THEMES = ['dark', 'light'];
 
   // ---- About's scene (with motion; styles.css draws it on a wide screen only, from --p): how far its stage has come
   // down its track, 0 to 1. The photo starts large in the middle of the stage: how far that is from its place
-  // (--dx, --dy) is measured from the layout, and again on a resize.
+  // (--dx, --dy) is measured from the layout, again on a resize, and whenever the intro's own size changes (its fonts
+  // arriving reflow it, and the stage centres it anew).
   if (!reducedMotion) {
     var intro = $('intro'), introStage = $('introStage'), avatar = $('avatar');
     intro.classList.add('scene');
@@ -779,6 +780,7 @@ var THEMES = ['dark', 'light'];
     };
     aim();
     window.addEventListener('resize', aim);
+    new ResizeObserver(aim).observe(aboutCard);
     onFrame.push(function () {
       var travel = Math.max(intro.offsetHeight - introStage.offsetHeight, 1);
       intro.style.setProperty('--p', Math.min(Math.max((introStage.getBoundingClientRect().top - intro.getBoundingClientRect().top) / travel, 0), 1).toFixed(3));
