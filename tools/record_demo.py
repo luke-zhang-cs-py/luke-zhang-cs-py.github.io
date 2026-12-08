@@ -4,8 +4,8 @@
 
 One browser, real waits, in dark mode throughout: the page loads on the hero; About shows the
 photo beside the text, then its story steps through each focus area's still; the featured
-project plays its demo; two rows of the projects listing open in turn on theirs; Skills goes
-down its groups a row at a time, their skills drifting as they pass; and the page ends on contact. Frames are captured
+project plays its demo; two rows of the projects listing open in turn on theirs; Skills, a story,
+steps from its first group to the next three, each caught growing in; and the page ends on contact. Frames are captured
 at 1440x900 and saved at 880x550, the same shape.
 """
 import io, pathlib, sys
@@ -22,9 +22,11 @@ DEMO_FRAMES, DEMO_FRAME_MS = 3, 300    # frames captured on a project, so its ow
 # the short ones keeps the GIF under 4 MB.
 GLIDE = {"section": 4, "step": 2}
 ROWS_OPENED = ("#ipo", "#faces")   # the rows of the projects listing the recording opens, in page order
-# after the Skills heading (and the first row of groups under it), the groups the recording glides to, a row at a time:
-# the first of each later row, two groups to a row in its window
-SKILL_STOPS = (3, 5, 7)
+# Skills is a story: after its heading, its first group arriving under it, the steps the recording glides to (0 is the
+# first group's), half-way through each; every arrival caught growing in, GROW_FRAMES frames GROW_MS apart, then once
+# it has settled (the last skill starts 680 ms in and takes --duration-slow)
+SKILL_STEPS = (1, 2, 3)
+GROW_FRAMES, GROW_MS = 4, 220
 
 
 def parse_args(argv):
@@ -55,6 +57,22 @@ def top_of(pg, sel, offset=70):
 def middle_of(pg, sel):
     """Where the page has to be for sel's middle to sit at the middle of the window (an About step is then shown)."""
     return pg.evaluate(f"(e => e.getBoundingClientRect().top + scrollY + e.offsetHeight / 2 - innerHeight / 2)(document.querySelector('{sel}'))")
+
+
+def story_at(pg, at):
+    """Where the page has to be for the Skills story to have come `at` groups down its track (k + .5: half-way through
+    group k's step): the track's place in the layout, less the stage's sticky top, plus that share of its travel."""
+    return pg.evaluate("(track => { let y = 0; for (let e = track; e; e = e.offsetParent) y += e.offsetTop; const s = document.getElementById('skillStage');"
+                       f" return y - parseFloat(getComputedStyle(s).top) + (track.offsetHeight - s.offsetHeight) * {at} / document.querySelectorAll('.skill').length; }})"
+                       "(document.getElementById('skillTrack'))")
+
+
+def grow(frames, pg):
+    """A group arriving in the Skills story: caught as it grows in, then once it has settled."""
+    for _ in range(GROW_FRAMES):
+        pg.wait_for_timeout(GROW_MS)
+        grab(frames, pg, GROW_MS)
+    dwell(frames, pg, 1, HOLD_MS["step"])
 
 
 def dwell(frames, pg, count, ms, gap=250):
@@ -91,10 +109,10 @@ def record(url):
             # off the list: a pointer left there would rest on each row the next glide carries past it, and a row
             # the pointer rests on opens (the listing's hover), so rows nobody chose would open on camera
             pg.mouse.move(0, 0)
-        # to the heading, with the first row of groups under it, then a row at a time, the skills drifting as they glide
-        glide(frames, pg, top_of(pg, "#skillsTitle", 90)); dwell(frames, pg, 1, HOLD_MS["section"])
-        for n in SKILL_STOPS:
-            glide(frames, pg, top_of(pg, f".skill:nth-child({n})", 90), GLIDE["step"]); dwell(frames, pg, 1, HOLD_MS["step"])
+        # Skills: to its heading, the first group arriving under it, then a step at a time, each group growing in
+        glide(frames, pg, top_of(pg, "#skillsTitle", 90)); grow(frames, pg)
+        for k in SKILL_STEPS:
+            glide(frames, pg, story_at(pg, k + .5), GLIDE["step"]); grow(frames, pg)
         glide(frames, pg, pg.evaluate("document.body.scrollHeight - innerHeight")); dwell(frames, pg, 1, HOLD_MS["end"])
         b.close()
     return frames

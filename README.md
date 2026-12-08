@@ -45,7 +45,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 120 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 122 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -80,11 +80,14 @@ python tools/make_og.py           # re-render og.png, the link-preview image
   into the URL, and Back to top appearing past the first screen;
 - the featured case study, the category filter, the skill groups' drawing, the command palette by keyboard
   and mouse, and the contact form;
+- Skills as a story: nothing shown until it's in view, then the stage pinned under the header and each step of the
+  scroll showing its own group, the index marking it; the group arriving growing in, circle first and then its skills one
+  after another, and a step back bringing the one before back; with reduced motion no story, every group at once;
 - each skill group's drawing at every width: its circle (its name alone) and its skills' circles round, none touching,
   every line of text inside its circle, and the branches joined up from the group to each skill; two groups to a row
   only where both fit; on a phone, each group's skills round the lower half of its circle and no group over 320px
-  tall; and the skills drifting with the scroll, each by its own amount up to 10px, still drawn cleanly at the
-  furthest;
+  tall; and the skills drifting through their group's step, each by its own amount up to 10px, still drawn cleanly
+  at the furthest;
 - blocked storage, no IntersectionObserver, no scroll-driven animations (the script drives the hero and the progress
   bar instead), a clipboard that refuses, and content edited down (no photo, a link or a figure missing);
 - WCAG AA contrast for every piece of text, in dark and light;

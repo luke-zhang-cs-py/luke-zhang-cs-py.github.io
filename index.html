@@ -109,8 +109,15 @@
     <section class="section" id="skills" aria-labelledby="skillsTitle" data-reveal>
       <p class="label">skills</p>
       <h2 class="title" id="skillsTitle">Technical skills</h2>
-      <!-- (main.js) each group a large circle with its name, its skills small circles hanging below it on branches -->
-      <ul class="skills" id="skillList" data-reveal-items></ul>
+      <!-- (main.js) each group a large circle with its name, its skills small circles hanging below it on branches. With
+           motion, a story: the stage pins under the header and the scroll steps it through the groups one at a time, the
+           index beside it marking how far it has got -->
+      <div class="skill-track" id="skillTrack">
+        <div class="skill-stage" id="skillStage">
+          <ol class="skill-index" id="skillIndex" aria-hidden="true"></ol>
+          <ul class="skills" id="skillList"></ul>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="contact" aria-labelledby="contactTitle" data-reveal>

@@ -69,6 +69,9 @@
   --progress-h:3px;        /* the reading-progress bar across the top */
   --parallax-max:72px;     /* the hero's dot grid drifts at half the scroll speed, this far at most */
   --float-max:10px;        /* how far a skill's circle drifts with the scroll, at most */
+  /* the Skills story: the pinned stage (the window below the header), how far the page scrolls for each group, the
+     index's column beside the stage, and the wait between one part of a group growing out and the next */
+  --stage-h:calc(100svh - var(--bar-h)); --skill-step:50svh; --index-w:15rem; --grow-step:120ms;
   --hover-intent:200ms;    /* how long the pointer rests on a project row before it opens */
 }
 /* on a phone the Skills circles are smaller, the skills' names in --text-xs: their longest word still on a line of its
