@@ -100,6 +100,7 @@ class Coverage:
         s, scripts = self.sessions[pg] if keep else self.sessions.pop(pg)
         for script in s.send("Profiler.takePreciseCoverage")["result"]:
             url, at = scripts.get(script["scriptId"], (None, 0))
+            url = (url or "").split("?")[0]   # its fingerprint stamp (tools/stamp_assets.py) aside
             if url not in OWN_SCRIPTS: continue
             src = s.send("Debugger.getScriptSource", {"scriptId": script["scriptId"]})["scriptSource"]
             self.at[src] = (OWN_SCRIPTS[url], at)
@@ -240,6 +241,12 @@ def check_files():
     check("the favicon, link-preview image and 404 page exist", all((ROOT / f).is_file() for f in ("favicon.svg", "og.png", "404.html")))
     size = Image.open(ROOT / "og.png").size
     check("the link-preview image is 1200 x 630, as its tags say", size == (1200, 630), size)
+    # every stylesheet and script a page loads under a name that changes when it does, so a reload fetches the new one
+    sys.path.insert(0, str(ROOT / "tools")); import stamp_assets
+    pages = {name: (ROOT / name).read_text(encoding="utf-8") for name in stamp_assets.PAGES}
+    stale = [name for name, html in pages.items() if html.count("?v=") < 3 or stamp_assets.stamp(html) != html]
+    check("every stylesheet and script the pages load is stamped with ?v= and its current fingerprint, so a change reaches a "
+          "returning visitor at once rather than after the browser's 10 minutes (tools/stamp_assets.py)", not stale, stale)
 
 
 def check_structure(pg):
@@ -572,7 +579,7 @@ def check_script_fails(browser):
     """JavaScript on, but main.js never arrives (a dropped connection, a blocked file): theme.js has run, and
     nothing may be left hidden waiting for a reveal that will never come."""
     context = browser.new_context(viewport={"width": 1280, "height": 900}, color_scheme="dark")
-    context.route(lambda url: url.endswith("/main.js"), lambda route: route.abort())
+    context.route(lambda url: url.split("?")[0].endswith("/main.js"), lambda route: route.abort())
     pg = context.new_page()
     pg.goto(PAGE); pg.wait_for_timeout(300)
     seen = pg.evaluate("[typeof PROFILE, document.documentElement.className]")

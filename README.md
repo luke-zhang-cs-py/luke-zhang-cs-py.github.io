@@ -45,11 +45,12 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 128 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 129 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
 python tools/make_og.py           # re-render og.png, the link-preview image
+python tools/stamp_assets.py      # after changing a stylesheet or script: re-stamp the pages' links to it (?v=)
 ```
 
 `check_site.py` covers:
@@ -77,6 +78,8 @@ python tools/make_og.py           # re-render og.png, the link-preview image
   JavaScript off or `main.js` failing to load;
 - the reading-progress bar, both as a CSS scroll-driven animation and as the script's fallback;
 - the link-preview tags;
+- every stylesheet and script the pages load stamped with its current fingerprint (`?v=`), so a change shows on the
+  next reload rather than after the browser's cached copy expires;
 - the About photo as a card turning over to every project's demo running (by its button, back by a click, over
   again from the keyboard; at once with reduced motion, the demos waiting for Play; and on a phone);
 - the name typed in as the page loads (its file typed at the prompt, then the name printed a letter at a time), and

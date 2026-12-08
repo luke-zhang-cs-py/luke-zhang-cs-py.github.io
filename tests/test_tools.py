@@ -5,7 +5,7 @@ fake PIL before each tool is imported, and the fakes record what the tool asked 
 
     python -m coverage run -m pytest -q tests && python -m coverage report
 """
-import contextlib, importlib.util, pathlib, re, sys, types
+import contextlib, hashlib, importlib.util, pathlib, re, sys, types
 
 import pytest
 
@@ -287,3 +287,32 @@ def test_a_full_run_writes_a_gif(fakes, tmp_path):
     out = tmp_path / "demo.gif"
     rec.main(["https://example.test/", "--out", str(out)])
     assert out.read_bytes().startswith(b"GIF89a")
+
+
+# ---------------------------------------------------------------- stamp_assets.py
+def test_stamp_assets_stamps_the_sites_own_files_with_their_fingerprints_once(tmp_path, capsys):
+    tool = load("stamp_assets")
+    crlf, lf = bytes([13, 10]), bytes([10])
+    (tmp_path / "a.css").write_bytes(b"x{}" + crlf)   # a Windows checkout's line endings: fingerprinted as git stores them
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "b.js").write_bytes(b"y()" + lf)
+    fp = lambda b: hashlib.sha256(b).hexdigest()[:10]
+    (tmp_path / "index.html").write_text('<link rel="stylesheet" href="a.css"><script src="d/b.js?v=0ad"></script>'
+                                         '<link href="https://x.test/c.css"><a href="#top">', encoding="utf-8")
+    (tmp_path / "404.html").write_text('<link rel="stylesheet" href="/a.css">', encoding="utf-8")
+    tool.main(tmp_path)
+    # each of its own stamped (an old stamp replaced), another site's file and a link left alone
+    assert (tmp_path / "index.html").read_text(encoding="utf-8") == (
+        '<link rel="stylesheet" href="a.css?v=%s"><script src="d/b.js?v=%s"></script><link href="https://x.test/c.css"><a href="#top">'
+        % (fp(b"x{}" + lf), fp(b"y()" + lf)))
+    assert (tmp_path / "404.html").read_text(encoding="utf-8") == '<link rel="stylesheet" href="/a.css?v=%s">' % fp(b"x{}" + lf)
+    tool.main(tmp_path)   # run again: nothing left to do
+    assert capsys.readouterr().out.splitlines() == ["stamped index.html", "stamped 404.html", "current index.html", "current 404.html"]
+
+
+def test_the_sites_pages_are_stamped_now():
+    # what tests/check_site.py holds them to as well: run tools/stamp_assets.py after changing a stylesheet or script
+    tool = load("stamp_assets")
+    for name in tool.PAGES:
+        html = (ROOT / name).read_text(encoding="utf-8")
+        assert html.count("?v=") >= 3 and tool.stamp(html) == html, name
