@@ -226,6 +226,7 @@ kbd{font:var(--text-xs) var(--font-mono);border:var(--line) solid var(--color-bo
   .playing .step.on[data-in="blur"]{animation-name:step-blur}
 }
 @keyframes step-fade{from{opacity:0;transform:scale(.94)}}
+@keyframes type-in{from{opacity:0}}
 @keyframes step-slide{from{opacity:0;transform:translateX(12%)}}
 @keyframes step-rise{from{opacity:0;transform:translateY(12%)}}
 @keyframes step-iris{from{clip-path:circle(0 at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
@@ -298,36 +299,50 @@ details.inside summary:hover{color:var(--color-text-primary)}
 }
 
 /* ---- skills: each group a large circle with its name, its skills small circles hanging below it on
-   hairline branches: a trunk from the circle's foot to a bar, and from the bar a drop to each skill. They hang
+   branches, all drawn in a white pencil crayon: a trunk from the circle's foot to a bar, and from the bar a drop to each skill. They hang
    alternately high and low, so neighbours can share width without touching; main.js sets the step between them (--s)
    and how far the low ones hang (--h) from the column's width. Two groups to a row where the column holds two. */
 .skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--skill-cell)),1fr));gap:var(--space-12);margin:0;padding:0;list-style:none}
 .skill{--top:calc(var(--hub) + 2 * var(--space-4));position:relative;isolation:isolate;height:calc(var(--top) + var(--h) + var(--bubble))}
 .hub{position:absolute;top:0;left:calc(50% - var(--hub) / 2);z-index:1;width:var(--hub);height:var(--hub);display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:var(--space-4);text-align:center;border:var(--line) solid var(--color-border-strong);border-radius:50%;background:var(--color-bg)}
+  padding:var(--space-4);text-align:center;border-radius:50%;background:var(--color-bg)}
 .hub h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
+/* the crayon: --draw (0 to 1) is how much of a part is drawn and --typed how much of a name is typed, all of it but in
+   the Skills story (below), where the drawing plays; --hk and --sk, how far a group's circle and each skill have got
+   there. Registered, so each is a number (the checks read them) and starts at 1. */
+@property --draw{syntax:'<number>';inherits:true;initial-value:1}
+@property --typed{syntax:'<number>';inherits:true;initial-value:1}
+@property --hk{syntax:'<number>';inherits:true;initial-value:1}
+@property --sk{syntax:'<number>';inherits:true;initial-value:1}
+.crayon{position:absolute;width:0;height:0;overflow:hidden}   /* its filters only: not display:none, which some browsers won't filter by */
+/* each circle's outline a ring of its own over its fill, in the crayon, drawn round from the top as --draw goes 0 to 1 */
+.hub::after,.skill li > span::after{content:"";position:absolute;inset:0;border-radius:50%;border:var(--pencil-w) solid var(--color-text-primary);
+  filter:url(#pencil);pointer-events:none;-webkit-mask:conic-gradient(#000 calc(var(--draw) * 360deg), transparent 0);mask:conic-gradient(#000 calc(var(--draw) * 360deg), transparent 0)}
+/* a name typed in: each letter shown once the typing has reached it */
+.type i{font-style:normal;opacity:clamp(0, (var(--typed) * var(--len) - var(--c)) * 1000, 1)}
 /* the branches: the trunk; the bar, from the first skill's drop to the last's; and each drop, from the bar to its
-   skill's middle, under its circle (whose fill hides the rest, wherever the circle has drifted) */
-.skill::before,.skill ul::before,.skill li::before{content:"";position:absolute;border:0 solid var(--color-border-strong)}
-.skill::before{left:50%;top:var(--hub);height:var(--space-4);border-left-width:var(--line)}
+   skill's middle, under its circle (whose fill hides the rest); each a line of the crayon */
+.skill::before,.skill ul::before,.skill li::before{content:"";position:absolute;border:0 solid var(--color-text-primary);filter:url(#pencil-line)}
+.skill::before{left:50%;top:var(--hub);height:var(--space-4);border-left-width:var(--pencil-w)}
 .skill ul{margin:0;padding:0;list-style:none;font:var(--text-sm)/var(--leading-snug) var(--font-mono)}
-.skill ul::before{top:calc(var(--hub) + var(--space-4));left:calc(50% - (var(--n) - 1) * var(--s) / 2);width:calc((var(--n) - 1) * var(--s));border-top-width:var(--line)}
+.skill ul::before{top:calc(var(--hub) + var(--space-4));left:calc(50% - (var(--n) - 1) * var(--s) / 2);width:calc((var(--n) - 1) * var(--s));border-top-width:var(--pencil-w)}
 /* a skill's place: --i steps across, centred under the group, every other one --h lower */
 .skill li{--low:mod(var(--i),2);position:absolute;left:calc(50% + (var(--i) - (var(--n) - 1) / 2) * var(--s) - var(--bubble) / 2);top:calc(var(--top) + var(--low) * var(--h));
   width:var(--bubble);height:var(--bubble)}
-.skill li::before{left:50%;bottom:50%;height:calc(var(--space-4) + var(--low) * var(--h) + var(--bubble) / 2);border-left-width:var(--line)}
+.skill li::before{left:50%;bottom:50%;height:calc(var(--space-4) + var(--low) * var(--h) + var(--bubble) / 2);border-left-width:var(--pencil-w)}
 /* the circle. A word too long for a line of it breaks at its soft hyphen (SKILLS, main.js) */
-.skill li span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 var(--space-1);text-align:center;
-  border:var(--line) solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-text-primary)}
+.skill li > span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 var(--space-1);text-align:center;
+  border-radius:50%;background:var(--color-surface);color:var(--color-text-primary)}
 /* ---- the Skills story (main.js adds .skill-story to the track unless motion is unwelcome). The track is the stage's height
    and a --skill-step of scrolling for each group; the stage pins under the header for all of it and shows one group,
    the one the scroll has reached, beside the index of them all. The scroll picks the group, but the drawing doesn't
-   follow the scroll: main.js plays it there in time, setting each group's --in (0 to 1: how far it has grown in) and
-   --out (0 to 1: how far it has gone), and everything here is drawn from those two, each part eased (smoothstep, the
-   --t*--t*(3-2*--t)). A change: over its first .3, the group leaving rises and fades, all at once; from .2, the one
-   arriving rises into place, then its circle, its trunk, its bar and its skills, one after another, each growing out
-   along its branch. Played backwards, it's the same frames in reverse. On screens only: on paper every group is
-   there, flat. */
+   follow the scroll: main.js plays it there in time, setting each group's --in (0 to 1: how far it has come in) and
+   --out (0 to 1: how far it has gone), and everything here is drawn from those two, each stroke eased (smoothstep, the
+   --q*--q*(3-2*--q)). A change: over its first .3 the group leaving goes, all at once; from .15 the one arriving comes,
+   each its own way (data-in, from main.js: rise, slide, iris, zoom, wipe, turn or blur, the leaving one going on the
+   same way); then, in the crayon, its circle drawn round and its name typed in it, its trunk and its bar drawn, and its
+   skills one after another, each its drop, its circle and its name. Played backwards, it's the same frames in
+   reverse: the names untyped, the strokes rubbed back. On screens only: on paper every group is there, flat. */
 .skill-index{display:none}
 @media screen{
   .skill-story{height:calc(var(--stage-h) + var(--groups) * var(--skill-step))}
@@ -339,16 +354,33 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .skill-story .skill-index li.on{color:var(--color-text-primary);font-weight:var(--weight-bold)}
   .skill-story .skills{position:relative;display:block;height:100%}
   .skill-story .skill{position:absolute;left:0;right:0;top:50%;translate:0 -50%;scale:var(--fit, 1);   /* --fit: under 1 only where the stage is too short for it */
-    --e:clamp(0, (var(--in, 0) - .2) / .2, 1); --x:clamp(0, var(--out, 0) / .3, 1);
+    --e:clamp(0, (var(--in, 0) - .15) / .15, 1); --x:clamp(0, var(--out, 0) / .3, 1);
     --ee:calc(var(--e) * var(--e) * (3 - 2 * var(--e))); --xx:calc(var(--x) * var(--x) * (3 - 2 * var(--x)));
-    opacity:calc(var(--ee) * (1 - var(--xx)));transform:translateY(calc((1 - var(--ee) - var(--xx)) * var(--reveal-shift)))}
-  .skill-story .hub{--t:clamp(0, (var(--in, 0) - .25) / .2, 1);--tt:calc(var(--t) * var(--t) * (3 - 2 * var(--t)));
-    opacity:var(--tt);transform:scale(calc(.9 + .1 * var(--tt)))}
-  .skill-story .skill::before{--t:clamp(0, (var(--in, 0) - .4) / .12, 1);transform:scaleY(calc(var(--t) * var(--t) * (3 - 2 * var(--t))));transform-origin:50% 0}
-  .skill-story .skill ul::before{--t:clamp(0, (var(--in, 0) - .5) / .12, 1);transform:scaleX(calc(var(--t) * var(--t) * (3 - 2 * var(--t))))}
-  /* the skills one after another, from .6 to the end, each over .15 */
-  .skill-story .skill li{--t:clamp(0, (var(--in, 0) - .6 - .25 * var(--i) / max(var(--n) - 1, 1)) / .15, 1);--tt:calc(var(--t) * var(--t) * (3 - 2 * var(--t)));
-    opacity:var(--tt);transform:scale(calc(.6 + .4 * var(--tt)));transform-origin:50% calc(-1 * (var(--space-4) + var(--low) * var(--h)))}
+    --v:calc(1 - var(--ee) - var(--xx));   /* where it is on its way: 1 still to come, 0 there, -1 gone */
+    opacity:calc(var(--ee) * (1 - var(--xx)));transform:translateY(calc(var(--v) * var(--reveal-shift)))}   /* rise */
+  .skill-story .skill[data-in="slide"]{transform:translateX(calc(var(--v) * 12%))}
+  .skill-story .skill[data-in="iris"]{transform:none;clip-path:circle(calc((var(--ee) - var(--xx)) * 110%) at 50% calc(var(--hub) / 2))}
+  .skill-story .skill[data-in="zoom"]{transform:scale(calc(1 - .15 * var(--v)))}
+  .skill-story .skill[data-in="wipe"]{transform:none;clip-path:inset(0 calc((1 - var(--ee)) * 100%) 0 calc(var(--xx) * 100%))}
+  .skill-story .skill[data-in="turn"]{transform:perspective(1600px) rotateY(calc(var(--v) * -45deg))}
+  .skill-story .skill[data-in="blur"]{transform:none;filter:blur(calc((1 - var(--ee) + var(--xx)) * 12px))}
+  /* the group's circle drawn round, then its name typed in it; its trunk, then its bar */
+  .skill-story .hub{--hk:clamp(0, (var(--in, 0) - .2) / .3, 1)}
+  .skill-story .hub::after{--q:clamp(0, var(--hk) / .6, 1);--draw:calc(var(--q) * var(--q) * (3 - 2 * var(--q)))}
+  .skill-story .hub h3{--typed:clamp(0, (var(--hk) - .45) / .55, 1)}
+  .skill-story .skill::before{--q:clamp(0, (var(--in, 0) - .5) / .08, 1);transform:scaleY(calc(var(--q) * var(--q) * (3 - 2 * var(--q))));transform-origin:50% 0}
+  .skill-story .skill ul::before{--q:clamp(0, (var(--in, 0) - .56) / .1, 1);transform:scaleX(calc(var(--q) * var(--q) * (3 - 2 * var(--q))))}
+  /* the skills one after another, from .64 to the end, each over .18 (--sk): its drop down from the bar, its circle
+     filled and drawn round, its name typed in it */
+  .skill-story .skill li{--sk:clamp(0, (var(--in, 0) - .64 - .18 * var(--i) / max(var(--n) - 1, 1)) / .18, 1)}
+  .skill-story .skill li::before{--q:clamp(0, var(--sk) / .3, 1);transform:scaleY(calc(var(--q) * var(--q) * (3 - 2 * var(--q))));transform-origin:50% 0}
+  .skill-story .skill li > span{background:color-mix(in srgb,var(--color-surface) calc(clamp(0, (var(--sk) - .2) / .4, 1) * 100%),transparent)}
+  .skill-story .skill li > span::after{--q:clamp(0, (var(--sk) - .2) / .5, 1);--draw:calc(var(--q) * var(--q) * (3 - 2 * var(--q)))}
+  .skill-story .skill li > span{--typed:clamp(0, (var(--sk) - .45) / .55, 1)}
+  /* as Skills arrives, its label and heading type themselves in, and the index down its list */
+  /* (each letter hidden only until its moment, then simply there: no fill after, which a float's rounding could leave short) */
+  .reveal-on #skills > .label.in .type i,.reveal-on #skills > .title.in .type i{animation:type-in 1ms linear calc(200ms + var(--c) * 45ms) backwards}
+  .reveal-on .skill-track.in .skill-index .type i{animation:type-in 1ms linear calc(600ms + var(--row) * 160ms + var(--c) * 30ms) backwards}
 }
 /* where the column can't hold the index beside a group's widest form, the index is a row of ticks above the stage,
    the groups done and the one on filled in */
@@ -388,8 +420,9 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .skill ul{font-size:var(--text-xs)}
   .skill li{--a:calc(var(--from) + var(--i) * var(--step));left:calc(50% + sin(var(--a)) * var(--r) - var(--bubble) / 2);
     top:calc(var(--lift) + var(--hub) / 2 + cos(var(--a)) * var(--r) - var(--bubble) / 2)}
-  .skill li::before{top:50%;bottom:auto;width:var(--r);height:0;border-left-width:0;border-top-width:var(--line);transform-origin:0 0;transform:rotate(calc(-90deg - var(--a)))}
-  .skill-story .skill li{transform-origin:calc(50% - sin(var(--a)) * var(--r)) calc(50% - cos(var(--a)) * var(--r))}   /* out of the group's circle */
+  .skill li::before{top:50%;bottom:auto;width:var(--r);height:0;border-left-width:0;border-top-width:var(--pencil-w);transform-origin:0 0;transform:rotate(calc(-90deg - var(--a)))}
+  /* drawn out from the group's circle: the line's far end there, so it grows back from it */
+  .skill-story .skill li::before{transform-origin:0 0;transform:rotate(calc(-90deg - var(--a))) translateX(calc((1 - var(--q)) * var(--r))) scaleX(var(--q))}
 }
 
 /* ---- contact: the ways to reach me, and a form that hands the message to your mail app */
@@ -486,8 +519,8 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   /* the skills, on paper, as the plain lists they are: each group's name, then its skills on a line */
   .skills{display:block}
   .skill{height:auto;padding:var(--space-4) 0 0;break-inside:avoid}
-  .skill::before,.skill ul::before,.skill li::before{display:none}
-  .hub,.skill li,.skill li span{position:static;width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;transform:none;text-align:left}
+  .skill::before,.skill ul::before,.skill li::before,.hub::after,.skill li > span::after{display:none}
+  .hub,.skill li,.skill li > span{position:static;width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;transform:none;text-align:left}
   .hub{display:block}
   .skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6)}
 }

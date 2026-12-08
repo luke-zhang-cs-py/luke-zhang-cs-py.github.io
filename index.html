@@ -32,8 +32,8 @@
 }
 </script>
 <link rel="stylesheet" href="design/fonts.css?v=423bef1d9e">
-<link rel="stylesheet" href="tokens.css?v=14a4ccadd5">
-<link rel="stylesheet" href="styles.css?v=575c7584d7">
+<link rel="stylesheet" href="tokens.css?v=a79b0c5d25">
+<link rel="stylesheet" href="styles.css?v=5f924af050">
 </head>
 <body>
 <div class="progress" id="progress" aria-hidden="true"></div>
@@ -152,7 +152,24 @@
   <footer><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to go · <kbd>Esc</kbd> to close</footer>
 </dialog>
 
-<script src="main.js?v=f050fa1715"></script>
+<!-- the white pencil crayon Skills is drawn in (styles.css): a stroke made a little uneven, displaced by broad noise, and
+     grainy, its alpha cut by fine noise, as a crayon leaves it on dark paper; for a line, the grain alone (its box is
+     too narrow to be displaced in) -->
+<svg class="crayon" width="0" height="0" aria-hidden="true" focusable="false">
+  <filter id="pencil" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="4" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="3" xChannelSelector="R" yChannelSelector="G" result="drawn"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="grain"/>
+    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.1" result="tooth"/>
+    <feComposite in="drawn" in2="tooth" operator="in"/>
+  </filter>
+  <filter id="pencil-line" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="grain"/>
+    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.1" result="tooth"/>
+    <feComposite in="SourceGraphic" in2="tooth" operator="in"/>
+  </filter>
+</svg>
+<script src="main.js?v=75703a65b7"></script>
 <noscript><p style="text-align:center;padding:24px">The project list is built by a script. Every project is also on <a href="https://github.com/luke-zhang-cs-py">GitHub</a>.</p></noscript>
 </body>
 </html>

@@ -516,16 +516,29 @@ var SKILLS = [
   });
   applyFilter('All');
 
-  // ---- skills: each group a large circle with its name, its skills small circles hanging below it (styles.css draws
-  // the branches). Where they hang comes from the column's width (hangSkills), and
-  // they drift a little as the page scrolls (with the rest of what follows the scroll, below).
-  $('skillList').innerHTML = SKILLS.map(function (s) {
-    return '<li class="skill" style="--n:' + s[1].length + '"><div class="hub"><h3>' + esc(s[0]) + '</h3></div>' +
-      '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + esc(t) + '</span></li>'; }).join('') + '</ul></li>';
+  // ---- skills: each group a large circle with its name, its skills small circles hanging below it, all drawn in a
+  // white pencil crayon (styles.css). Where they hang comes from the column's width (hangSkills). Every name in
+  // Skills types itself in, a letter at a time: each letter an <i> (--c, its place; the name's length, --len, on the
+  // wrapper) that styles.css shows once the typing reaches it, the name whole beside it for screen readers (unless
+  // they're kept out anyway). With motion, each group arrives its own way, the next of SKILL_IN (styles.css), so no two
+  // in a row arrive alike.
+  function typed(text, unread) {
+    var letters = Array.from(text);
+    return '<span class="type" aria-hidden="true" style="--len:' + letters.length + '">' +
+      letters.map(function (ch, i) { return '<i style="--c:' + i + '">' + esc(ch) + '</i>'; }).join('') + '</span>' +
+      (unread ? '' : '<span class="visually-hidden">' + esc(text) + '</span>');
+  }
+  var SKILL_IN = ['rise', 'slide', 'iris', 'zoom', 'wipe', 'turn', 'blur'];
+  $('skillList').innerHTML = SKILLS.map(function (s, k) {
+    return '<li class="skill" data-in="' + SKILL_IN[k % SKILL_IN.length] + '" style="--n:' + s[1].length + '"><div class="hub"><h3>' + typed(s[0]) + '</h3></div>' +
+      '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + typed(t) + '</span></li>'; }).join('') + '</ul></li>';
   }).join('');
-  // the story's index: each group's number and name (hidden from screen readers, which read the groups themselves)
+  // the section's label and heading, typed in as they arrive (styles.css)
+  [document.querySelector('#skills > .label'), $('skillsTitle')].forEach(function (el) { el.innerHTML = typed(el.textContent); });
+  // the story's index: each group's number and name, typed in down the list as it arrives (hidden from screen
+  // readers, which read the groups themselves)
   $('skillIndex').innerHTML = SKILLS.map(function (s, i) {
-    return '<li><span class="k">' + String(i + 1).padStart(2, '0') + '</span> <span>' + esc(s[0]) + '</span></li>';
+    return '<li style="--row:' + i + '"><span class="k">' + String(i + 1).padStart(2, '0') + '</span> <span>' + typed(s[0], true) + '</span></li>';
   }).join('');
   // with motion, Skills is a story (below, with the rest of what follows the scroll): its stage pins under the header
   // and the scroll steps it through the groups. Set before the groups are spaced, since the stage gives them their width.

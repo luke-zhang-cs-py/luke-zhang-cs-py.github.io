@@ -154,8 +154,10 @@ for the portfolio alone.
   step and shows one at a time, each arriving by a different transition from the step before (fade, slide, rise, iris,
   wipe, turn, blur, in turn); otherwise the steps follow one another. **Skills** are drawn, with nothing to open: each group is a
   176px circle holding its name alone (no count), and its skills hang below it in 112px circles (sized for the
-  longest word in mono; a longer one gets a soft hyphen). The branches are hairlines in the strong border tone: a trunk
-  from the circle's foot to a bar, then a drop from the bar to each skill. The skills alternate high and low so that
+  longest word in mono; a longer one gets a soft hyphen). Everything in it is drawn in a white pencil crayon (the
+  `#pencil` filters in index.html: the text's off-white, a 2px stroke made a little uneven and grainy), the one place
+  the site isn't hairlines and the strong border tone; the circles are rings of it over their fills, and the branches
+  lines of it: a trunk from the circle's foot to a bar, then a drop from the bar to each skill. The skills alternate high and low so that
   neighbours can share width without touching (three across, two below them in the gaps), spaced from the column's
   width. Two groups share a row where the column fits two, otherwise one. On a phone (below 800px), and in a window under 540px tall (a phone
   on its side), the circles are
@@ -169,9 +171,12 @@ for the portfolio alone.
   sits a fifth of the screen higher and a fifth of it further left than centred in its column (`--skill-lift`,
   `--skill-shift`), as far as there's room: the tallest group never within 32px of the header, the stage never past
   the gutter at the screen's edge. The scroll only picks the
-  group; the drawing plays there in time, a `--skill-play` (2.4s) for each change: the group leaving rises and fades
-  over the first third, all at once, and the one arriving rises into place, then its circle, its trunk and bar, and its
-  skills growing out along their branches one after another, each part eased. A scroll back plays the same change
+  group; the drawing plays there in time, a `--skill-play` (3.2s) for each change: the group leaving goes over the
+  first third, all at once, and the one arriving comes in its own way (rise, slide, iris, zoom, wipe, turn or blur, in
+  turn, so never two in a row alike, the one leaving going on the same way); then, in the crayon, its circle is drawn
+  round and its name typed into it a letter at a time, its trunk and bar drawn, and its skills one after another, each
+  its drop, its circle and its name, each stroke eased. As Skills arrives its label and heading type themselves in,
+  and then the index, a row after another. A scroll back plays the same change
   backwards, turning round wherever it has got to; a scroll on past the next group skips the rest of the change playing,
   so only the last plays. Within a step the scroll changes nothing in the drawing. With reduced motion every group is drawn at once, still.
   On paper each group is laid flat as its name and a plain list.

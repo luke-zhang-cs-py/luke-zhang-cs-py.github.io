@@ -47,7 +47,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 133 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 137 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -94,8 +94,10 @@ python tools/stamp_assets.py      # after changing a stylesheet or script: re-st
   and mouse, and the contact form;
 - Skills as a story: nothing shown until it's in view, then the stage pinned under the header and each step of the
   scroll picking its own group, the index marking it; the drawing playing there in time, not with the scroll (the
-  group leaving fades, the one arriving grows in, circle first and then its skills one after another, the last as
-  `--skill-play` ends), a step back playing the same change backwards, a scroll back mid-change turning it round where
+  group leaving goes, the one arriving grows in, circle first and then its skills one after another, the last as
+  `--skill-play` ends), each group arriving its own way, never two in a row alike; every circle and branch drawn in a
+  white pencil crayon, each circle drawn round before its name types itself in it a letter at a time; the heading and
+  the index typing themselves in as Skills arrives; a step back playing the same change backwards, a scroll back mid-change turning it round where
   it is, a scroll on past the next group skipping the rest of the change playing, and the scroll within a step
   changing nothing in the drawing; with reduced motion no story, every group at once;
 - where the Skills stage sits: on a wide screen a fifth of the screen higher and a fifth of it further left than

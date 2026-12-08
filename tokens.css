@@ -49,7 +49,7 @@
   /* Skills: a group's circle; each skill's, wide enough for the longest word on a line of its own; and the narrowest
      a group's column gets (three of its skills across), so two groups share a row only where both fit. --branch: how
      far a skill sits from its group's circle, on a phone, where they go round it */
-  --hub:176px; --bubble:112px; --skill-cell:360px; --branch:var(--space-4);
+  --hub:176px; --bubble:112px; --skill-cell:360px; --branch:var(--space-4); --pencil-w:2px;   /* the crayon's stroke, in Skills */
   --shot-ratio:16 / 10;   /* every project screenshot and still */
 
   /* ---- shape: one radius for everything that draws a box; hairlines, rings and underlines */
@@ -69,7 +69,7 @@
   --parallax-max:72px;     /* the hero's dot grid drifts at half the scroll speed, this far at most */
   /* the Skills story: the pinned stage (the window below the header), how far the page scrolls for each group, the
      index's column beside the stage, and how long its drawing takes to play from one group to the next (main.js) */
-  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --story-step:60svh; --skill-step:50svh; --index-w:15rem; --skill-play:2400ms;
+  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --story-step:60svh; --skill-step:50svh; --index-w:15rem; --skill-play:3200ms;
   /* and from 800px, how much higher and further left than centred in its column the Skills stage sits: a fifth of the
      screen each way, as far as there's room (styles.css) */
   --skill-lift:20svh; --skill-shift:20vw;

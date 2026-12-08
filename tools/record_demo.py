@@ -28,9 +28,9 @@ CARD_FRAMES, CARD_MS = 3, 450
 ROWS_OPENED = ("#ipo", "#faces")   # the rows of the projects listing the recording opens, in page order
 # Skills is a story: after its heading, its first group arriving under it, the steps the recording glides to (0 is the
 # first group's), half-way through each; every arrival caught as it plays, GROW_FRAMES frames GROW_MS apart (the
-# change's --skill-play, 2.4 s, in all), then once it has settled
+# change's --skill-play, 3.2 s, in all), then once it has settled
 SKILL_STEPS = (1, 2, 3)
-GROW_FRAMES, GROW_MS = 6, 400
+GROW_FRAMES, GROW_MS = 7, 460
 
 
 def parse_args(argv):
