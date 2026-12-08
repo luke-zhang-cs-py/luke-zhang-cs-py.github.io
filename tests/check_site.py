@@ -23,7 +23,9 @@ PAGE = (ROOT / "index.html").as_uri()
 OWN_SCRIPTS = {(ROOT / f).as_uri(): f for f in ("theme.js", "main.js")}
 SECTIONS = ["about", "projects", "skills", "contact"]
 SKILL_BLOCKS = 8
-PAGE_BG, AMBER = "#1D1815", "#FFB000"   # the palette's two fixed points (design/palettes.py): the dark page, the one accent
+# the palette's fixed points (design/palettes.py, its owner's template of five reds): the darkest, the dark page; the
+# brightest, whose hue the dark accent keeps; the fourth, the light theme's accent as it stands; and the light page
+PAGE_BG, BRIGHT_RED, LIGHT_ACCENT, LIGHT_BG = "#2A0A07", "#B22A33", "#8A1214", "#FBF5F4"
 MONO_PLACES = ".prompt, .typed, .palette, kbd, .tags, .ls, .skill ul"   # where the terminal's type belongs, and nowhere else
 WIDTHS = (1280, 820, 390, 360)
 DEMOS = 8
@@ -522,8 +524,11 @@ def check_tokens(browser):
     dark = {n: tok("dark", n) for n in ("bg", "accent")}
     light_accent = tok("light", "accent")
     hue = lambda h: (lambda r, g, b: (60 * (((g - b) / (max(r, g, b) - min(r, g, b))) % 6)) if max(r, g, b) == r else None)(*(int(h[i:i + 2], 16) for i in (1, 3, 5)))
-    check("the palette keeps the warm near-black %s as the page and one amber accent %s, deepened in light but the same hue" % (PAGE_BG, AMBER),
-          dark == {"bg": PAGE_BG, "accent": AMBER} and abs(hue(light_accent) - hue(AMBER)) < 3, (dark, light_accent, hue(light_accent), hue(AMBER)))
+    turn = lambda a, b: min(abs(a - b), 360 - abs(a - b))
+    check("the palette is its owner's reds: %s as the page, one accent of the brightest red's hue (%s, lifted to read on the page), and %s "
+          "as the light theme's accent" % (PAGE_BG, BRIGHT_RED, LIGHT_ACCENT),
+          dark["bg"] == PAGE_BG and turn(hue(dark["accent"]), hue(BRIGHT_RED)) < 5 and light_accent == LIGHT_ACCENT,
+          (dark, light_accent, hue(dark["accent"]), hue(BRIGHT_RED)))
     short = {}
     for t in themes:
         short[t] = token_contrast(pg, t)
@@ -546,7 +551,7 @@ def check_no_js(browser):
         getComputedStyle(document.documentElement).colorScheme,
         [...document.querySelectorAll('#themeBtn svg')].map(s => getComputedStyle(s).display).join()]""")
     check("with JavaScript off the page is still themed dark: the class, background, colour-scheme and toggle icon",
-          seen == ["theme-dark", "rgb(29, 24, 21)", "dark", "none,block"], seen)   # svg in a flex box: block
+          seen == ["theme-dark", "rgb(42, 10, 7)", "dark", "none,block"], seen)   # svg in a flex box: block
     fail = contrast_failures(pg)
     check("with JavaScript off, the text that's there meets WCAG AA contrast", not fail, fail[:4])
     check("with JavaScript off nothing waits hidden for a scroll reveal: every element is at full opacity, none moved",
@@ -671,7 +676,7 @@ def check_theme(browser):
     pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="light")
     theme = lambda: pg.evaluate(THEME_NOW)
     toolbar = lambda: pg.evaluate("[...document.querySelectorAll('meta[name=\"theme-color\"]')].map(m => m.content).join()")
-    check("a visitor whose system is light gets the light theme, the browser's toolbar to match", (theme(), toolbar()) == ("light", "#F8F6F5"), (theme(), toolbar()))
+    check("a visitor whose system is light gets the light theme, the browser's toolbar to match", (theme(), toolbar()) == ("light", LIGHT_BG), (theme(), toolbar()))
     pg.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))"); pg.wait_for_timeout(700)
     light_fail = contrast_failures(pg)
     check("light mode: all text meets WCAG AA contrast", not light_fail, light_fail[:4])
@@ -681,7 +686,7 @@ def check_theme(browser):
     pg.emulate_media(color_scheme="light"); pg.wait_for_timeout(400)
     to_light = (theme(), toolbar())
     check("until the visitor picks, a change to the system's setting is followed, both ways",
-          (to_dark, to_light) == (("dark", PAGE_BG), ("light", "#F8F6F5")), (to_dark, to_light))
+          (to_dark, to_light) == (("dark", PAGE_BG), ("light", LIGHT_BG)), (to_dark, to_light))
     check("dark mode: all text meets WCAG AA contrast", not dark_fail, dark_fail[:4])
     before = pg.evaluate("getComputedStyle(document.body).backgroundColor")
     pg.click("#themeBtn"); pg.wait_for_timeout(400)
@@ -694,7 +699,7 @@ def check_theme(browser):
     check("a pick of dark is remembered after a reload, over a light system", theme() == "dark")
     pg.click("#themeBtn"); pg.wait_for_timeout(400)
     check("the button switches back to light, and remembers that too",
-          theme() == "light" and pg.evaluate("localStorage.getItem('theme')") == "light" and toolbar() == "#F8F6F5", toolbar())
+          theme() == "light" and pg.evaluate("localStorage.getItem('theme')") == "light" and toolbar() == LIGHT_BG, toolbar())
     if SHOTS:
         scroll_to(pg, "document.getElementById('projects').getBoundingClientRect().top + scrollY"); pg.wait_for_timeout(1200)
         pg.screenshot(path=SHOTS + "/pf-light.png")
@@ -707,7 +712,7 @@ def check_theme(browser):
     seen = s.evaluate("[document.documentElement.className.match(/theme-\\S+/g).join(), getComputedStyle(document.body).backgroundColor, "
                       "document.getElementById('themeBtn').getAttribute('aria-label')]")
     check("a saved theme that no longer exists falls back to the system's (dark here), with the button offering light",
-          seen == ["theme-dark", "rgb(29, 24, 21)", "Switch to light theme"], seen)
+          seen == ["theme-dark", "rgb(42, 10, 7)", "Switch to light theme"], seen)
     return errors + close_page(s)
 
 
@@ -1021,15 +1026,15 @@ def check_scrolling(browser):
     check("type: body text at 17px with a 1.6 line height and lines of 70 characters at most, six sizes in all, the name the largest text on the page, large headings set tighter",
           all(b == ["17px", "1.60", True] for b in kind["body"]) and len(kind["body"]) >= 5 and not kind["rivals"] and len(kind["sizes"]) <= 6 and all(kind["tight"]),
           (kind["body"][:2], kind["rivals"][:3], kind["sizes"], kind["tight"]))
-    # the amber: on links (the nav's current item among them) and the buttons that are links, and nowhere else
-    amber = pg.evaluate("""(() => { const probe = document.createElement('i'); probe.style.color = 'var(--color-accent)'; document.body.append(probe);
+    # the accent: on links (the nav's current item among them) and the buttons that are links, and nowhere else
+    accent_seen = pg.evaluate("""(() => { const probe = document.createElement('i'); probe.style.color = 'var(--color-accent)'; document.body.append(probe);
         const c = getComputedStyle(probe).color; probe.remove(); const bad = [];
         for (const el of document.querySelectorAll('body, body *')) { if (!el.getClientRects().length) continue; const s = getComputedStyle(el), name = el.className || el.tagName;
           if (s.color === c && !el.matches('a:not(.btn)')) bad.push('text: ' + name);
           if (s.backgroundColor === c && !el.matches('.btn.primary, .skip')) bad.push('background: ' + name);
           if ([s.borderTopColor, s.borderBottomColor].includes(c) && parseFloat(s.borderTopWidth) && !el.matches('.btn.primary')) bad.push('border: ' + name); }
         return [bad, c, getComputedStyle(document.querySelector('.bar nav a[aria-current]') || document.body).color]; })()""")
-    check("the amber accent is only on links (the current nav item among them) and the buttons that are links", not amber[0], amber[0][:4])
+    check("the accent is only on links (the current nav item among them) and the buttons that are links", not accent_seen[0], accent_seen[0][:4])
 
     hero = lambda: pg.evaluate("""[Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42 * 10) / 10,
         Math.round(getComputedStyle(document.getElementById('heroName')).opacity * 100) / 100]""")
@@ -1114,7 +1119,7 @@ def check_scrolling(browser):
     scroll_to(pg, 0); pg.mouse.click(2, 300)   # a click on the page, then Tab, twice: the next two controls
     rings = []
     for _ in range(2):
-        pg.keyboard.press("Tab"); rings.append(pg.evaluate("(s => [document.activeElement.className, s.outlineStyle, s.outlineWidth, s.outlineColor === " + json.dumps(amber[1]) + "])(getComputedStyle(document.activeElement))"))
+        pg.keyboard.press("Tab"); rings.append(pg.evaluate("(s => [document.activeElement.className, s.outlineStyle, s.outlineWidth, s.outlineColor === " + json.dumps(accent_seen[1]) + "])(getComputedStyle(document.activeElement))"))
     check("focus: what Tab reaches gets a 3px ring in the accent", all(r[1:] == ["solid", "3px", True] for r in rings) and rings[0][0] != rings[1][0], rings)
     timing = pg.evaluate("""['a', '.btn', '.chip', '.icon-btn', '.bar nav a', 'details.inside summary'].map(s => [s, getComputedStyle(document.querySelector(s)).transitionDuration.split(',').map(parseFloat)])
         .filter(([, ds]) => !ds.some(d => d >= .15 && d <= .2) || ds.some(d => d > .2 && d !== .3))""")

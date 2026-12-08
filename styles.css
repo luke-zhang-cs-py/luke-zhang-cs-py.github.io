@@ -1,6 +1,6 @@
 /* styles.css -- components. Reads the tokens in tokens.css only; no raw values here.
    Hierarchy comes from type and space (DESIGN.md): hairlines rather than boxes, one radius for everything that draws a
-   box, a shadow only on what floats (the palette), and the amber accent only on links, focus rings and the active nav
+   box, a shadow only on what floats (the palette), and the red accent only on links, focus rings and the active nav
    item. Monospace only where the terminal belongs: the status prompt, the palette, code (kbd) and tech tags, and the
    projects listing, which is terminal output. */
 

@@ -79,36 +79,37 @@
 @media (max-width:799px){ :root{--hub:136px;--bubble:100px;--branch:var(--space-3)} }
 
 /* ---- themes. :where(:root) has no specificity, so it is only the fallback for an <html> carrying no theme class or
-   an unknown one; any .theme-* block wins over it. The colours are design/palettes.json's "portfolio": the warm
-   near-black #1D1815 kept as the page, one amber accent (links, focus rings and the active nav item, nothing else),
-   and a light theme on a neutral off-white, the same amber deepened to pass AA there. */
+   an unknown one; any .theme-* block wins over it. The colours are design/palettes.json's "portfolio": its owner's template
+   of five reds. Dark: the near-black red #2A0A07 as the page, the next as panels, the third as hairlines, and the
+   brightest red's hue, lifted to read on the page, as the one accent (links, focus rings and the active nav item,
+   nothing else). Light: a faint rose off-white page, #2A0A07 as its ink, and the fourth red as its accent. */
 :where(:root),.theme-dark{
   color-scheme:dark;
-  --color-bg:#1D1815;              /* the page */
-  --color-surface:#28211D;         /* panels: the command palette, Back to top, screenshot frames */
-  --color-border:#3A3430;          /* hairlines between things */
-  --color-border-strong:#746D68;   /* a control's edge: 3:1 against bg and surface */
-  --color-text-primary:#EBE7E2;    /* off-white text */
-  --color-text-muted:#B1A9A2;      /* secondary text */
-  --color-accent:#FFB000;          /* amber, like an old terminal's screen */
-  --color-text-on-accent:#1D1815;
-  --color-danger:#E47C72;
-  --color-scrim:rgba(13,10,8,.6);    /* behind the palette dialog: the page, darker */
+  --color-bg:#2A0A07;   /* the page: the template's darkest red */
+  --color-surface:#3D0711;   /* panels: the command palette, Back to top, screenshot frames */
+  --color-border:#6B101A;   /* hairlines between things */
+  --color-border-strong:#C0383E;   /* a control's edge: 3:1 against bg and surface */
+  --color-text-primary:#F3E8E7;   /* off-white text */
+  --color-text-muted:#C4AAA6;   /* secondary text */
+  --color-accent:#E05658;   /* the brightest red, lifted to read on the page */
+  --color-text-on-accent:#2A0A07;
+  --color-danger:#E28D4F;
+  --color-scrim:rgba(18,4,3,.6);    /* behind the palette dialog: the page, darker */
   --shadow-float:0 2px 4px rgba(0,0,0,.35),0 26px 48px -20px rgba(0,0,0,.8);   /* only what floats: the palette */
   --icon-moon:none; --icon-sun:inline;   /* the toggle shows where it will take you */
 }
 .theme-light{
   color-scheme:light;
-  --color-bg:#F8F6F5;
+  --color-bg:#FBF5F4;
   --color-surface:#FFFFFF;
-  --color-border:#E2DFDD;
-  --color-border-strong:#938E8B;
-  --color-text-primary:#1D1815;
-  --color-text-muted:#635C57;
-  --color-accent:#9C6500;
+  --color-border:#E9DCDA;
+  --color-border-strong:#A18985;
+  --color-text-primary:#2A0A07;
+  --color-text-muted:#6B5956;
+  --color-accent:#8A1214;
   --color-text-on-accent:#FFFFFF;
-  --color-danger:#AF3C3A;
-  --color-scrim:rgba(29,24,21,.45);
-  --shadow-float:0 2px 4px rgba(29,24,21,.08),0 22px 44px -18px rgba(29,24,21,.3);
+  --color-danger:#B15300;
+  --color-scrim:rgba(42,10,7,.45);
+  --shadow-float:0 2px 4px rgba(42,10,7,.08),0 22px 44px -18px rgba(42,10,7,.3);
   --icon-moon:inline; --icon-sun:none;
 }
