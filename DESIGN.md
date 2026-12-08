@@ -47,16 +47,16 @@ type size, weight and space, not from boxes.
 
 Each repo has **one dominant colour plus one accent**, drawn at random from a pool of soft, muted defaults. The dominant
 is low-chroma and tints the background, surfaces, borders and text, so most of every palette is muted. The accent is
-the only stronger colour. No purple or indigo in a repo's palette (OKLCH hue 255–330), and no gradients on white.
+the only stronger colour. No purple or indigo anywhere (OKLCH hue 255–330), and no gradients on white.
 
-**The portfolio is the exception (2026-12-08):** its palette is its owner's template of eight purples (`PURPLE` in
-`design/palettes.py`), purple being its owner's choice for the portfolio alone (the repos keep the rule above):
-`#10002B`, `#240046`, `#3C096C`, `#5A189A`, `#7B2CBF`, `#9D4EDD`, `#C77DFF`, `#E0AAFF`. Dark: the near-black purple
-`#10002B` as the page, `#240046` for panels, `#3C096C` for the hairlines between things, `#9D4EDD` for a control's edge,
-**one** accent, `#C77DFF`, on links, focus rings and the active nav item only, and the lightest, `#E0AAFF`, as the text,
-with a softer lavender a step under it for secondary text. Its light theme is a faint lavender off-white with `#10002B`
-as its text and `#7B2CBF` as its accent. Each swatch is used as it stands; every one passes where it's used. Errors are
-a red, which no purple is mistaken for. See "The portfolio" below.
+**The portfolio is the exception (2026-12-08):** its palette is its owner's template of eight golds on the projects'
+lightness ladder (`GOLD` in `design/palettes.py`): `#19150E`, `#252016`, `#3C3426`, `#5E5135`, `#7E5D07`, `#A5802B`,
+`#E3B246`, `#EFEBE2`. Dark: the near-black `#19150E` as the page, `#252016` for panels, `#3C3426` for the hairlines
+between things, `#A5802B` for a control's edge, **one** accent, the brightest gold `#E3B246`, on links, focus rings and
+the active nav item only, and the off-white `#EFEBE2` as the text, with a muted tone a step under it for secondary
+text. Its light theme is a warm off-white with `#19150E` as its text, `#5E5135` for a control's edge, and the deep gold
+`#7E5D07` as its accent. Each swatch is used as it stands; every one passes where it's used. Errors are a red, which no
+gold is mistaken for. See "The portfolio" below.
 
 The project repos' pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) and switch to light
 with the toggle. The portfolio follows the visitor's system setting until they pick a theme (its markup still says
@@ -64,7 +64,7 @@ dark, for a visit with no JavaScript).
 
 | Repo | Dominant | Accent | Dark bg | Dark text | Dark accent | Light bg | Light text | Light accent |
 |---|---|---|---|---|---|---|---|---|
-| portfolio | its owner's purples (chosen) | the seventh purple (chosen) | `#10002B` | `#E0AAFF` | `#C77DFF` | `#F7F5FE` | `#10002B` | `#7B2CBF` |
+| portfolio | its owner's golds (chosen) | the brightest gold (chosen) | `#19150E` | `#EFEBE2` | `#E3B246` | `#F9F6F1` | `#19150E` | `#7E5D07` |
 | Toronto Transit | sage | cornflower | `#131C13` | `#E3EAE3` | `#83B7E4` | `#F1F8F1` | `#202920` | `#3B6E97` |
 | Almanac | slate | fern | `#101B21` | `#E1E9EE` | `#95BF8B` | `#EFF7FC` | `#1E282E` | `#4E7545` |
 | Wallet | olive | rust | `#1B1A0F` | `#E9E8E0` | `#DFA084` | `#F7F6EE` | `#28271D` | `#91583E` |
@@ -114,7 +114,7 @@ for the portfolio alone.
   palette's hints, kbd, the skills' names on a phone), 15 (labels, captions, chips, mono rows), 17 (body), 22 (item
   headings, the hero's sentence), 30-40 (section headings, the title under the name, the figures) and 52-112 (the name, the largest text on the page).
   Body text at 1.6 line height, 68 characters at most. Large headings sit tighter (-0.022em, the name -0.045em).
-- **Colour.** The purple accent is only on links, focus rings and the active nav item (a filled primary button is a
+- **Colour.** The gold accent is only on links, focus rings and the active nav item (a filled primary button is a
   link). Everything else is the off-white, the muted tone and the hairline; the reading-progress bar is the muted tone.
 - **Space and rhythm.** A 4px scale (`--space-1` to `--space-32`). One 1,100px column every section aligns to, the same
   gap above every section (96-128px), and from 800px each section's lowercase label in a narrow left column level with

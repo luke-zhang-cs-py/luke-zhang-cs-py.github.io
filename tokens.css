@@ -80,37 +80,37 @@
 
 /* ---- themes. :where(:root) has no specificity, so it is only the fallback for an <html> carrying no theme class or
    an unknown one; any .theme-* block wins over it. The colours are design/palettes.json's "portfolio": its owner's
-   template of eight purples. Dark: the near-black purple #10002B as the page, the next as panels, the third as
-   hairlines, the sixth as a control's edge, the seventh as the one accent (links, focus rings and the active nav item,
-   nothing else) and the lightest as the text, each as it stands. Light: a faint lavender page, #10002B as its ink, and
-   the fifth purple as its accent. */
+   template of eight golds. Dark: the near-black #19150E as the page, the next as panels, the third as hairlines, the
+   sixth as a control's edge, the brightest gold as the one accent (links, focus rings and the active nav item, nothing
+   else) and the off-white as the text, each as it stands. Light: a warm off-white page, #19150E as its ink, and the
+   deep gold #7E5D07 as its accent. */
 :where(:root),.theme-dark{
   color-scheme:dark;
-  --color-bg:#10002B;   /* the page: the template's darkest purple */
-  --color-surface:#240046;   /* panels: the command palette, Back to top, screenshot frames */
-  --color-border:#3C096C;   /* hairlines between things */
-  --color-border-strong:#9D4EDD;   /* a control's edge: 3:1 against bg and surface */
-  --color-text-primary:#E0AAFF;   /* the lightest purple, as text */
-  --color-text-muted:#A390AF;   /* secondary text, a step under it */
-  --color-accent:#C77DFF;   /* the seventh purple */
-  --color-text-on-accent:#10002B;
-  --color-danger:#E97871;
-  --color-scrim:rgba(6,0,18,.6);    /* behind the palette dialog: the page, darker */
+  --color-bg:#19150E;   /* the page: the template's darkest */
+  --color-surface:#252016;   /* panels: the command palette, Back to top, screenshot frames */
+  --color-border:#3C3426;   /* hairlines between things */
+  --color-border-strong:#A5802B;   /* a control's edge: 3:1 against bg and surface */
+  --color-text-primary:#EFEBE2;   /* the template's off-white */
+  --color-text-muted:#A59D91;   /* secondary text, a step under it */
+  --color-accent:#E3B246;   /* the brightest gold */
+  --color-text-on-accent:#19150E;
+  --color-danger:#E8796E;
+  --color-scrim:rgba(10,8,5,.6);    /* behind the palette dialog: the page, darker */
   --shadow-float:0 2px 4px rgba(0,0,0,.35),0 26px 48px -20px rgba(0,0,0,.8);   /* only what floats: the palette */
   --icon-moon:none; --icon-sun:inline;   /* the toggle shows where it will take you */
 }
 .theme-light{
   color-scheme:light;
-  --color-bg:#F7F5FE;
+  --color-bg:#F9F6F1;
   --color-surface:#FFFFFF;
-  --color-border:#E2DEF1;
-  --color-border-strong:#9D4EDD;
-  --color-text-primary:#10002B;
-  --color-text-muted:#5F5878;
-  --color-accent:#7B2CBF;
+  --color-border:#E4DFD7;
+  --color-border-strong:#5E5135;
+  --color-text-primary:#19150E;
+  --color-text-muted:#635D51;
+  --color-accent:#7E5D07;
   --color-text-on-accent:#FFFFFF;
-  --color-danger:#C13C3B;
-  --color-scrim:rgba(16,0,43,.45);
-  --shadow-float:0 2px 4px rgba(16,0,43,.08),0 22px 44px -18px rgba(16,0,43,.3);
+  --color-danger:#B33832;
+  --color-scrim:rgba(25,21,14,.45);
+  --shadow-float:0 2px 4px rgba(25,21,14,.08),0 22px 44px -18px rgba(25,21,14,.3);
   --icon-moon:inline; --icon-sun:none;
 }
