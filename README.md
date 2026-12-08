@@ -45,7 +45,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 122 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 127 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -78,6 +78,9 @@ python tools/make_og.py           # re-render og.png, the link-preview image
 - the link-preview tags;
 - the nav following the scroll and the links clicked, each link gliding to its section clear of the sticky header and
   into the URL, and Back to top appearing past the first screen;
+- About: its text wrapping round the round photo; with motion its scene (the photo settling into place, then the words
+  coming in round it); and the whole of it turning over to every project running and linked (by its buttons and the
+  keyboard; at once with reduced motion, the demos waiting for Play; and on a phone);
 - the featured case study, the category filter, the skill groups' drawing, the command palette by keyboard
   and mouse, and the contact form;
 - Skills as a story: nothing shown until it's in view, then the stage pinned under the header and each step of the

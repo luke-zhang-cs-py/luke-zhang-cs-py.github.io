@@ -720,7 +720,7 @@ DESIGN_RULES = r"""(places) => {
   for (const el of document.querySelectorAll('body, body *')) {
     const s = getComputedStyle(el), name = el.tagName + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '');
     const radii = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomLeftRadius, s.borderBottomRightRadius].flatMap(v => v.split(' ').map(parseFloat));
-    const round = el.matches('.hub, .skill li span') && s.borderTopLeftRadius === '50%' && radii.every(r => r === 50) && el.offsetWidth === el.offsetHeight;
+    const round = el.matches('.hub, .skill li span, .avatar') && s.borderTopLeftRadius === '50%' && radii.every(r => r === 50) && el.offsetWidth === el.offsetHeight;
     if (!round && radii.some(r => r && r !== radius)) bad.push('radius ' + radii.join('/') + ' on ' + name);
     if (s.boxShadow !== 'none' && !el.matches('dialog')) bad.push('shadow on ' + name);
     if (banned.test(s.fontFamily)) bad.push('banned font on ' + name + ': ' + s.fontFamily);
@@ -849,9 +849,10 @@ def check_layout(browser):
                 return getComputedStyle(media).display === 'block' && m.height > 0 && m.bottom <= t.top + 1; })]""")
             check("at 390 px the About story stacks: every step shows its own still above it, and nothing pins",
                   story == ["none", [True] * 4], story)
-            intro = m.evaluate("""(a => { const t = document.querySelector('.intro-text').getBoundingClientRect(), h = document.getElementById('aboutTitle').getBoundingClientRect();
-                return [Math.round(a.width), a.bottom <= t.top, Math.abs(a.left - h.left) <= 1, Math.abs(t.left - h.left) <= 1]; })(document.getElementById('avatar').getBoundingClientRect())""")
-            check("at 390 px About opens with the photo (240 px) above the who-am-I text, both on the column's edge", intro == [240, True, True, True], intro)
+            intro = m.evaluate(WRAP)
+            # the circle at most 160 px, and 45% of the text's width: the man page indents a phone's sections 3 characters
+            check("at 390 px About's text wraps round the photo, a circle of 140-160 px, each line beside it just clear of its curve, and on under it",
+                  140 <= intro["photo"] <= 160 and wraps(intro, intro["photo"], 0) and len(intro["under"]) > 0, intro)
             # one column: each label above its heading, the same gap in every section, all on one left edge
             rhythm = m.evaluate(RHYTHM)
             gaps = {r["heading"][1] - r["label"][3] for r in rhythm}
@@ -1020,7 +1021,10 @@ def check_scrolling(browser):
     kind = pg.evaluate("""(() => { const body = [...document.querySelectorAll('.intro p, .step p:not(.in), .pitch, .contact p, .story-coda')].map(p => { const s = getComputedStyle(p);
             const probe = document.createElement('span'); probe.textContent = '0'.repeat(70); probe.style.cssText = 'position:absolute;white-space:nowrap;font:' + s.font;
             document.body.append(probe); const seventy = probe.getBoundingClientRect().width; probe.remove();
-            return [s.fontSize, (parseFloat(s.lineHeight) / parseFloat(s.fontSize)).toFixed(2), p.getBoundingClientRect().width <= seventy + 1]; });
+            const g = document.createRange(); g.selectNodeContents(p); const lines = {};
+            for (const b of g.getClientRects()) { const k = Math.round(b.top + b.height / 2); lines[k] = [Math.min(b.left, (lines[k] || [1e9])[0]), Math.max(b.right, (lines[k] || [0, -1e9])[1])]; }
+            const longest = Math.max(...Object.values(lines).map(([l, r]) => r - l));
+            return [s.fontSize, (parseFloat(s.lineHeight) / parseFloat(s.fontSize)).toFixed(2), longest <= seventy + 1]; });
         const text = [...document.querySelectorAll('body *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length);
         const name = document.getElementById('heroName'), size = e => parseFloat(getComputedStyle(e).fontSize);
         return {body: body, rivals: text.filter(e => e !== name && size(e) >= size(name)).map(e => e.className || e.tagName),
@@ -1061,14 +1065,6 @@ def check_scrolling(browser):
           set(top) == {"dim"} and mid[0] == "lit" and mid[-1] == "dim" and mid == sorted(mid, key=order.index) and set(done) == {"lit"},
           (top.count("dim"), mid, done.count("lit")))
 
-    # About opens with the photo right beside the who-am-I text: the pair centred in the column and level
-    scroll_to(pg, "document.getElementById('about').getBoundingClientRect().top + scrollY - 64"); pg.wait_for_timeout(1300)
-    intro = pg.evaluate("""(() => { const p = document.getElementById('avatar').getBoundingClientRect(), t = document.querySelector('.intro-text').getBoundingClientRect(),
-        i = document.getElementById('intro').getBoundingClientRect();
-        return {gap: Math.round(t.left - p.right), sides: Math.round((p.left - i.left) - (i.right - t.right)), level: Math.round((p.top + p.bottom - t.top - t.bottom) / 2),
-                photo: Math.round(p.width)}; })()""")
-    check("About opens with the photo (300 px) right beside the who-am-I text, 48 px apart at most, the pair centred in the column and level with each other",
-          0 < intro["gap"] <= 48 and abs(intro["sides"]) <= 1 and abs(intro["level"]) <= 1 and intro["photo"] == 300, intro)
     seen = []
     for i in range(4):
         scroll_to(pg, "(e => e.getBoundingClientRect().top + scrollY + e.offsetHeight / 2 - innerHeight / 2)(document.querySelectorAll('.step')[%d])" % i)
@@ -1160,6 +1156,104 @@ def check_skill_float(browser):
     check("drifted their furthest, at the start of their step and at its end, every group's drawing still holds at 1,280 px: nothing "
           "touching, no text outside its circle, each drop reaching its circle", not drawn, drawn[:3])
     return close_page(pg)
+
+
+# About's intro, as it stands: how far it has turned (cos of its turn: 1 the front, -1 the back, in between mid-turn),
+# whether it's turned, which faces are inert, where the keyboard's focus is, and each tile on its back: its title,
+# whether its GIF has loaded (and is the GIF, not the blank still), where it links, and whether it lies within the
+# card; how many columns they make, and whether the back's Play button is there.
+ABOUT = """(c => { const inner = getComputedStyle(c.querySelector('.about-inner')).transform, r = c.getBoundingClientRect();
+  const tiles = [...c.querySelectorAll('.wall li')].map(li => { const i = li.querySelector('img'), b = li.getBoundingClientRect();
+    return [li.querySelector('b').textContent, i.complete && i.naturalWidth > 1 && i.currentSrc.endsWith('.gif'), li.querySelector('a').getAttribute('href'),
+            b.left >= r.left - 1 && b.right <= r.right + 1]; });
+  return {turn: inner === 'none' ? 1 : new DOMMatrix(inner).m11, over: c.classList.contains('flipped'),
+          inert: [c.querySelector('.about-front').inert, c.querySelector('.about-back').inert], focus: document.activeElement.id, tiles,
+          columns: new Set([...c.querySelectorAll('.wall li')].map(li => Math.round(li.getBoundingClientRect().left))).size,
+          play: !!c.querySelector('.wall-play')}; })(document.getElementById('aboutCard'))"""
+
+# How About's text sits round the photo: the photo's width and roundness; for each line of the text beside it (its
+# middle within the photo's height), how far its start is from the circle's edge at its nearest point, the circle
+# grown by its shape-margin (about 0: it wraps the curve, never inside it); how far apart the nearest and furthest of
+# those starts are (a curve, not a straight edge); and where the lines under the photo start, from its left edge.
+WRAP = r"""(() => { const a = document.getElementById('avatar').getBoundingClientRect(), cx = a.left + a.width / 2, cy = a.top + a.height / 2, r = a.width / 2;
+  const grown = r + parseFloat(getComputedStyle(document.getElementById('avatar')).shapeMargin), lines = {};
+  const walk = document.createTreeWalker(document.getElementById('introText'), NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) { if (!n.textContent.trim() || n.parentElement.closest('figure, button')) continue;
+    const g = document.createRange(); g.selectNodeContents(n);
+    for (const b of g.getClientRects()) { const k = Math.round(b.top + b.height / 2), near = Math.min(Math.max(cy, b.top), b.bottom);
+      if (!lines[k] || b.left < lines[k][0]) lines[k] = [b.left, near]; } }
+  const by = Object.entries(lines).filter(([y]) => Math.abs(y - cy) < r - 4), starts = by.map(([, [x]]) => x);
+  const beside = by.map(([, [x, near]]) => x - (cx + Math.sqrt(Math.max(grown * grown - (near - cy) ** 2, 0))));
+  const under = Object.entries(lines).filter(([y]) => y > a.bottom + grown - r + 8).map(([, [x]]) => Math.round(x - a.left));
+  return {photo: Math.round(a.width), round: Math.abs(a.width - a.height) < 1, beside: beside.map(Math.round), spread: Math.round(Math.max(...starts) - Math.min(...starts)),
+          under: [...new Set(under)]}; })()"""
+# the lines under the photo start at `under` from its left edge: 0 on a phone, its width and shape-margin (a column) on a wide screen
+wraps = lambda w, size, under: w["photo"] == size and w["round"] and len(w["beside"]) >= 3 and all(-5 <= g <= 6 for g in w["beside"]) and all(abs(u - under) <= 2 for u in w["under"])
+
+
+# A place in About's scene, as a scroll position: where its stage has come `at` of the way down its track.
+def scene_at(at):
+    return ("(scene => { let y = 0; for (let e = scene; e; e = e.offsetParent) y += e.offsetTop; const s = document.getElementById('introStage');"
+            " return y - parseFloat(getComputedStyle(s).top) + (scene.offsetHeight - s.offsetHeight) * %s; })(document.getElementById('intro'))" % at)
+
+
+def check_about(browser):
+    """About opens on the photo with the text wrapped round it: with motion a scene, the photo landing and then the
+    words coming in round it; and the whole of it turns over to every project, and back, by mouse and keyboard, at once
+    with reduced motion, and on a phone."""
+    titles = None
+    pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
+    pg.wait_for_timeout(400)
+    pg.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))"); pg.wait_for_timeout(700)
+    titles, ids = pg.evaluate("[PROJECTS.map(p => p.title), PROJECTS.map(p => '#' + p.id)]")
+    # the scene: per place, the photo's width, its middle from the stage's (x, y), the words shown (fully) and hidden, the button's opacity
+    scene = lambda: pg.evaluate("""(() => { const a = document.getElementById('avatar').getBoundingClientRect(), s = document.getElementById('introStage').getBoundingClientRect(),
+        c = document.getElementById('aboutCard').getBoundingClientRect(), w = [...document.querySelectorAll('#introText .w')].map(e => +getComputedStyle(e).opacity);
+        return [Math.round(a.width), Math.round(a.left + a.width / 2 - (c.left + c.width / 2)), Math.round(a.top + a.height / 2 - (s.top + s.height / 2)),
+                w.filter(o => o === 1).length, w.filter(o => o === 0).length, w.length, +getComputedStyle(document.getElementById('flipCard')).opacity,
+                Math.abs(s.top - parseFloat(getComputedStyle(document.getElementById('introStage')).top)) < 1]; })()""")
+    scroll_to(pg, scene_at(0)); start = scene()
+    scroll_to(pg, scene_at(.75)); mid = scene()
+    scroll_to(pg, scene_at(1)); end, wrapped = scene(), pg.evaluate(WRAP)
+    check("with motion About opens as a scene: the stage pins, the photo starts half as large again in the middle of the window and settles "
+          "into its place as the scroll goes on, then the words come in round it one after another, the button last",
+          start[0] == round(300 * 1.55) and abs(start[1]) <= 2 and abs(start[2]) <= 2 and start[3] == 0 and start[4] == start[5] > 50 and start[6] == 0 and start[7]
+          and mid[0] == 300 and 0 < mid[3] < mid[5] and mid[6] == 0 and end[0] == 300 and end[3] == end[5] and end[6] == 1, (start, mid, end))
+    check("once in, the text wraps round the photo, a 300 px circle: each line beside it starts just clear of its curve, the starts following "
+          "the curve, and on under it in the same column", wraps(wrapped, 300, 300 + 16) and wrapped["spread"] >= 20, wrapped)
+    before = pg.evaluate(ABOUT)
+    pg.click("#flipCard"); pg.wait_for_timeout(250); turning = pg.evaluate(ABOUT)
+    pg.wait_for_timeout(3000); over = pg.evaluate(ABOUT)
+    check("the whole of About turns over by its button, round its upright axis: nothing on the back loads until then; then every project "
+          "running, titled and a link to it, four to a row within it, the face away inert and the focus on Back to me",
+          before["tiles"] == [] and before["inert"] == [False, True] and -1 < turning["turn"] < 1 and abs(over["turn"] + 1) < .01 and over["over"]
+          and over["inert"] == [True, False] and over["focus"] == "flipBack" and [t[0] for t in over["tiles"]] == titles
+          and [t[2] for t in over["tiles"]] == ids and all(t[1] and t[3] for t in over["tiles"]) and over["columns"] == 4 and not over["play"],
+          (before, turning["turn"], over))
+    pg.click("#flipBack"); pg.wait_for_timeout(800); back = pg.evaluate(ABOUT)
+    pg.focus("#flipCard"); pg.keyboard.press("Enter"); pg.wait_for_timeout(800); again = pg.evaluate(ABOUT)
+    check("Back to me turns it back, the focus on See all my projects, and Enter on that turns it over again",
+          abs(back["turn"] - 1) < .01 and not back["over"] and back["inert"] == [False, True] and back["focus"] == "flipCard"
+          and abs(again["turn"] + 1) < .01 and again["over"], (back, again["turn"]))
+    errors = close_page(pg)
+    rm = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark", reduced_motion="reduce")
+    rm.wait_for_timeout(300)
+    calm = rm.evaluate("""[document.getElementById('intro').classList.contains('scene'), document.querySelectorAll('#introText .w').length,
+        getComputedStyle(document.getElementById('avatar')).transform]""")
+    rm.click("#flipCard"); rm.wait_for_timeout(50); still = rm.evaluate(ABOUT)
+    rm.click(".wall-play"); rm.wait_for_timeout(3000); playing = rm.evaluate(ABOUT)
+    check("reduced motion: no scene (the text simply there round the photo), and About turns at once, its demos waiting for Play; Play "
+          "starts every one and leaves it turned",
+          calm == [False, 0, "none"] and abs(still["turn"] + 1) < .01 and still["play"] and not any(t[1] for t in still["tiles"])
+          and all(t[1] for t in playing["tiles"]) and playing["over"] and not playing["play"], (calm, still, playing))
+    errors += close_page(rm)
+    ph = open_page(browser, viewport={"width": 390, "height": 844}, color_scheme="dark")
+    ph.wait_for_timeout(300)
+    ph.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))")
+    ph.click("#flipCard"); ph.wait_for_timeout(3000); phone = ph.evaluate(ABOUT)
+    check("at 390 px About turns over to every project, two to a row, every one within it",
+          phone["over"] and len(phone["tiles"]) == len(titles) and all(t[1] and t[3] for t in phone["tiles"]) and phone["columns"] == 2, phone)
+    return errors + close_page(ph)
 
 
 def check_touch(browser):
@@ -1369,6 +1463,7 @@ with sync_playwright() as pw:
     errors += check_reveal(browser)
     errors += check_scrolling(browser)
     errors += check_skill_float(browser)
+    errors += check_about(browser)
     errors += check_touch(browser)
     errors += check_leaving(browser)
     errors += check_fallbacks(browser)
