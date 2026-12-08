@@ -566,9 +566,8 @@ var SKILLS = [
         '--from': (zig ? (i % 2 ? 180 : -180) : 160) + 'deg', '--step': (zig ? (i % 2 ? -45 : 45) : -35) + 'deg' };
       Object.keys(set).forEach(function (k) { t.style.setProperty(k, set[k]); });
     });
-    var height = stopY[stopY.length - 1] + high + lead, bow = cssPx('--space-8');
+    var height = stopY[stopY.length - 1] + high + lead, bow = cssPx('--space-8');   // (the trail's units are px: no viewBox, which a rounded width would scale off true)
     skillMap.style.setProperty('--map-h', height + 'px');
-    skillTrail.setAttribute('viewBox', '0 0 ' + w + ' ' + height);
     segs.forEach(function (seg, i) {
       var x1 = xs[i], y1 = stopY[i], x0 = i ? xs[i - 1] : (zig ? w / 2 : x1), y0 = i ? stopY[i - 1] : 0, c = (x1 - x0) * 0.6;
       // abreast: out of one level, on the side away from its skills, and into the next the same; the first down from

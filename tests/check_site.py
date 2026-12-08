@@ -837,9 +837,9 @@ SKILL_TREES = r"""(() => { const bad = [], every = [], px = parseFloat, pe = (e,
   }
   every.forEach(([g, c], i) => every.slice(i + 1).forEach(([k, d]) => {
     if (g !== k && Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r < 4) bad.push(g + ' / ' + k + ': touching, ' + c.e.textContent + ' / ' + d.e.textContent); }));
-  const svg = document.getElementById('skillTrail'), ctm = svg.getScreenCTM(), skills = every.filter(([, c]) => !c.e.matches('.hub')).map(([, c]) => c);
+  const svg = document.getElementById('skillTrail'), skills = every.filter(([, c]) => !c.e.matches('.hub')).map(([, c]) => c);   // the trail's units the map's px, from its corner
   [...svg.querySelectorAll('.trail-path')].forEach((p, i) => { if (!drawn.includes(stops[i])) return;
-    const at = s => new DOMPoint(p.getPointAtLength(s).x, p.getPointAtLength(s).y).matrixTransform(ctm), L = p.getTotalLength(), name = stops[i].querySelector('h3 .type').textContent;
+    const at = s => (q => ({x: col.left + q.x, y: col.top + q.y}))(p.getPointAtLength(s)), L = p.getTotalLength(), name = stops[i].querySelector('h3 .type').textContent;
     const [hx, hy] = mid(stops[i].querySelector('.hub')), from = i ? mid(stops[i - 1].querySelector('.hub')) : [at(0).x, col.top];
     if (Math.hypot(at(L).x - hx, at(L).y - hy) > 1 || Math.hypot(at(0).x - from[0], at(0).y - from[1]) > 1) bad.push(name + ': the trail does not run to it from the stop before');
     for (let s = 0; s <= L; s += 3) { const q = at(s), c = skills.find(c => Math.hypot(q.x - c.x, q.y - c.y) < c.r + 2);
