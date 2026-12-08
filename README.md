@@ -45,7 +45,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 122 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 124 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -76,6 +76,8 @@ python tools/make_og.py           # re-render og.png, the link-preview image
   JavaScript off or `main.js` failing to load;
 - the reading-progress bar, both as a CSS scroll-driven animation and as the script's fallback;
 - the link-preview tags;
+- the name typed in as the page loads (its file typed at the prompt, then the name printed a letter at a time), and
+  there at once for a load at a section;
 - the nav following the scroll and the links clicked, each link gliding to its section clear of the sticky header and
   into the URL, and Back to top appearing past the first screen;
 - the featured case study, the category filter, the skill groups' drawing, the command palette by keyboard

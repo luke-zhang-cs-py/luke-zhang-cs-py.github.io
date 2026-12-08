@@ -68,6 +68,14 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 /* a hanging indent: a wrapped status lines up after the "$ ", as in a terminal */
 .prompt{font:var(--text-sm)/var(--leading-body) var(--font-mono);margin:0 0 var(--space-6);padding-left:2ch;text-indent:-2ch;max-width:var(--measure)}
 .prompt .ps1,.prompt .cmd{color:var(--color-text-muted)}
+/* the name typed in as the page loads (main.js): a prompt where the name stands, in the terminal's type, its cursor
+   steady while it types; and the name clipped to what has printed (--shown across its line, to --line down), the
+   title under it always shown */
+.typed{position:absolute;z-index:1;display:flex;align-items:center;margin:0;font:var(--text-lg)/var(--leading-none) var(--font-mono);
+  color:var(--color-text-primary);white-space:pre;pointer-events:none}
+.typed .ps1{color:var(--color-text-muted)}
+.typed .cursor{animation:none}
+.hero h1.typing{clip-path:polygon(0 0,var(--shown) 0,var(--shown) var(--line),100% var(--line),100% 100%,0 100%)}
 /* the block cursor blinks like a terminal's; with reduced motion it holds still */
 .cursor{display:inline-block;width:.62em;height:1.15em;margin-left:.2em;vertical-align:-.2em;background:var(--color-text-primary);animation:cursor 1.1s steps(1) infinite}
 @keyframes cursor{50%{opacity:0}}
@@ -373,12 +381,12 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   .cursor{animation:none}   /* the cursor, still */
 }
 @media print{
-  .bar,.shot,.cta,.links,.ls-links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.hint{display:none}
+  .bar,.shot,.cta,.links,.ls-links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.hint,.typed{display:none}
   .intro{display:block}
   .hero{min-height:0}
   .project{break-inside:avoid}
   .reveal-on .reveal{opacity:1;transform:none;transition:none}   /* on paper at once, not mid-fade */
-  .hero h1{animation:none;opacity:1}   /* not faded, wherever the page was scrolled to */
+  .hero h1{animation:none;opacity:1;clip-path:none}   /* not faded, wherever the page was scrolled to, and whole */
   .cursor{animation:none}      /* the cursor, on paper */
   .section{padding-top:var(--space-6)}
   /* the story and the listing, as plain lists on paper; every row's sentences shown */

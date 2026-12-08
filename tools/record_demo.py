@@ -2,7 +2,7 @@
 
     python tools/record_demo.py [url] [--out file.gif]      (default: the published site, docs/demo.gif)
 
-One browser, real waits, in dark mode throughout: the page loads on the hero; About shows the
+One browser, real waits, in dark mode throughout: the page loads on the hero, its name typed in; About shows the
 photo beside the text, then its story steps through each focus area's still; the featured
 project plays its demo; two rows of the projects listing open in turn on theirs; Skills, a story,
 steps from its first group to the next three, each caught growing in; and the page ends on contact. Frames are captured
@@ -21,6 +21,8 @@ DEMO_FRAMES, DEMO_FRAME_MS = 3, 300    # frames captured on a project, so its ow
 # frames per glide: between sections, and the short moves (About's story steps, a row of the listing). Fewer on
 # the short ones keeps the GIF under 4 MB.
 GLIDE = {"section": 4, "step": 2}
+# the name typed in as the page loads, caught as it happens: TYPE_FRAMES frames TYPE_MS apart, from when the fonts are in
+TYPE_FRAMES, TYPE_MS = 8, 160
 ROWS_OPENED = ("#ipo", "#faces")   # the rows of the projects listing the recording opens, in page order
 # Skills is a story: after its heading, its first group arriving under it, the steps the recording glides to (0 is the
 # first group's), half-way through each; every arrival caught growing in, GROW_FRAMES frames GROW_MS apart, then once
@@ -87,7 +89,13 @@ def record(url):
     with sync_playwright() as pw:
         b = pw.chromium.launch()
         pg = b.new_page(viewport=VIEW, color_scheme="dark")
-        pg.goto(url, wait_until="networkidle")
+        pg.goto(url, wait_until="domcontentloaded")
+        # the name being typed in: from when the page's two fonts are in, so no frame shows the stand-ins; then the rest
+        pg.wait_for_function("() => document.fonts.check('16px \"Space Grotesk\"') && document.fonts.check('16px \"IBM Plex Mono\"')", timeout=10000)
+        for _ in range(TYPE_FRAMES):
+            grab(frames, pg, TYPE_MS)
+            pg.wait_for_timeout(TYPE_MS)
+        pg.wait_for_load_state("networkidle")
         # let every demo GIF and still arrive before recording, so none appears half-loaded
         for y in range(0, pg.evaluate("document.body.scrollHeight"), 700):
             pg.evaluate(f"window.scrollTo(0, {y})"); pg.wait_for_timeout(150)

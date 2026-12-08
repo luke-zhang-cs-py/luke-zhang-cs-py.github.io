@@ -261,6 +261,69 @@ var THEMES = ['dark', 'light'];
   $('heroLinks').insertAdjacentHTML('beforeend', linkButtons(' small'));
   $('contactLinks').innerHTML = linkButtons('');
 
+  // ---- the name, typed in as the page loads: where it stands, a prompt types `cat luke-zhang.txt` (the name as its
+  // file) a key at a time, Enter, and the name prints a letter at a time, as a terminal shows a file. Once a load, and
+  // only from the top: with reduced motion, or a load at a section (a link to one, a reload's kept scroll), the name is
+  // simply there. The heading holds the name throughout, for screen readers and search; what's typed is hidden from
+  // them, and the name only from sight, by a clip (styles.css), so nothing on the page moves. Where each letter ends is
+  // measured once the fonts are in, just before the name prints.
+  var KEY_MS = 45, ENTER_MS = 300, LETTER_MS = 50;
+  if (!reducedMotion && !location.hash && window.scrollY === 0) {
+    (function () {
+      var h1 = $('heroName'), text = h1.firstChild, name = text.textContent.trim(), hero = $('top');
+      var cmd = 'cat ' + name.toLowerCase().replace(/\s+/g, '-') + '.txt', typed = document.createElement('p');
+      typed.className = 'typed';
+      typed.setAttribute('aria-hidden', 'true');
+      typed.innerHTML = '<span class="ps1">$ </span><span class="keys"></span><span class="cursor"></span>';
+      var keys = typed.querySelector('.keys'), span = document.createRange();
+      // the name's line, from the heading's corner: where the prompt sits, and how far down the clip holds
+      function line(upTo) {
+        span.setStart(text, 0);
+        span.setEnd(text, upTo);
+        var r = span.getBoundingClientRect(), h = h1.getBoundingClientRect();
+        return { left: r.left - h.left, right: r.right - h.left, top: r.top - h.top, bottom: r.bottom - h.top, height: r.height };
+      }
+      function place() {
+        var at = line(name.length), h = h1.getBoundingClientRect(), b = hero.getBoundingClientRect();
+        typed.style.left = h.left - b.left + at.left + 'px';
+        typed.style.top = h.top - b.top + at.top + 'px';
+        typed.style.height = at.height + 'px';
+        h1.style.setProperty('--line', at.bottom + 'px');
+      }
+      hero.appendChild(typed);
+      h1.style.setProperty('--shown', '0px');
+      h1.classList.add('typing');
+      place();
+      var typedKeys = 0;
+      (function key() {
+        if (typedKeys < cmd.length) {
+          keys.textContent = cmd.slice(0, ++typedKeys);
+          place();
+          setTimeout(key, KEY_MS);
+          return;
+        }
+        setTimeout(function () { document.fonts.ready.then(print); }, ENTER_MS);
+      })();
+      function print() {
+        typed.remove();
+        place();
+        var ends = [];
+        for (var j = 1; j <= name.length; j++) ends.push(line(j).right);
+        var printed = 0;
+        (function letter() {
+          if (printed < ends.length) {
+            h1.style.setProperty('--shown', ends[printed++] + 'px');
+            setTimeout(letter, LETTER_MS);
+            return;
+          }
+          h1.classList.remove('typing');
+          h1.style.removeProperty('--shown');
+          h1.style.removeProperty('--line');
+        })();
+      }
+    })();
+  }
+
   // ---- the intro lights up word by word as it moves up the screen (lightLede, below). The words are spans
   // hidden from screen readers, which read a hidden copy of the sentence instead, so it's heard once and whole.
   // With reduced motion it stays the plain paragraph.

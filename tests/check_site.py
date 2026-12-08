@@ -24,7 +24,7 @@ OWN_SCRIPTS = {(ROOT / f).as_uri(): f for f in ("theme.js", "main.js")}
 SECTIONS = ["about", "projects", "skills", "contact"]
 SKILL_BLOCKS = 8
 PAGE_BG, AMBER = "#1D1815", "#FFB000"   # the palette's two fixed points (design/palettes.py): the dark page, the one accent
-MONO_PLACES = ".prompt, .palette, kbd, .tags, .ls, .skill ul"   # where the terminal's type belongs, and nowhere else
+MONO_PLACES = ".prompt, .typed, .palette, kbd, .tags, .ls, .skill ul"   # where the terminal's type belongs, and nowhere else
 WIDTHS = (1280, 820, 390, 360)
 DEMOS = 8
 NETWORK_CHECKS = 4          # the W3C validator, figures against the READMEs, commits against GitHub, and outbound links
@@ -938,9 +938,10 @@ def check_motion(browser):
         document.querySelectorAll('#heroLede .word').length, document.getElementById('heroLede').textContent === PROFILE.lede,
         getComputedStyle(document.querySelector('.cursor')).animationName,
         [...document.querySelectorAll('.skill li span')].every(e => new DOMMatrix(getComputedStyle(e).transform).m42 === 0),
+        !document.querySelector('.typed') && getComputedStyle(document.getElementById('heroName')).clipPath === 'none',
         ['a', '.btn', '.chip', '.bar nav a', '.ls-toggle'].every(s => getComputedStyle(document.querySelector(s)).transitionDuration.split(',').every(d => parseFloat(d) === 0))]""")
-    check("reduced motion: the hero holds still (no drift, no fade, the cursor steady), the sentence is the plain paragraph, the skills don't drift, "
-          "and hovers change at once", still == [0, 1, 0, True, "none", True, True], still)
+    check("reduced motion: the hero holds still (no drift, no fade, the cursor steady, the name simply there, nothing typed), the sentence is "
+          "the plain paragraph, the skills don't drift, and hovers change at once", still == [0, 1, 0, True, "none", True, True, True], still)
     story = rm.evaluate("""[document.getElementById('skillTrack').classList.contains('skill-story'), getComputedStyle(document.getElementById('skillIndex')).display,
         getComputedStyle(document.getElementById('skillStage')).position, new Set([...document.querySelectorAll('.skill')].map(t => t.offsetLeft)).size]""")
     shown, drawn = rm.evaluate(SHOWN), rm.evaluate(SKILL_TREES)
@@ -1153,6 +1154,43 @@ def check_skill_float(browser):
     return close_page(pg)
 
 
+# Every frame from the page's start (an init script, so the first is caught): what the prompt has typed (null once
+# it's gone), whether the name is still being typed in, how much of it is shown (--shown, px), and whether a clip is
+# actually on it.
+TYPING = """window.__typing = []; addEventListener('DOMContentLoaded', () => { const t0 = performance.now(), h = document.getElementById('heroName');
+  (function sample() { const k = document.querySelector('.typed .keys');
+    __typing.push([k ? k.textContent : null, h.classList.contains('typing'), parseFloat(h.style.getPropertyValue('--shown')) || 0,
+      getComputedStyle(h).clipPath !== 'none']);
+    if (performance.now() - t0 < 3500) requestAnimationFrame(sample); })(); });"""
+
+
+def check_typing(browser):
+    """The name, typed in as the page loads: the prompt types the name's file a key at a time while the name is hidden,
+    then goes, and the name prints a letter at a time to its full width and is whole once done. A load at a section
+    has the name there at once, nothing typed."""
+    pg = open_page(browser, init=TYPING, viewport={"width": 1280, "height": 900}, color_scheme="dark")
+    pg.wait_for_timeout(3800)
+    frames = pg.evaluate("__typing")
+    end = pg.evaluate("""(h => { const r = document.createRange(); r.setStart(h.firstChild, 0); r.setEnd(h.firstChild, h.firstChild.textContent.trim().length);
+        return [r.getBoundingClientRect().right - h.getBoundingClientRect().left, !!document.querySelector('.typed'), h.classList.contains('typing'),
+                getComputedStyle(h).clipPath, h.firstChild.textContent.trim()]; })(document.getElementById('heroName'))""")
+    cmd = "cat luke-zhang.txt"
+    typing = [f for f in frames if f[0] is not None]
+    printing = [f for f in frames if f[0] is None and f[1]]
+    keys = [f[0] for f in typing]
+    widths = [f[2] for f in printing]
+    check("as the page loads the prompt types '%s' a key at a time where the name stands, the name hidden; then the name prints a "
+          "letter at a time to its full width, and is whole once done" % cmd,
+          typing and all(k == cmd[:len(k)] for k in keys) and keys == sorted(keys, key=len) and keys[-1] == cmd
+          and all(f[1] and f[2] == 0 and f[3] for f in typing) and all(f[3] for f in printing) and len(set(widths)) >= 8 and widths == sorted(widths) and abs(widths[-1] - end[0]) < 1
+          and not frames[-1][1] and end[1:] == [False, False, "none", "Luke Zhang"], (keys[:3], keys[-1:], sorted(set(widths)), frames[-1], end))
+    errors = close_page(pg)
+    deep = open_page(browser, init="history.replaceState(null, '', '#projects')", viewport={"width": 1280, "height": 900})
+    there = deep.evaluate("[!!document.querySelector('.typed'), document.getElementById('heroName').classList.contains('typing')]")
+    check("a load at a section has the name there at once, nothing typed", there == [False, False], there)
+    return errors + close_page(deep)
+
+
 def check_touch(browser):
     """A touch screen has no pointer to rest: a passing touch-pointer doesn't open a row, a tap does."""
     t = open_page(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
@@ -1360,6 +1398,7 @@ with sync_playwright() as pw:
     errors += check_reveal(browser)
     errors += check_scrolling(browser)
     errors += check_skill_float(browser)
+    errors += check_typing(browser)
     errors += check_touch(browser)
     errors += check_leaving(browser)
     errors += check_fallbacks(browser)

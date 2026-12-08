@@ -120,7 +120,8 @@ for the portfolio alone.
   the photo, focus rings). The one exception is the Skills drawing, whose circles are round. Hairlines between things,
   a shadow only on the palette.
 - **Hero.** Most of the first screen on a laptop: the status as a terminal prompt with a blinking block cursor (still
-  with reduced motion; a wrapped status hangs after its `$ `), the name, "Machine Learning and AI Engineer" light under
+  with reduced motion; a wrapped status hangs after its `$ `), the name (typed in as the page loads, below), "Machine
+  Learning and AI Engineer" light under
   it, a short introduction, "See projects" and "Get in touch" with the ways to reach me after them, the Ctrl K hint, and the
   figures along its foot. Aligned to the sections' left edge.
 - **Projects.** The strongest project at full width with the largest screenshot and its case study; the rest as a
@@ -130,7 +131,9 @@ for the portfolio alone.
 - **Details.** Links underlined a little below the text, thickening on hover; focus rings in the accent; controls at
   least 44px each way on a phone; hovers that change in 180ms, and at once with reduced motion; every project screenshot
   and still in the same 16:10 frame, hairline and radius.
-- **Motion** follows the scroll and never plays on its own (the cursor's blink aside): sections ease in once, the
+- **Motion** follows the scroll and never plays on its own (the cursor's blink aside, and the name typed in once as the
+  page loads: at its place a prompt types `cat luke-zhang.txt`, then the name prints a letter at a time; at once with
+  reduced motion, or a load at a section): sections ease in once, the
   progress bar fills, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the
   sentence lights up word by word (from the muted tone to the text colour, AA at every step), the About story swaps
   its pinned still step by step, and the Skills story steps a group at a time, each skill drifting a little through

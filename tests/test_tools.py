@@ -50,6 +50,9 @@ class FakePage:
     def wait_for_function(self, js, timeout):
         self.log.append(("wait_for_function", js, timeout))
 
+    def wait_for_load_state(self, state):
+        self.log.append(("load_state", state))
+
 
 class FakePlaywright:
     def __init__(self, log):
@@ -199,20 +202,25 @@ def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     rec = load("record_demo")
     frames = rec.record("https://example.test/")
     assert ("new_page", {"viewport": {"width": 1440, "height": 900}, "color_scheme": "dark"}) in fakes
-    assert ("goto", "https://example.test/", {"wait_until": "networkidle"}) in fakes
+    # the page's start caught (the name typed in), from when its fonts are in, before the wait for the rest of it
+    assert ("goto", "https://example.test/", {"wait_until": "domcontentloaded"}) in fakes
+    fonts = next(i for i, e in enumerate(fakes) if e[0] == "wait_for_function" and "document.fonts.check" in e[1])
+    idle = fakes.index(("load_state", "networkidle"))
+    assert [e for e in fakes[fonts:idle] if e[0] in ("screenshot", "wait")] == [("screenshot", None), ("wait", rec.TYPE_MS)] * rec.TYPE_FRAMES
     # the warm-up scroll visits every 700 px of the 3,000 px page before recording starts
     whole = [e[1] for e in fakes if e[0] == "evaluate" and re.fullmatch(r"window\.scrollTo\(0, \d+\)", e[1])]
     assert whole == ["window.scrollTo(0, %d)" % y for y in (0, 700, 1400, 2100, 2800)] + ["window.scrollTo(0, 0)"]
     assert any(e[0] == "wait_for_function" and e[2] == 90000 for e in fakes)
-    # the intro; About and each of its steps; the featured project's demo; each row opened on its demo; Skills, then
-    # each row of its groups; and the end. Each stop is a glide (frames by kind) and its dwell.
+    # the name typed in; the intro; About and each of its steps; the featured project's demo; each row opened on its
+    # demo; Skills, then each step of its story; and the end. Each stop is a glide (frames by kind) and its dwell.
     g, rows = rec.GLIDE, len(rec.ROWS_OPENED)
-    assert len(frames) == (1 + g["section"] + 1 + FakePage.STEPS * (g["step"] + 1) + g["section"] + rec.DEMO_FRAMES
+    assert len(frames) == (rec.TYPE_FRAMES + 1 + g["section"] + 1 + FakePage.STEPS * (g["step"] + 1) + g["section"] + rec.DEMO_FRAMES
                            + rows * (g["step"] + rec.DEMO_FRAMES) + g["section"] + 1
                            + rec.GROW_FRAMES + len(rec.SKILL_STEPS) * (g["step"] + rec.GROW_FRAMES + 1) + g["section"] + 1)
     # every image asked to load before the wait for them
     assert ("evaluate", "document.querySelectorAll('.shot img').forEach(i => { i.loading = 'eager'; })") in fakes
-    assert frames[0][1] == rec.HOLD_MS["intro"] and frames[-1][1] == rec.HOLD_MS["end"]
+    assert [ms for _, ms in frames[:rec.TYPE_FRAMES]] == [rec.TYPE_MS] * rec.TYPE_FRAMES
+    assert frames[rec.TYPE_FRAMES][1] == rec.HOLD_MS["intro"] and frames[-1][1] == rec.HOLD_MS["end"]
     # every step, each by its place; each row opened and then closed, in order, and nothing else clicked; the Skills
     # heading, then each step of its story, half-way through, in order; and every arrival caught growing in
     steps = [e[1] for e in fakes if e[0] == "evaluate" and e[1].startswith("(e => ")]
@@ -244,8 +252,9 @@ def test_the_gif_wait_is_a_function_so_the_pages_csp_allows_it(fakes):
     csp = re.search(r'"Content-Security-Policy" content="([^"]*)"', (ROOT / "index.html").read_text(encoding="utf-8"))
     assert csp and "'unsafe-eval'" not in csp.group(1)
     load("record_demo").record("https://example.test/")
-    (predicate,) = [e[1] for e in fakes if e[0] == "wait_for_function"]
-    assert predicate.startswith("() => ")
+    # both waits: for the fonts, before the name is caught being typed in, and for every GIF and still
+    predicates = [e[1] for e in fakes if e[0] == "wait_for_function"]
+    assert len(predicates) == 2 and all(p.startswith("() => ") for p in predicates)
 
 
 def test_save_quantizes_each_frame_and_writes_the_gif(fakes, tmp_path, capsys):
