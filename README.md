@@ -11,10 +11,11 @@ Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> on the site to jump anywhere.
 
 ### ▶ [Open the portfolio →](https://luke-zhang-cs-py.github.io/)
 
-![Scrolling the portfolio in dark mode: the hero, with the status prompt, the name and the title; About, with the photo beside the text, then a still for each focus area; Toronto Transit featured at full width with its demo playing; the projects listing, where the IPO bot's row and then face recognition's open on their demos; Skills as a story pinned under the header, Languages arriving under the heading, then Backend and APIs, Databases and Data and ML in turn, each growing in, its circle first and then its skills, the index beside it marking each; then contact](docs/demo.gif)
+![Scrolling the portfolio in dark mode: the hero, its prompt typing cat luke-zhang.txt and the name printing a letter at a time, then the title; About, the photo beside the text turning over to every project's demo running and back, then a still for each focus area; Toronto Transit featured at full width with its demo playing; the projects listing, where the IPO bot's row and then face recognition's open on their demos; Skills as a story pinned under the header, Languages arriving under the heading, then Backend and APIs, Databases and Data and ML in turn, each growing in, its circle first and then its skills, the index beside it marking each; then contact](docs/demo.gif)
 
-*Above: the live site in dark mode, top to bottom. The featured project's demo plays, two rows of the
-listing open on theirs, and Skills steps from one group to the next, each growing in. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
+*Above: the live site in dark mode, top to bottom. The name types itself in, the About card turns over to every
+project's demo running, the featured project's demo plays, two rows of the listing open on theirs, and Skills steps
+from one group to the next, each growing in. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
 
 If `github.io` is blocked on your network (some university wifi is), open [`index.html`](index.html) locally instead.
 
