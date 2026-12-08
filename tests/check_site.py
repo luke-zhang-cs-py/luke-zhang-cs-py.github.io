@@ -1176,15 +1176,19 @@ ABOUT = """(c => { const inner = getComputedStyle(c.querySelector('.about-inner'
 # grown by its shape-margin (about 0: it wraps the curve, never inside it); how far apart the nearest and furthest of
 # those starts are (a curve, not a straight edge); and where the lines under the photo start, from its left edge.
 WRAP = r"""(() => { const a = document.getElementById('avatar').getBoundingClientRect(), cx = a.left + a.width / 2, cy = a.top + a.height / 2, r = a.width / 2;
-  const grown = r + parseFloat(getComputedStyle(document.getElementById('avatar')).shapeMargin), lines = {};
+  const grown = r + parseFloat(getComputedStyle(document.getElementById('avatar')).shapeMargin), lines = [];
   const walk = document.createTreeWalker(document.getElementById('introText'), NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) { if (!n.textContent.trim() || n.parentElement.closest('figure, button')) continue;
     const g = document.createRange(); g.selectNodeContents(n);
-    for (const b of g.getClientRects()) { const k = Math.round(b.top + b.height / 2), near = Math.min(Math.max(cy, b.top), b.bottom);
-      if (!lines[k] || b.left < lines[k][0]) lines[k] = [b.left, near]; } }
-  const by = Object.entries(lines).filter(([y]) => Math.abs(y - cy) < r - 4), starts = by.map(([, [x]]) => x);
-  const beside = by.map(([, [x, near]]) => x - (cx + Math.sqrt(Math.max(grown * grown - (near - cy) ** 2, 0))));
-  const under = Object.entries(lines).filter(([y]) => y > a.bottom + grown - r + 8).map(([, [x]]) => Math.round(x - a.left));
+    // a line: the pieces of text whose middles fall within one another's height (bold and regular, set in one line,
+    // can sit a pixel apart, so not by their middles alone), and where the first of them starts
+    for (const b of g.getClientRects()) { const mid = b.top + b.height / 2, line = lines.find(l => mid >= l.top && mid <= l.bottom);
+      if (line) { line.x = Math.min(line.x, b.left); line.top = Math.min(line.top, b.top); line.bottom = Math.max(line.bottom, b.bottom); }
+      else lines.push({top: b.top, bottom: b.bottom, x: b.left}); } }
+  const at = lines.map(l => ({y: (l.top + l.bottom) / 2, x: l.x, near: Math.min(Math.max(cy, l.top), l.bottom)}));
+  const by = at.filter(l => Math.abs(l.y - cy) < r - 4), starts = by.map(l => l.x);
+  const beside = by.map(l => l.x - (cx + Math.sqrt(Math.max(grown * grown - (l.near - cy) ** 2, 0))));
+  const under = at.filter(l => l.y > a.bottom + grown - r + 8).map(l => Math.round(l.x - a.left));
   return {photo: Math.round(a.width), round: Math.abs(a.width - a.height) < 1, beside: beside.map(Math.round), spread: Math.round(Math.max(...starts) - Math.min(...starts)),
           under: [...new Set(under)]}; })()"""
 # the lines under the photo start at `under` from its left edge: 0 on a phone, its width and shape-margin (a column) on a wide screen
