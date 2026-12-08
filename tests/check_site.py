@@ -229,6 +229,11 @@ def check_files():
     check("privacy: the resume's phone number is nowhere in the site",
           not found and leaks_phone("call (555) 555-" + "0123"), "%d phone-shaped strings" % len(found))
     check("the favicon, link-preview image and 404 page exist", all((ROOT / f).is_file() for f in ("favicon.svg", "og.png", "404.html")))
+    # the crayon's grain is in the stylesheet inline (a mask's image comes by CORS, which a page opened from a file can't
+    # fetch), and as a file for the trail's pattern: one image, never two drifting apart
+    inline = re.search(r"--grain:url\(\"data:image/png;base64,([A-Za-z0-9+/=]+)\"\)", (ROOT / "styles.css").read_text(encoding="utf-8"))
+    check("the crayon's grain inline in styles.css is design/grain.png, byte for byte",
+          inline and base64.b64decode(inline.group(1)) == (ROOT / "design" / "grain.png").read_bytes())
     size = Image.open(ROOT / "og.png").size
     check("the link-preview image is 1200 x 630, as its tags say", size == (1200, 630), size)
     # every stylesheet and script a page loads under a name that changes when it does, so a reload fetches the new one
@@ -285,60 +290,62 @@ def check_components(pg):
     # per group: its name's size, its circle's size and its skills', and whether its circle holds its name alone
     groups = pg.evaluate("""[...document.querySelectorAll('.skill')].map(t => [getComputedStyle(t.querySelector('h3')).fontSize,
         t.querySelector('.hub').offsetWidth, [...new Set([...t.querySelectorAll('li > span')].map(e => e.offsetWidth))], t.querySelector('.hub').children.length])""")
-    # Skills, a story: nothing shown until it's in view; then per step, half-way through it once its group has arrived,
-    # the groups shown, whether the stage is pinned under the header, the index's marks, and the drawing
+    # Skills, a trail map: nothing drawn until it's reached; then per stop, its middle half-way down the window, the
+    # stops drawn (fully opaque) and the drawing; and the map's form
     before = pg.evaluate(SHOWN)
     scroll_to(pg, SKILLS_TOP); pg.wait_for_timeout(700)
     steps = []
     pg.evaluate(FAST_PLAY)
     for k in range(SKILL_BLOCKS):
-        scroll_to(pg, story_at(k + .5)); pg.wait_for_timeout(100)
-        steps.append([pg.evaluate(SHOWN), pg.evaluate("""[(s => Math.abs(s.getBoundingClientRect().top - parseFloat(getComputedStyle(s).top)) < 1)(document.getElementById('skillStage')),
-            [...document.querySelectorAll('#skillIndex li')].map(m => m.className).join()]"""), pg.evaluate(SKILL_TREES)])
-    marks = lambda k: ",".join("past" if i < k else "on" if i == k else "" for i in range(SKILL_BLOCKS))
-    index = pg.evaluate("[getComputedStyle(document.getElementById('skillIndex')).display, getComputedStyle(document.querySelector('#skillIndex li.on')).fontWeight]")
-    check("Skills is a story: no group shown until it's in view, then the stage pins under the header and the scroll steps it through "
-          "the groups, one at a time and in order, the index beside it marking the one on and the ones done; each group its name alone in "
-          "a large circle, its skills small circles hanging below it on joined-up branches, nothing touching or spilling out of its circle",
-          all(g == ["22px", 176, [112], 1] for g in groups) and before == [] and index == ["block", "700"]
-          and all(st[0] == [k] and st[1] == [True, marks(k)] and not st[2] for k, st in enumerate(steps)), (groups[:1], before, index, steps[:2]))
+        scroll_to(pg, stop_at(k)); pg.wait_for_timeout(100)
+        steps.append([pg.evaluate(SHOWN), pg.evaluate(SKILL_TREES)])
+    form = pg.evaluate(MAP_FORM)
+    check("Skills is a trail map: nothing drawn until it's reached, then each stop drawn as the scroll comes to it, in order, those above "
+          "staying; the stops down the page in a zig-zag, each a group's name alone in a large circle with its five skills in small circles "
+          "attached round its outer side on short branches, the trail running from each stop to the next; nothing touching, spilling out of "
+          "its circle, or crossed by the trail",
+          all(g == ["22px", 176, [112], 1] for g in groups) and before == [] and form == ["zig", [5] * SKILL_BLOCKS, ["-1", "1"] * (SKILL_BLOCKS // 2)]
+          and all(st[0] == list(range(k + 1)) and not st[1] for k, st in enumerate(steps)), (groups[:1], before, form, steps[:2]))
     # the animation, played in time, the scroll held still between moves: back on the third group (drawn at once), then
     # on to the fourth's step; back to the third's; on to the fourth's again and, half-way through the change, back; and
     # on again and, under a third of the way through, on to the fifth's. Each sampled every frame (PLAYED).
-    scroll_to(pg, story_at(2.5)); pg.wait_for_timeout(300); pg.evaluate(REAL_PLAY)
+    scroll_to(pg, stop_at(2)); pg.wait_for_timeout(300); pg.evaluate(REAL_PLAY)
     play = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--skill-play'))")
-    to = lambda at: pg.evaluate(story_at(at))
-    fwd = pg.evaluate(PLAYED, [[[0, to(3.5)]], play + 400])
-    back = pg.evaluate(PLAYED, [[[0, to(2.5)]], play + 400])
-    turn = pg.evaluate(PLAYED, [[[0, to(3.5)], [play / 2, to(2.5)]], 1.5 * play + 400])
-    skip = pg.evaluate(PLAYED, [[[0, to(3.5)], [.3 * play, to(4.5)]], 1.3 * play + 400])
+    to = lambda k: pg.evaluate(stop_at(k))
+    fwd = pg.evaluate(PLAYED, [[[0, to(3)]], play + 400])
+    back = pg.evaluate(PLAYED, [[[0, to(2)]], play + 400])
+    turn = pg.evaluate(PLAYED, [[[0, to(3)], [play / 2, to(2)]], 1.5 * play + 400])
+    skip = pg.evaluate(PLAYED, [[[0, to(3)], [.3 * play, to(4)]], 1.3 * play + 400])
     eps = 1e-3
     full = lambda f, k: f["g"][k] == 1 and f["h"][k] == 1 and all(v == 1 for v in f["s"][k])
     drawn = lambda f, k: f["g"][k] > .9 and f["h"][k] == 1 and all(v == 1 for v in f["s"][k])   # all there (perhaps just leaving)
-    state = lambda f: [f["g"][2], f["g"][3], f["h"][3]] + f["s"][3]   # the third, and the fourth's parts
+    state = lambda f: [f["g"][2], f["g"][3], f["tr"][3], f["h"][3]] + f["s"][3]   # the third, and the fourth's trail and parts
     rising = lambda fr, sign: all(sign * (b - a) >= -eps for x, y in zip(fr, fr[1:]) for a, b in zip(state(x)[1:], state(y)[1:]))
-    fading = lambda fr, sign: all(sign * (y["g"][2] - x["g"][2]) <= eps for x, y in zip(fr, fr[1:]))
+    stays = lambda fr: all(f["g"][2] == 1 for f in fr)   # the stop above, drawn throughout
     # far enough apart for a skip: more than the steepest part (the trunk and the bar, over .12, eased) can move between two frames
     jumps = lambda fr: [(x["t"], y["t"]) for x, y in zip(fr, fr[1:]) if max(abs(a - b) for a, b in zip(state(x), state(y))) > .1 + 14 * (y["t"] - x["t"]) / play]
-    growing = lambda f: f["g"][2] < .5 and f["h"][3] >= f["s"][3][0] > f["s"][3][-1] and all(a >= b for a, b in zip(f["s"][3], f["s"][3][1:]))
+    growing = lambda f: f["tr"][3] == 1 and f["h"][3] >= f["s"][3][0] > f["s"][3][-1] and all(a >= b for a, b in zip(f["s"][3], f["s"][3][1:]))
     done = lambda fr, k: next((f["t"] for f in fr if f["s"][k][-1] == 1), None)   # when the group's last skill is all there
-    check("a step on plays the change in time, not with the scroll, which holds still: the group leaving rises and fades, then the one "
-          "arriving grows in, its circle first and then its skills one after another, the last only as --skill-play (%g s) ends" % (play / 1000),
-          full(fwd[0], 2) and fwd[0]["g"][3] == 0 and any(growing(f) for f in fwd) and (done(fwd, 3) or 0) >= .85 * play
-          and full(fwd[-1], 3) and fwd[-1]["g"][2] == 0 and rising(fwd, 1) and fading(fwd, 1) and not jumps(fwd),
+    # the trail drawn on to the stop before any of it shows
+    trail_first = lambda fr: any(0 < f["tr"][3] < 1 for f in fr) and all(f["tr"][3] == 1 for f in fr if f["g"][3] > 0 or f["h"][3] > 0)
+    check("a step on plays the change in time, not with the scroll, which holds still: the trail drawn on to the next stop, then it "
+          "comes in, its circle first and then its skills one after another, the last only as --skill-play (%g s) ends; the stop above "
+          "staying drawn" % (play / 1000),
+          full(fwd[0], 2) and fwd[0]["g"][3] == 0 and fwd[0]["tr"][3] == 0 and trail_first(fwd) and any(growing(f) for f in fwd)
+          and (done(fwd, 3) or 0) >= .85 * play and full(fwd[-1], 3) and stays(fwd) and rising(fwd, 1) and not jumps(fwd),
           (len(fwd), done(fwd, 3), [f for f in fwd if growing(f)][:1], fwd[-1], jumps(fwd)[:3]))
     gap = max(y["t"] - x["t"] for x, y in zip(fwd, fwd[1:]))
     nearest = [min(max(abs(a - b) for a, b in zip(state(f), state(g))) for g in fwd) for f in back]
-    check("a step back plays the same change backwards, each frame one the step on passed through: the arriving group's skills go back "
-          "in, the last first, then its circle, and the one before comes back down",
-          full(back[0], 3) and full(back[-1], 2) and back[-1]["g"][3] == 0 and any(f["s"][3][-1] == 0 < f["s"][3][0] for f in back)
-          and rising(back, -1) and fading(back, -1) and max(nearest) < .1 + 8 * gap / play and not jumps(back),
+    check("a step back plays the same change backwards, each frame one the step on passed through: the stop's skills go back in, "
+          "the last first, then its circle, and last the trail to it, the stop above staying drawn",
+          full(back[0], 3) and full(back[-1], 2) and back[-1]["g"][3] == 0 and back[-1]["tr"][3] == 0 and any(f["s"][3][-1] == 0 < f["s"][3][0] for f in back)
+          and rising(back, -1) and stays(back) and max(nearest) < .1 + 8 * gap / play and not jumps(back),
           (len(back), max(nearest), gap, back[-1], jumps(back)[:3]))
     j = next(i for i, f in enumerate(turn) if f["moved"] == 2)
-    home = next((f["t"] for f in turn if f["moved"] == 2 and f["g"][2] == 1), None)
+    home = next((f["t"] for f in turn if f["moved"] == 2 and f["tr"][3] == 0), None)   # the trail rubbed back to the stop above
     check("scrolled back half-way through a change, the drawing turns round where it is and plays back, with no jump, never having "
           "finished the change",
-          turn[j]["g"][2] == 0 and turn[j]["h"][3] > 0 and turn[j]["s"][3][-1] < 1 and not any(drawn(f, 3) for f in turn)
+          0 < turn[j]["h"][3] < 1 and turn[j]["s"][3][-1] < 1 and not any(drawn(f, 3) for f in turn) and stays(turn)
           and (home or 0) >= .85 * play and full(turn[-1], 2) and turn[-1]["g"][3] == 0 and not jumps(turn),
           (state(turn[j]), home, turn[-1], jumps(turn)[:3]))
     j = next(i for i, f in enumerate(skip) if f["moved"] == 2)
@@ -346,7 +353,7 @@ def check_components(pg):
     check("scrolling on past the next group skips the rest of the change playing: the group it was drawing is there at once, in full, "
           "and only the change on to the next plays, in time",
           all(v == 0 for v in skip[j]["s"][3]) and skip[j]["h"][3] < 1 and there is not None
-          and (done(skip, 4) or 0) - skip[j]["t"] >= .85 * play and full(skip[-1], 4) and skip[-1]["g"][3] == 0,
+          and (done(skip, 4) or 0) - skip[j]["t"] >= .85 * play and full(skip[-1], 4) and full(skip[-1], 3),
           (state(skip[j]), there, done(skip, 4), skip[-1]))
     # the arriving group's circle drawn round before its name types in it, a letter at a time, never one taken back
     letters = len(pg.evaluate("[...document.querySelectorAll('.skill')[3].querySelectorAll('h3 .type i')].map(i => i.textContent)"))
@@ -357,15 +364,17 @@ def check_components(pg):
           any(0 < r < 1 for r in ring[:first]) and any(0 < n < letters for n in typed) and all(b >= a for a, b in zip(typed, typed[1:]))
           and typed[-1] == letters and ring[-1] == 1 and pg.evaluate("[...document.querySelectorAll('.skill')[3].querySelectorAll('li > span .type i')].every(i => getComputedStyle(i).opacity === '1')"),
           (letters, ring[:first][-3:], typed[first:first + 6], typed[-1]))
-    # the crayon: every circle a ring of the pencil filter, in the text's off-white, over a fill with no border of its own;
-    # every branch a line of the grain filter
+    # the crayon: every circle a ring in the text's off-white over a fill with no border of its own, drawn round by its
+    # mask and grainy by the grain's (design/grain.png); every branch a line masked by the grain; the trail stroked in it
     crayon = pg.evaluate("""(() => { const t = document.querySelectorAll('.skill')[3], c = (e, w) => getComputedStyle(e, w);
         const rings = [t.querySelector('.hub'), ...t.querySelectorAll('li > span')];
-        return [!!document.querySelector('svg filter#pencil') && !!document.querySelector('svg filter#pencil-line'),
-          [...new Set(rings.map(e => [c(e, '::after').filter, c(e, '::after').borderTopColor, c(e, '::after').borderTopWidth, c(e).borderTopStyle].join(' ')))],
-          [...new Set([[t, '::before'], [t.querySelector('ul'), '::before'], ...[...t.querySelectorAll('li')].map(li => [li, '::before'])].map(([e, w]) => c(e, w).filter))]]; })()""")
-    check("Skills is drawn in a white pencil crayon: every circle a grainy, slightly uneven ring in the off-white, every branch a "
-          "grainy line of it", crayon == [True, ['url(\"#pencil\") rgb(239, 235, 226) 2px none'], ['url(\"#pencil-line\")']], crayon)
+        const grain = m => /conic-gradient/.test(m) + ' ' + /data:image[/]png;base64/.test(m);
+        return [!!document.querySelector('svg pattern#crayon image[href="design/grain.png"]'),
+          [...new Set(rings.map(e => [grain(c(e, '::after').maskImage), c(e, '::after').borderTopColor, c(e, '::after').borderTopWidth, c(e).borderTopStyle].join(' ')))],
+          [...new Set([...t.querySelectorAll('li')].map(li => grain(c(li, '::before').maskImage)))], c(document.querySelector('.trail-path')).stroke]; })()""")
+    check("Skills is drawn in a white pencil crayon: every circle a grainy ring in the off-white, every branch and "
+          "the trail grainy lines of it",
+          crayon == [True, ['true true rgb(239, 235, 226) 2px none'], ['false true'], 'url(\"#crayon\")'], crayon)
     # its way in: no two groups in a row the same, and the arriving one, part-way in, moved, clipped or blurred
     ways = pg.evaluate("[...document.querySelectorAll('.skill')].map(t => t.dataset.in)")
     part = [f["k"][3] for f in fwd if 0 < f["g"][3] < 1]
@@ -768,10 +777,13 @@ DESIGN_RULES = r"""(places) => {
 # screen, where its scroll reveal may still have it 24px down. The groups shown there (fully opaque). A style that turns
 # transitions off, so that a walk through the story finds each group already in place (removed by its id). And the
 # Skills heading at the top of the window: a walk starts there, as a reader passes it, so the heading is revealed.
-def story_at(at):
-    return ("(t => { let y = 0; for (let e = t; e; e = e.offsetParent) y += e.offsetTop; const s = document.getElementById('skillStage');"
-            " return y - parseFloat(getComputedStyle(s).top) + (t.offsetHeight - s.offsetHeight) * %s / document.querySelectorAll('.skill').length; })"
-            "(document.getElementById('skillTrack'))" % at)
+def stop_at(k):
+    """A place on Skills' trail map, as a scroll position (a JS expression): stop k's middle half-way down the window, so
+    it and those above are reached (main.js draws the stops whose middles have risen above 60% of it) and the next isn't.
+    The map's top is its place in the layout (offsets), not on screen, where its scroll reveal may still have it 24px down."""
+    return ("(m => { let y = 0; for (let e = m; e; e = e.offsetParent) y += e.offsetTop; "
+            "return y + parseFloat(document.querySelectorAll('.skill')[%d].style.getPropertyValue('--y')) - innerHeight / 2; })"
+            "(document.getElementById('skillMap'))" % k)
 SKILLS_TOP = "document.getElementById('skills').getBoundingClientRect().top + scrollY - 80"
 SHOWN = "[...document.querySelectorAll('.skill')].flatMap((t, i) => +getComputedStyle(t).opacity === 1 ? [i] : [])"
 # The Skills story's drawing plays in time, a --skill-play for each change (main.js reads it every frame): a walk
@@ -781,7 +793,8 @@ REAL_PLAY = "document.documentElement.style.removeProperty('--skill-play')"
 # The Skills story played, sampled in the page every frame for ms (so a slow moment here can't miss one), scrolling to
 # each [at ms, to] of moves as its time comes: per frame, the time, how many moves made, and per group: its opacity, how
 # far its circle (--hk) and each of its skills (--sk) have got, how much of its circle's ring is drawn (--draw), how many
-# letters of its name are shown, and its way in (its transform, clip-path and filter)
+# letters of its name are shown, and its way in (its transform, clip-path and filter); and how far each stretch of the
+# trail, to each stop, is drawn (--tr)
 PLAYED = """([moves, ms]) => new Promise(done => { const t = [...document.querySelectorAll('.skill')], out = [], t0 = performance.now(); let next = 0;
   (function sample() { const now = performance.now() - t0;
     while (next < moves.length && now >= moves[next][0]) scrollTo({top: moves[next++][1], behavior: 'instant'});
@@ -789,56 +802,57 @@ PLAYED = """([moves, ms]) => new Promise(done => { const t = [...document.queryS
               s: t.map(e => [...e.querySelectorAll('li')].map(li => +getComputedStyle(li).getPropertyValue('--sk'))),
               d: t.map(e => +getComputedStyle(e.querySelector('.hub'), '::after').getPropertyValue('--draw')),
               n: t.map(e => [...e.querySelectorAll('h3 .type i')].filter(i => getComputedStyle(i).opacity === '1').length),
-              k: t.map(e => (s => [s.transform, s.clipPath, s.filter].join(' | '))(getComputedStyle(e)))});
+              k: t.map(e => (s => [s.transform, s.clipPath, s.filter].join(' | '))(getComputedStyle(e))),
+              tr: [...document.querySelectorAll('#skillTrail .seg')].map(g => +getComputedStyle(g).getPropertyValue('--tr'))});
     if (now < ms) requestAnimationFrame(sample); else done(out); })(); })"""
 
 
-# Each skill group shown, its drawing, as the list of what's wrong with it: every circle round and inside the column; no two
-# circles within 4px (of one group or two); every line of text at least 2px inside its circle (text measures a little
-# differently from one system to the next: a name 1.5px clear on Windows reached the edge on CI's Linux); and the form for the screen, its branches joined up (read
-# off their pseudo-elements). Hanging from a bar: the skills below the group's circle, left to right in order,
-# alternately high and low, centred under it; the trunk from the circle's foot to the bar, the bar from the first
-# skill's drop to the last's, and each drop from the bar into its skill's circle (in the
-# group's own coordinates). Round the circle (a phone): the skills in order across, centred under it, each resting the
-# same reach from its centre, and each branch from where its skill rests into the group's circle.
-SKILL_TREES = r"""(() => { const bad = [], every = [], px = parseFloat, pe = (e, p) => getComputedStyle(e, p), col = document.getElementById('skillList').getBoundingClientRect();
-  for (const t of [...document.querySelectorAll('.skill')].filter(t => +getComputedStyle(t).opacity === 1)) {
-    const name = t.querySelector('h3').textContent, T = t.getBoundingClientRect(), hub = t.querySelector('.hub'), lis = [...t.querySelectorAll('li')];
+# Each stop of the map drawn, its drawing, as the list of what's wrong with it: every circle round and inside the map;
+# no two circles within 4px (of one stop or two); every line of text at least 2px inside its circle (text measures a
+# little differently from one system to the next: a name 1.5px clear on Windows reached the edge on CI's Linux); its
+# skills round its circle, each the same reach from its middle and the same angle on from the one before, each branch
+# from where its skill rests into the group's circle (read off its pseudo-element); and the trail: each stretch to a
+# stop drawn, from the stop before (or the map's top) to its middle, and through no skill's circle.
+SKILL_TREES = r"""(() => { const bad = [], every = [], px = parseFloat, pe = (e, p) => getComputedStyle(e, p), col = document.getElementById('skillMap').getBoundingClientRect();
+  const stops = [...document.querySelectorAll('.skill')], drawn = stops.filter(t => +getComputedStyle(t).opacity === 1), mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  for (const t of drawn) {
+    const name = t.querySelector('h3 .type').textContent, hub = t.querySelector('.hub'), lis = [...t.querySelectorAll('li')];
     const circles = [hub, ...t.querySelectorAll('li > span')].map(e => { const r = e.getBoundingClientRect();
       return {e, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, round: Math.abs(r.width - r.height) < .5}; });
     circles.forEach((c, i) => {
       if (!c.round) bad.push(name + ': not round, ' + c.e.textContent);
-      if (c.x - c.r < col.left - 1 || c.x + c.r > col.right + 1) bad.push(name + ': outside the column, ' + c.e.textContent);
+      if (c.x - c.r < col.left - 1 || c.x + c.r > col.right + 1) bad.push(name + ': outside the map, ' + c.e.textContent);
       circles.slice(i + 1).forEach(d => { if (Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r < 4) bad.push(name + ': touching, ' + c.e.textContent + ' / ' + d.e.textContent); });
       const range = document.createRange(); range.selectNodeContents(c.e.querySelector('.type') || c.e);   // the letters seen, not the name kept for screen readers
       if ([...range.getClientRects()].some(b => [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].some(([x, y]) => Math.hypot(x - c.x, y - c.y) > c.r - 2)))
         bad.push(name + ': text outside its circle, ' + c.e.textContent);
     });
     every.push(...circles.map(c => [name, c]));
-    const h = circles[0], sk = circles.slice(1);
-    if (pe(t.querySelector('ul'), '::before').display === 'none') {
-      const rest = lis.map(li => { const r = li.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }), reach = rest.map(([x, y]) => Math.hypot(x - h.x, y - h.y));
-      if (sk.some((c, i) => i && c.x <= sk[i - 1].x) || Math.abs((sk[0].x + sk[sk.length - 1].x) / 2 - h.x) > 1 || Math.max(...reach) - Math.min(...reach) > 1)
-        bad.push(name + ': skills not evenly round the circle');
-      const k = (s => s === 'none' ? 1 : px(s))(getComputedStyle(t).scale);   // shrunk to fit a short stage (--fit): a branch's length with it
-      lis.forEach((li, i) => { const d = pe(li, '::before'), m = new DOMMatrix(d.transform), end = [rest[i][0] + m.a * px(d.width) * k, rest[i][1] + m.b * px(d.width) * k];
-        if (Math.hypot(end[0] - h.x, end[1] - h.y) > 1 || Math.hypot(rest[i][0] - sk[i].x, rest[i][1] - sk[i].y) >= sk[i].r) bad.push(name + ': a branch does not join its skill to the group, ' + sk[i].e.textContent); });
-      continue;
-    }
-    if (sk.some(c => c.y - c.r <= h.y + h.r)) bad.push(name + ': a skill not below the group');
-    if (sk.some((c, i) => i && (c.x <= sk[i - 1].x || (c.y > sk[i - 1].y) !== (i % 2 === 1)))) bad.push(name + ': skills not in order, alternately high and low');
-    if (Math.abs((sk[0].x + sk[sk.length - 1].x) / 2 - h.x) > 1) bad.push(name + ': skills not centred under the group');
-    const trunk = pe(t, '::before'), bar = pe(t.querySelector('ul'), '::before'), barY = px(bar.top), barL = px(bar.left), barR = barL + px(bar.width);
-    if (Math.abs(px(trunk.top) - hub.offsetHeight) > 1 || Math.abs(px(trunk.top) + px(trunk.height) - barY) > 1 || Math.abs(px(trunk.left) - hub.offsetLeft - hub.offsetWidth / 2) > 1)
-      bad.push(name + ': the trunk does not run from the circle to the bar');
-    const drops = lis.map(li => { const d = pe(li, '::before'), foot = li.offsetTop + li.offsetHeight - px(d.bottom); return {x: li.offsetLeft + px(d.left), top: foot - px(d.height), foot}; });
-    if (Math.abs(drops[0].x - barL) > 1 || Math.abs(drops[drops.length - 1].x - barR) > 1) bad.push(name + ': the bar does not span the drops');
-    drops.forEach((d, i) => { const c = sk[i];
-      if (Math.abs(d.top - barY) > 1 || Math.abs(d.x - (c.x - T.left)) > 1 || Math.abs(d.foot - (c.y - T.top)) >= c.r) bad.push(name + ': a drop does not join the bar to its circle, ' + c.e.textContent); });
+    const h = circles[0], sk = circles.slice(1), rest = lis.map(mid), reach = rest.map(([x, y]) => Math.hypot(x - h.x, y - h.y));
+    const ang = rest.map(([x, y]) => Math.atan2(x - h.x, y - h.y)), turns = ang.slice(1).map((a, i) => ((a - ang[i] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+    if (sk.length !== 5 || Math.max(...reach) - Math.min(...reach) > 1 || Math.max(...turns) - Math.min(...turns) > .01)
+      bad.push(name + ': not five skills evenly round the circle');
+    lis.forEach((li, i) => { const d = pe(li, '::before'), m = new DOMMatrix(d.transform), end = [rest[i][0] + m.a * px(d.width), rest[i][1] + m.b * px(d.width)];
+      if (Math.hypot(end[0] - h.x, end[1] - h.y) > 1 || Math.hypot(rest[i][0] - sk[i].x, rest[i][1] - sk[i].y) >= sk[i].r) bad.push(name + ': a branch does not join its skill to the group, ' + sk[i].e.textContent); });
   }
   every.forEach(([g, c], i) => every.slice(i + 1).forEach(([k, d]) => {
     if (g !== k && Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r < 4) bad.push(g + ' / ' + k + ': touching, ' + c.e.textContent + ' / ' + d.e.textContent); }));
+  const svg = document.getElementById('skillTrail'), ctm = svg.getScreenCTM(), skills = every.filter(([, c]) => !c.e.matches('.hub')).map(([, c]) => c);
+  [...svg.querySelectorAll('.trail-path')].forEach((p, i) => { if (!drawn.includes(stops[i])) return;
+    const at = s => new DOMPoint(p.getPointAtLength(s).x, p.getPointAtLength(s).y).matrixTransform(ctm), L = p.getTotalLength(), name = stops[i].querySelector('h3 .type').textContent;
+    const [hx, hy] = mid(stops[i].querySelector('.hub')), from = i ? mid(stops[i - 1].querySelector('.hub')) : [at(0).x, col.top];
+    if (Math.hypot(at(L).x - hx, at(L).y - hy) > 1 || Math.hypot(at(0).x - from[0], at(0).y - from[1]) > 1) bad.push(name + ': the trail does not run to it from the stop before');
+    for (let s = 0; s <= L; s += 3) { const q = at(s), c = skills.find(c => Math.hypot(q.x - c.x, q.y - c.y) < c.r + 2);
+      if (c) { bad.push(name + ': the trail runs through ' + c.e.textContent); break; } } });
   return bad; })()"""
+# The map's form, from where main.js laid the stops out (not where a stop yet to come in is moved to): 'zig' (the stops
+# abreast in turn, each fanning its skills to its outer side) or 'line' (all on one line); each stop's number of skills; and which side of its circle each stop's skills are on (-1 left, 1 right, straight
+# up or down not counted).
+MAP_FORM = """(() => { const stops = [...document.querySelectorAll('.skill')].map(t => { const h = t.querySelector('.hub').getBoundingClientRect(), cx = h.left + h.width / 2;
+    return [Math.round(parseFloat(t.style.getPropertyValue('--x'))), [...t.querySelectorAll('li > span')].map(s => { const r = s.getBoundingClientRect(); return Math.sign(Math.round(r.left + r.width / 2 - cx)); })]; });
+  const xs = stops.map(s => s[0]);
+  return [new Set(xs).size === 1 ? 'line' : xs[0] !== xs[1] && xs.every((x, i) => i < 2 || x === xs[i - 2]) ? 'zig' : 'other',
+          stops.map(s => s[1].length), stops.map(s => [...new Set(s[1].filter(v => v))].join())]; })()"""
 
 # Every control a phone shows, with its size: the ones under 44 x 44 px.
 SMALL_TARGETS = """[...document.querySelectorAll('.btn, .chip, .icon-btn, .bar nav a, .ls-toggle, .ls-links a, .ls-extra a, details.inside summary, .field input, .field textarea')]
@@ -860,21 +874,18 @@ def check_layout(browser):
         m.wait_for_timeout(300)
         over = m.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check("no sideways scroll at %d px" % w, over <= 0, "%d px too wide" % over)
-        # the Skills story at this width: the form (round the circle on a phone, from the bar's display), the tallest group
-        # and the index (a row of ticks below 1,024 px); then every group, half-way through its step, shown alone and
-        # drawn cleanly. Played fast for the walk, so each group is drawn in full at once.
-        form = m.evaluate("""[getComputedStyle(document.querySelector('.skill ul'), '::before').display === 'none' ? 'round' : 'bar',
-            Math.max(...[...document.querySelectorAll('.skill')].map(t => t.offsetHeight)), getComputedStyle(document.getElementById('skillIndex')).display]""")
-        phone = w < 800
+        # Skills' trail map at this width, too narrow for stops abreast: its form, then every stop, its middle half-way down
+        # the window, drawn with those above and drawn cleanly. Played fast for the walk, so each is drawn in full at once.
+        form = m.evaluate(MAP_FORM)
         m.evaluate(FAST_PLAY); scroll_to(m, SKILLS_TOP); drawn, ends = [], []
         for k in range(SKILL_BLOCKS):
-            scroll_to(m, story_at(k + .5)); m.wait_for_timeout(100)
-            ends.append(m.evaluate(SHOWN) == [k]); drawn += m.evaluate(SKILL_TREES)
+            scroll_to(m, stop_at(k)); m.wait_for_timeout(100)
+            ends.append(m.evaluate(SHOWN) == list(range(k + 1))); drawn += m.evaluate(SKILL_TREES)
         m.evaluate(REAL_PLAY); scroll_to(m, 0)
-        check(("at %d px the Skills story shows one group at a time, its skills " % w) + ("round its circle's lower half on short branches, "
-              "no group taller than 320px" if phone else "hanging from a bar") + ", the index a row of ticks above it; every group drawn cleanly: "
-              "nothing touching, no text outside its circle, the branches joined up",
-              form[0] == ("round" if phone else "bar") and (form[1] <= 320 or not phone) and form[2] == "flex" and all(ends) and not drawn, (form, ends, drawn[:4]))
+        check("at %d px Skills' trail map runs straight down, every stop on the one trail with its five skills fanned to its right, the "
+              "trail clear of them; each stop drawn as it's reached, those above staying, cleanly: nothing touching, no text outside its "
+              "circle, the branches joined up, the trail through no circle" % w,
+              form == ["line", [5] * SKILL_BLOCKS, ["1"] * SKILL_BLOCKS] and all(ends) and not drawn, (form, ends, drawn[:4]))
         visible = m.locator(".bar nav a:visible").count()
         # each link's text inside its own box, and the links apart (a min-width once let them shrink onto each other)
         spill = m.evaluate("""[...document.querySelectorAll('.bar nav a')].map((a, i, all) => { const r = a.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(a);
@@ -943,10 +954,10 @@ def check_layout(browser):
     printed = p.evaluate("""[...document.querySelectorAll('.skill')].map(t => { const hub = t.querySelector('.hub'), c = e => getComputedStyle(e);
         return [c(hub).position, c(hub).borderTopStyle, t.querySelector('h3').getBoundingClientRect().bottom <= t.querySelector('li').getBoundingClientRect().top,
             [...t.querySelectorAll('li, li > span')].every(e => c(e).position === 'static' && c(e).borderTopStyle === 'none' && c(e).transform === 'none'),
-            [[t, '::before'], [t.querySelector('ul'), '::before'], [hub, '::after'], ...[...t.querySelectorAll('li')].map(li => [li, '::before']),
-             ...[...t.querySelectorAll('li > span')].map(s => [s, '::after'])].every(([e, w]) => getComputedStyle(e, w).display === 'none')]; })""")
+            [[hub, '::after'], ...[...t.querySelectorAll('li')].map(li => [li, '::before']), ...[...t.querySelectorAll('li > span')].map(s => [s, '::after'])]
+              .every(([e, w]) => getComputedStyle(e, w).display === 'none') && getComputedStyle(document.getElementById('skillTrail')).display === 'none']; })""")
     p.emulate_media(media="screen")
-    check("printing lays each skill group flat: its name, then its skills as a plain list, no circles and no branches",
+    check("printing lays each skill group flat: its name, then its skills as a plain list, no circles, no branches and no trail",
           printed == [["static", "none", True, True, True]] * SKILL_BLOCKS, printed[:2])
     return errors + close_page(p)
 
@@ -982,11 +993,11 @@ def check_motion(browser):
         ['a', '.btn', '.chip', '.bar nav a', '.ls-toggle'].every(s => getComputedStyle(document.querySelector(s)).transitionDuration.split(',').every(d => parseFloat(d) === 0))]""")
     check("reduced motion: the hero holds still (no drift, no fade, the cursor steady, the name simply there, nothing typed), the sentence is "
           "the plain paragraph, and hovers change at once", still == [0, 1, 0, True, "none", True, True], still)
-    story = rm.evaluate("""[document.getElementById('skillTrack').classList.contains('skill-story'), getComputedStyle(document.getElementById('skillIndex')).display,
-        getComputedStyle(document.getElementById('skillStage')).position, new Set([...document.querySelectorAll('.skill')].map(t => t.offsetLeft)).size]""")
+    story = rm.evaluate("""[document.getElementById('skillMap').classList.contains('playing'),
+        [...document.querySelectorAll('#skillTrail .seg')].every(g => +getComputedStyle(g).getPropertyValue('--tr') === 1)]""")
     shown, drawn = rm.evaluate(SHOWN), rm.evaluate(SKILL_TREES)
-    check("reduced motion: Skills isn't a story: nothing pins and there's no index, every group drawn at once, two to a row, and cleanly",
-          story == [False, "none", "static", 2] and shown == list(range(SKILL_BLOCKS)) and not drawn, (story, shown, drawn[:3]))
+    check("reduced motion: Skills' trail map is there whole at once, every stop and all the trail drawn, nothing waiting for the scroll, and cleanly",
+          story == [False, True] and shown == list(range(SKILL_BLOCKS)) and not drawn, (story, shown, drawn[:3]))
     return close_page(rm)
 
 
@@ -1167,71 +1178,37 @@ def check_scrolling(browser):
     return close_page(pg)
 
 
-# Where Skills' stage sits, with a group on: how far left of its column (the track) it has moved, its width less the
-# column's, its left edge, how far above the stage's middle the group's middle and the index's are, a fifth of the
-# window each way, the gap from the header (the stage's top) to the group's top, and the stage's padding at its foot
-STAGE_PLACE = """(() => { const st = document.getElementById('skillStage'), s = st.getBoundingClientRect(), t = document.getElementById('skillTrack').getBoundingClientRect();
-  const on = document.querySelectorAll('.skill')[2].getBoundingClientRect(), ix = document.getElementById('skillIndex').getBoundingClientRect(), mid = r => (r.top + r.bottom) / 2;
-  return {moved: t.left - s.left, wider: s.width - t.width, left: s.left, group: mid(s) - mid(on), index: mid(s) - mid(ix),
-          fifth: [innerWidth / 5, innerHeight / 5], under: on.top - s.top, foot: getComputedStyle(st).paddingBottom}; })()"""
-
-
-def check_skill_place(browser):
-    """Where Skills' stage sits: on a wide screen, a fifth of the screen higher and a fifth of it further left than
-    centred in its column; on a short, narrower one, only as far as there's room; on a phone, where it was."""
-    seen, errors = {}, []
-    for w, h in ((1440, 900), (1280, 720), (390, 844)):
-        pg = open_page(browser, viewport={"width": w, "height": h}, color_scheme="dark")
-        pg.evaluate(FAST_PLAY); scroll_to(pg, SKILLS_TOP); scroll_to(pg, story_at(2.5)); pg.wait_for_timeout(300)
-        seen[w] = pg.evaluate(STAGE_PLACE)
-        errors += close_page(pg)
-    near = lambda a, b: abs(a - b) < 1
-    wide, short, phone = seen[1440], seen[1280], seen[390]
-    check("on a wide screen Skills' stage sits a fifth of the screen higher and a fifth of it further left than centred in its "
-          "column, its width kept and the index level with the group (1,440 x 900)",
-          near(wide["moved"], wide["fifth"][0]) and near(wide["wider"], 0) and near(wide["group"], wide["fifth"][1])
-          and near(wide["index"], wide["group"]), wide)
-    check("on a short, narrower screen it goes only as far as there's room: left to the gutter at the screen's edge, and up "
-          "to 32px under the header, the index still level with the group (1,280 x 720)",
-          near(short["left"], 32) and near(short["under"], 32) and short["group"] < short["fifth"][1]
-          and near(short["index"], short["group"]), short)
-    check("on a phone the stage stays where it was, in its column", near(phone["moved"], 0) and phone["foot"] == "0px", phone)
-    return errors
-
-
 def check_skill_typing(browser):
-    """As Skills scrolls into view its label and heading type themselves in, then the index, a row after another."""
+    """As Skills scrolls into view its label and heading type themselves in."""
     pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
     pg.wait_for_timeout(400)
-    # every frame for 4 s from the scroll: how many letters of the heading are shown, and of each row of the index
+    # every frame for 4 s from the scroll: how many letters of the heading are shown
     seen = pg.evaluate("""to => new Promise(done => { const out = [], t0 = performance.now(), shown = s => [...s.children].filter(i => getComputedStyle(i).opacity === '1').length;
         scrollTo({top: to, behavior: 'instant'});
         (function sample() { if (document.getElementById('skillsTitle').classList.contains('in'))   // from its arrival: hidden till then
-            out.push([performance.now() - t0, shown(document.querySelector('#skillsTitle .type')), [...document.querySelectorAll('#skillIndex .type')].map(shown)]);
+            out.push([performance.now() - t0, shown(document.querySelector('#skillsTitle .type'))]);
           if (performance.now() - t0 < 4000) requestAnimationFrame(sample); else done(out); })(); })""", pg.evaluate(SKILLS_TOP))
     title = pg.evaluate("document.getElementById('skillsTitle').querySelectorAll('.type i').length")
-    rows = pg.evaluate("[...document.querySelectorAll('#skillIndex .type')].map(s => s.children.length)")
     heading = [f[1] for f in seen]
-    began = [next((f[0] for f in seen if f[2][r]), None) for r in range(len(rows))]   # when each row's first letter showed
-    check("as Skills scrolls into view its heading types itself in a letter at a time, none taken back, and then the index, each "
-          "row after the one above",
-          any(0 < h < title for h in heading) and all(b >= a for a, b in zip(heading, heading[1:])) and heading[-1] == title
-          and None not in began and all(b > a for a, b in zip(began, began[1:])) and seen[-1][2] == rows,
-          (title, heading[::20], began, seen[-1][2]))
+    check("as Skills scrolls into view its heading types itself in a letter at a time, none taken back",
+          any(0 < h < title for h in heading) and all(b >= a for a, b in zip(heading, heading[1:])) and heading[-1] == title,
+          (title, heading[::20]))
     return close_page(pg)
 
 
 def check_skill_still(browser):
-    """The drawing plays in time, not with the scroll: through a group's step, the scroll changes nothing in it."""
+    """The drawing plays in time, not with the scroll: between one stop and the next, the scroll changes nothing in it."""
     pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
     pg.wait_for_timeout(400)
-    # the third group's circle and each of its skills: where it is, its size and its opacity
-    place = lambda: pg.evaluate("""(t => [t.querySelector('.hub'), ...t.querySelectorAll('li > span')].map(e => (r => [r.left, r.top, r.width].map(v => Math.round(v * 10) / 10)
+    # the third stop's circle and each of its skills: where it is on the map, its size, and how far it's drawn
+    place = lambda: pg.evaluate("""(t => [t.querySelector('.hub'), ...t.querySelectorAll('li > span')].map(e => (r => [r.left - t.offsetParent.getBoundingClientRect().left,
+        r.top - t.offsetParent.getBoundingClientRect().top, r.width].map(v => Math.round(v * 10) / 10)
         .concat(+getComputedStyle(e).getPropertyValue(e.matches('.hub') ? '--hk' : '--sk')))(e.getBoundingClientRect())))(document.querySelectorAll('.skill')[2])""")
-    pg.evaluate(FAST_PLAY); scroll_to(pg, SKILLS_TOP); scroll_to(pg, story_at(2.05)); pg.wait_for_timeout(300); start = place()
-    scroll_to(pg, story_at(2.5)); mid = place()
-    scroll_to(pg, story_at(2.95)); end = place()
-    check("through a group's step the scroll changes nothing in its drawing: its circle and every skill stay just where they are, all drawn",
+    pg.evaluate(FAST_PLAY); scroll_to(pg, SKILLS_TOP); scroll_to(pg, stop_at(2) + " - 60"); pg.wait_for_timeout(300); start = place()
+    scroll_to(pg, stop_at(2)); mid = place()
+    scroll_to(pg, stop_at(2) + " + 60"); end = place()
+    check("between one stop and the next the scroll changes nothing in the drawing: the stop's circle and every skill just where they "
+          "are on the map, all drawn",
           start == mid == end and all(c[3] == 1 for c in start), (start[:2], end[:2]))
     return close_page(pg)
 
@@ -1643,18 +1620,15 @@ def phone_visit(browser, device):
     pg.tap("#paletteList li >> nth=0"); pg.wait_for_timeout(1500)
     expect("the palette, from its button, going to Skills",
            pg.evaluate("!document.getElementById('palette').open && Math.abs(document.getElementById('skills').getBoundingClientRect().top) < 160"))
-    # Skills: a step on plays the next group in, in time; drawn cleanly, and inside the window
-    pg.evaluate(FAST_PLAY); scroll_to(pg, SKILLS_TOP); scroll_to(pg, story_at(1.5)); settle(SHOWN, lambda s: s == [1], 3000); pg.evaluate(REAL_PLAY)
+    # Skills: a step on down the map draws the next stop in, in time; drawn cleanly
+    pg.evaluate(FAST_PLAY); scroll_to(pg, SKILLS_TOP); scroll_to(pg, stop_at(1)); settle(SHOWN, lambda s: s == [0, 1], 3000); pg.evaluate(REAL_PLAY)
     play = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--skill-play'))")
-    frames = pg.evaluate(PLAYED, [[[0, pg.evaluate(story_at(2.5))]], play + 1500])   # long enough for a slow engine to finish
+    frames = pg.evaluate(PLAYED, [[[0, pg.evaluate(stop_at(2))]], play + 1500])   # long enough for a slow engine to finish
     done = next((f["t"] for f in frames if f["s"][2][-1] == 1), None)
-    expect("a step on in Skills playing the next group in, in time", frames[0]["g"][1] == 1 and (done or 0) >= .85 * play
-           and frames[-1]["g"][2] == 1 and frames[-1]["g"][1] == 0, (done, frames[-1]["g"]))
-    drawn, spill = pg.evaluate(SKILL_TREES), pg.evaluate(STAGE_SPILL, "#skillStage")
-    expect("the group drawn cleanly", not drawn, drawn[:3])
-    form = pg.evaluate("[getComputedStyle(document.querySelector('.skill ul'), '::before').display === 'none', innerWidth < 800 || innerHeight < 540]")
-    expect("the groups in their compact form (round the circle) in a window narrow or short", form[0] == form[1], form)
-    expect("Skills inside the window", not spill, spill)
+    expect("a step on down Skills' map drawing the next stop in, in time", frames[0]["g"][1] == 1 and (done or 0) >= .85 * play
+           and frames[-1]["g"][2] == 1 and frames[-1]["g"][1] == 1, (done, frames[-1]["g"]))
+    drawn = pg.evaluate(SKILL_TREES)
+    expect("the stops drawn cleanly", not drawn, drawn[:3])
     # Back to top, there past the first screen, goes up on a tap
     shown = pg.evaluate("document.getElementById('toTop').classList.contains('show')")
     pg.tap("#toTop")
@@ -1667,7 +1641,10 @@ def phone_visit(browser, device):
     pg.tap("#contactForm button[type=submit]")
     empty = pg.get_attribute("#cfName", "aria-invalid")
     for field, typed in (("#cfName", "Ada"), ("#cfEmail", "ada@example.com"), ("#cfMessage", "Hello")):
-        pg.tap(field); pg.wait_for_timeout(100); pg.keyboard.type(typed)
+        for _ in range(2):   # a tap while the page's smooth scroll still moves the field to the focus can miss it: then once more
+            pg.tap(field)
+            if settle("document.activeElement.id", lambda f: f == field[1:], 1000) == field[1:]: break
+        pg.keyboard.type(typed)
     sent = len(errors)
     pg.tap("#contactForm button[type=submit]"); pg.wait_for_timeout(300)
     mailto = pg.evaluate("document.getElementById('contactForm').dataset.mailto || ''")
@@ -1687,8 +1664,8 @@ def check_phones(pw, browser):
         held = name.replace(" landscape", "") + (" on its side" if "landscape" in name else " held upright") + (
             ", its toolbars tucked away (%d x %d)" % (window["width"], window["height"]) if window else "")
         check("on a%s %s (%s), by touch, the whole visit works: the name types itself in, every control 44px, the nav and the palette "
-              "going to a section, a row opening on a tap, About turning over and back, a step on in Skills playing the next group in, "
-              "drawn cleanly, no pinned stage spilling out of the window, Back to top, the form, nothing sideways, no errors"
+              "going to a section, a row opening on a tap, About turning over and back, a step on down Skills' map drawing the next stop "
+              "in, cleanly, no pinned stage spilling out of the window, Back to top, the form, nothing sideways, no errors"
               % ("n" if held[0].lower() in "aeiou" else "", held, ENGINES[engine]), not wrong, wrong[:4])
     webkit.close()
     return []
@@ -1729,7 +1706,6 @@ with sync_playwright() as pw:
     errors += check_scrolling(browser)
     errors += check_skill_still(browser)
     errors += check_skill_typing(browser)
-    errors += check_skill_place(browser)
     errors += check_typing(browser)
     errors += check_about(browser)
     errors += check_touch(browser)

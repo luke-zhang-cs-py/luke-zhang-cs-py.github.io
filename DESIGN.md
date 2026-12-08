@@ -152,34 +152,28 @@ for the portfolio alone.
   the project behind it, the things it covers set in the margins either side of the still (under it on a phone) and
   where they're seen below. With motion, on a wide screen at least 640px tall, it pins under the header for `--story-step` of scrolling per
   step and shows one at a time, each arriving by a different transition from the step before (fade, slide, rise, iris,
-  wipe, turn, blur, in turn); otherwise the steps follow one another. **Skills** are drawn, with nothing to open: each group is a
-  176px circle holding its name alone (no count), and its skills hang below it in 112px circles (sized for the
-  longest word in mono; a longer one gets a soft hyphen). Everything in it is drawn in a white pencil crayon (the
-  `#pencil` filters in index.html: the text's off-white, a 2px stroke made a little uneven and grainy), the one place
-  the site isn't hairlines and the strong border tone; the circles are rings of it over their fills, and the branches
-  lines of it: a trunk from the circle's foot to a bar, then a drop from the bar to each skill. The skills alternate high and low so that
-  neighbours can share width without touching (three across, two below them in the gaps), spaced from the column's
-  width. Two groups share a row where the column fits two, otherwise one. On a phone (below 800px), and in a window under 540px tall (a phone
-  on its side), the circles are
-  smaller (136px and 100px, the skills' names at 13px, the groups' at 17px), and each group's skills sit round the lower
-  half of its circle on short branches instead of hanging from a bar, going up the circle's sides where the column is
-  narrow, so a group is little taller than its circle. Where even that is taller than the stage has room
-  for, every group shrinks to fit (`--fit`, from main.js). With motion, Skills is a story: its stage pins under the
-  header and the scroll steps it through the groups one at a time, half a window (`--skill-step`) for each, the first
-  arriving once the stage is well up the window. Beside the stage an index of the groups marks the one on (bold, the
-  text colour); below 1,024px the index is a row of ticks above it, the ones done in the muted tone. From 800px the stage
-  sits a fifth of the screen higher and a fifth of it further left than centred in its column (`--skill-lift`,
-  `--skill-shift`), as far as there's room: the tallest group never within 32px of the header, the stage never past
-  the gutter at the screen's edge. The scroll only picks the
-  group; the drawing plays there in time, a `--skill-play` (3.2s) for each change: the group leaving goes over the
-  first third, all at once, and the one arriving comes in its own way (rise, slide, iris, zoom, wipe, turn or blur, in
-  turn, so never two in a row alike, the one leaving going on the same way); then, in the crayon, its circle is drawn
-  round and its name typed into it a letter at a time, its trunk and bar drawn, and its skills one after another, each
-  its drop, its circle and its name, each stroke eased. As Skills arrives its label and heading type themselves in,
-  and then the index, a row after another. A scroll back plays the same change
-  backwards, turning round wherever it has got to; a scroll on past the next group skips the rest of the change playing,
-  so only the last plays. Within a step the scroll changes nothing in the drawing. With reduced motion every group is drawn at once, still.
-  On paper each group is laid flat as its name and a plain list.
+  wipe, turn, blur, in turn); otherwise the steps follow one another. **Skills** are a trail map, with nothing to open: each group a
+  176px circle holding its name alone (no count), its five skills attached round it in 112px circles (sized for the
+  longest word in mono; a longer one gets a soft hyphen) on short branches, fanned out on the side away from the
+  trail; the groups down the page joined by one winding trail, dashed like a path on a map. Everything in it is drawn
+  in a white pencil crayon (the text's off-white, a 2px stroke made grainy by `design/grain.png`, a texture drawn once
+  and tiled, never a filter worked out every frame), the one place the site isn't hairlines and the strong border
+  tone: the circles are rings of it over their fills, the branches and the trail lines of it. main.js lays the map out
+  from its width: where two stops fit abreast with the trail between them they zig-zag, each fanning its skills round
+  the outer half of its circle (straight up to straight down, 45 degrees apart) and the trail winding from the inner
+  side of one to the inner side of the next; where they don't (below about 700px of column, so on every phone) the stops
+  sit on one trail running straight down, each fanning its skills to its right (70 degrees either side of level), the
+  trail bowing out to the left between them, so it passes clear of every circle. On a phone (below 800px) the circles
+  are smaller (136px and 100px, the skills' names at 13px, the groups' at 17px). With motion, the scroll picks how far
+  down the map the drawing goes (the stops whose middles have risen above 60% of the window), and the drawing plays
+  there in time, a `--skill-play` (3.2s) for each stop: its stretch of trail drawn on to it, then the stop coming in
+  its own way (rise, slide, iris, zoom, wipe, turn or blur, in turn, so never two in a row alike), its circle drawn
+  round and its name typed into it a letter at a time, and its skills one after another, each its branch, its circle
+  and its name, each stroke eased. The stops reached stay drawn. As Skills arrives its label and heading type themselves
+  in. A scroll back plays the same change backwards, turning round wherever it has got to; a scroll on past the next
+  stop skips the rest of the change playing, so only the last plays; between stops the scroll changes nothing in the
+  drawing. With reduced motion the whole map is drawn at once, still. On paper each group is laid flat as its name and
+  a plain list, with no trail.
 
 ## Components to reuse
 

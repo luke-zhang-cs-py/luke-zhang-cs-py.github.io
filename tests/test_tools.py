@@ -37,7 +37,7 @@ class FakePage:
         if js == "document.body.scrollHeight - innerHeight": return self.HEIGHT - self.VIEW
         if js == "document.querySelectorAll('.step').length": return self.STEPS
         if js.startswith("document.querySelectorAll('.shot img').forEach("): return None
-        if js.startswith(("document.querySelector(", "(e => ", "(track => ", "(scene => ", "(story => ")): return self.SECTION_TOP
+        if js.startswith(("document.querySelector(", "(e => ", "(map => ", "(scene => ", "(story => ")): return self.SECTION_TOP
         assert js.startswith("window.scrollTo(0, "), js
         self.y = float(js[len("window.scrollTo(0, "):-1])
 
@@ -230,8 +230,8 @@ def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     assert any(e[0] == "wait_for_function" and ".wall img" in e[1] and e[2] == 90000 for e in fakes)
     assert len([e for e in fakes if e[0] == "evaluate" and e[1].startswith("(scene => ")]) == 1
     assert any("#skillsTitle" in e[1] for e in fakes if e[0] == "evaluate")
-    story = [float(re.search(r"\* ([\d.]+) / ", e[1]).group(1)) for e in fakes if e[0] == "evaluate" and e[1].startswith("(track => ")]
-    assert story == [k + .5 for k in rec.SKILL_STEPS]
+    story = [int(re.search(r"\.skill'\)\[(\d+)\]", e[1]).group(1)) for e in fakes if e[0] == "evaluate" and e[1].startswith("(map => ")]
+    assert story == list(rec.SKILL_STEPS)
     assert [e for e in fakes if e == ("wait", rec.GROW_MS)] == [("wait", rec.GROW_MS)] * (rec.GROW_FRAMES * (1 + len(rec.SKILL_STEPS)))
     # after each row is closed the pointer leaves the list, so no row opens on hover as the page glides past it
     acts = [e for e in fakes if e[0] in ("click", "mouse.move")]

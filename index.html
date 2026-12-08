@@ -32,8 +32,8 @@
 }
 </script>
 <link rel="stylesheet" href="design/fonts.css?v=423bef1d9e">
-<link rel="stylesheet" href="tokens.css?v=a79b0c5d25">
-<link rel="stylesheet" href="styles.css?v=5f924af050">
+<link rel="stylesheet" href="tokens.css?v=999830d60c">
+<link rel="stylesheet" href="styles.css?v=07840a343b">
 </head>
 <body>
 <div class="progress" id="progress" aria-hidden="true"></div>
@@ -103,14 +103,11 @@
     <section class="section" id="skills" aria-labelledby="skillsTitle" data-reveal>
       <p class="label">skills</p>
       <h2 class="title" id="skillsTitle">Technical skills</h2>
-      <!-- (main.js) each group a large circle with its name, its skills small circles hanging below it on branches. With
-           motion, a story: the stage pins under the header and the scroll steps it through the groups one at a time, the
-           index beside it marking how far it has got -->
-      <div class="skill-track" id="skillTrack">
-        <div class="skill-stage" id="skillStage">
-          <ol class="skill-index" id="skillIndex" aria-hidden="true"></ol>
-          <ul class="skills" id="skillList"></ul>
-        </div>
+      <!-- (main.js) a trail map: each group a circle with its five skills attached round it, the groups down the page
+           joined by one winding trail; with motion, each stop drawn in as the scroll reaches it -->
+      <div class="skill-map" id="skillMap">
+        <svg class="trail" id="skillTrail" aria-hidden="true" focusable="false"></svg>
+        <ul class="skills" id="skillList"></ul>
       </div>
     </section>
 
@@ -152,24 +149,12 @@
   <footer><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to go · <kbd>Esc</kbd> to close</footer>
 </dialog>
 
-<!-- the white pencil crayon Skills is drawn in (styles.css): a stroke made a little uneven, displaced by broad noise, and
-     grainy, its alpha cut by fine noise, as a crayon leaves it on dark paper; for a line, the grain alone (its box is
-     too narrow to be displaced in) -->
+<!-- the white pencil crayon Skills is drawn in: its grain (design/grain.png, drawn once, tiled), which styles.css masks
+     the circles and branches with, and this pattern of it for the trail's stroke -->
 <svg class="crayon" width="0" height="0" aria-hidden="true" focusable="false">
-  <filter id="pencil" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="4" result="warp"/>
-    <feDisplacementMap in="SourceGraphic" in2="warp" scale="3" xChannelSelector="R" yChannelSelector="G" result="drawn"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="grain"/>
-    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.1" result="tooth"/>
-    <feComposite in="drawn" in2="tooth" operator="in"/>
-  </filter>
-  <filter id="pencil-line" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="grain"/>
-    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.1" result="tooth"/>
-    <feComposite in="SourceGraphic" in2="tooth" operator="in"/>
-  </filter>
+  <pattern id="crayon" patternUnits="userSpaceOnUse" width="64" height="64"><image href="design/grain.png" width="64" height="64"/></pattern>
 </svg>
-<script src="main.js?v=75703a65b7"></script>
+<script src="main.js?v=32a8f86429"></script>
 <noscript><p style="text-align:center;padding:24px">The project list is built by a script. Every project is also on <a href="https://github.com/luke-zhang-cs-py">GitHub</a>.</p></noscript>
 </body>
 </html>

@@ -15,8 +15,8 @@ Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> on the site to jump anywhere.
 
 *Above: the live site, top to bottom. The name types itself in, About's photo settles into place as its
 text flows in around it and the whole intro turns over to every project running and its story steps through each focus
-area, the featured project's demo plays, two rows of the listing open on theirs, and Skills plays from one group to
-the next as the scroll picks them, each growing in. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
+area, the featured project's demo plays, two rows of the listing open on theirs, and Skills, a trail map, draws each stop
+in as the scroll reaches it. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
 
 If `github.io` is blocked on your network (some university wifi is), open [`index.html`](index.html) locally instead.
 
@@ -47,7 +47,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 137 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 135 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -92,20 +92,20 @@ python tools/stamp_assets.py      # after changing a stylesheet or script: re-st
   into the URL, and Back to top appearing past the first screen;
 - the featured case study, the category filter, the skill groups' drawing, the command palette by keyboard
   and mouse, and the contact form;
-- Skills as a story: nothing shown until it's in view, then the stage pinned under the header and each step of the
-  scroll picking its own group, the index marking it; the drawing playing there in time, not with the scroll (the
-  group leaving goes, the one arriving grows in, circle first and then its skills one after another, the last as
-  `--skill-play` ends), each group arriving its own way, never two in a row alike; every circle and branch drawn in a
-  white pencil crayon, each circle drawn round before its name types itself in it a letter at a time; the heading and
-  the index typing themselves in as Skills arrives; a step back playing the same change backwards, a scroll back mid-change turning it round where
-  it is, a scroll on past the next group skipping the rest of the change playing, and the scroll within a step
-  changing nothing in the drawing; with reduced motion no story, every group at once;
-- where the Skills stage sits: on a wide screen a fifth of the screen higher and a fifth of it further left than
-  centred in its column, on a short, narrower one only as far as there's room, and on a phone where it was;
+- Skills as a trail map: the groups down the page joined by one winding trail, each a circle with its five skills
+  attached round it (abreast in a zig-zag on a wide screen, on one line on a narrow one), nothing drawn until it's
+  reached; then each stop drawn as the scroll comes to it, in time, not with the scroll (its trail first, then the stop,
+  its circle and then its skills one after another, the last as `--skill-play` ends), the stops above staying drawn;
+  each stop arriving its own way, never two in a row alike; every circle, branch and the trail drawn in a white pencil
+  crayon, each circle drawn round before its name types itself in it a letter at a time; the heading typing itself in
+  as Skills arrives; a step back playing the same change backwards, a scroll back mid-change turning it round where it
+  is, a scroll on past the next stop skipping the rest of the change playing, and the scroll between stops changing
+  nothing in the drawing; every stop drawn cleanly at every width, the trail through no circle; with reduced motion
+  the whole map at once;
 - the whole visit on phones, by touch: Chromium as Chrome on a Pixel 7 and WebKit, Safari's engine, as Safari on an
   iPhone 13, each held upright and on its side, and an iPhone 15 Pro Max on its side with Safari's toolbars tucked away
   (932 x 430): the name typing itself in, every control 44 px, the nav and the palette going to a section, a row opening
-  on a tap, About turning over and back, a step on in Skills playing the next group in, drawn cleanly, no pinned stage
+  on a tap, About turning over and back, a step on down Skills' map drawing the next stop in, cleanly, no pinned stage
   spilling out of the window (About pins only in a window at least 640 px tall, and Skills, in a short one, takes its
   compact form and shrinks to fit), Back to top, the form, nothing scrolling sideways, and no errors;
 - each skill group's drawing at every width: its circle (its name alone) and its skills' circles round, none touching,

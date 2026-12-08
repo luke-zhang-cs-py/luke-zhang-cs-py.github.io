@@ -67,18 +67,15 @@
   --reveal-shift:24px; --reveal-stagger:80ms;   /* scroll reveal: how far a piece rises, the gap between pieces */
   --progress-h:3px;        /* the reading-progress bar across the top */
   --parallax-max:72px;     /* the hero's dot grid drifts at half the scroll speed, this far at most */
-  /* the Skills story: the pinned stage (the window below the header), how far the page scrolls for each group, the
-     index's column beside the stage, and how long its drawing takes to play from one group to the next (main.js) */
-  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --story-step:60svh; --skill-step:50svh; --index-w:15rem; --skill-play:3200ms;
-  /* and from 800px, how much higher and further left than centred in its column the Skills stage sits: a fifth of the
-     screen each way, as far as there's room (styles.css) */
-  --skill-lift:20svh; --skill-shift:20vw;
+  /* About's scene and story: the pinned stage (the window below the header) and how far the page scrolls for each;
+     and how long Skills' trail map takes to draw each stop, its trail and all (main.js) */
+  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --story-step:60svh; --skill-play:3200ms;
   --hover-intent:200ms;    /* how long the pointer rests on a project row before it opens */
 }
 /* on a phone, and in a short window (a phone on its side), the Skills circles are smaller, the skills' names in
    --text-xs: their longest word still on a line of its own, with room to spare; and the branches shorter, so that five
    go round a circle in a 328px column */
-@media (max-width:799px), (max-height:540px){ :root{--hub:136px;--bubble:100px;--branch:var(--space-3)} }
+@media (max-width:799px){ :root{--hub:136px;--bubble:100px;--branch:var(--space-3)} }
 
 /* ---- colours. The page is dark, always, whatever the visitor's system prefers: there's no light theme. Both the
    class in the markup and :where(:root) put these on, so a page without the class is dark too. They are

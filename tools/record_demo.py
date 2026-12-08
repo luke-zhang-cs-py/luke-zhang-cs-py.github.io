@@ -66,12 +66,12 @@ def step_at(pg, k):
                        "(document.getElementById('story'))")
 
 
-def story_at(pg, at):
-    """Where the page has to be for the Skills story to have come `at` groups down its track (k + .5: half-way through
-    group k's step): the track's place in the layout, less the stage's sticky top, plus that share of its travel."""
-    return pg.evaluate("(track => { let y = 0; for (let e = track; e; e = e.offsetParent) y += e.offsetTop; const s = document.getElementById('skillStage');"
-                       f" return y - parseFloat(getComputedStyle(s).top) + (track.offsetHeight - s.offsetHeight) * {at} / document.querySelectorAll('.skill').length; }})"
-                       "(document.getElementById('skillTrack'))")
+def stop_at(pg, k):
+    """Where the page has to be for Skills' trail map to have reached stop k: its middle half-way down the window (the
+    map's place in the layout, plus the stop's place on it)."""
+    return pg.evaluate("(map => { let y = 0; for (let e = map; e; e = e.offsetParent) y += e.offsetTop;"
+                       f" return y + parseFloat(document.querySelectorAll('.skill')[{k}].style.getPropertyValue('--y')) - innerHeight / 2; }})"
+                       "(document.getElementById('skillMap'))")
 
 
 def scene_end(pg):
@@ -137,7 +137,7 @@ def record(url):
         # Skills: to its heading, the first group arriving under it, then a step at a time, each group growing in
         glide(frames, pg, top_of(pg, "#skillsTitle", 90)); grow(frames, pg)
         for k in SKILL_STEPS:
-            glide(frames, pg, story_at(pg, k + .5), GLIDE["step"]); grow(frames, pg)
+            glide(frames, pg, stop_at(pg, k), GLIDE["step"]); grow(frames, pg)
         glide(frames, pg, pg.evaluate("document.body.scrollHeight - innerHeight")); dwell(frames, pg, 1, HOLD_MS["end"])
         b.close()
     return frames
