@@ -11,12 +11,12 @@ Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> on the site to jump anywhere.
 
 ### ▶ [Open the portfolio →](https://luke-zhang-cs-py.github.io/)
 
-![Scrolling the portfolio in dark mode: the hero, its prompt typing cat luke-zhang.txt and the name printing a letter at a time, then the title; About, the round photo settling into place as the text flows in around it, then the whole intro turning over to every project running and back; a still for each focus area; Toronto Transit featured at full width with its demo playing; the projects listing, where the IPO bot's row and then face recognition's open on their demos; Skills as a story pinned under the header, Languages arriving under the heading, then Backend and APIs, Databases and Data and ML in turn, each growing in, its circle first and then its skills, the index beside it marking each; then contact](docs/demo.gif)
+![Scrolling the portfolio in dark mode: the hero, its prompt typing cat luke-zhang.txt and the name printing a letter at a time, then the title; About, the round photo settling into place as the text flows in around it, then the whole intro turning over to every project running and back; its story a step at a time, each focus area's title over a centred still with its points beside it; Toronto Transit featured at full width with its demo playing; the projects listing, where the IPO bot's row and then face recognition's open on their demos; Skills as a story pinned under the header, Languages arriving under the heading, then Backend and APIs, Databases and Data and ML in turn, each growing in, its circle first and then its skills, the index beside it marking each; then contact](docs/demo.gif)
 
 *Above: the live site in dark mode, top to bottom. The name types itself in, About's photo settles into place as its
-text flows in around it and the whole intro turns over to every project running, the featured project's demo plays,
-two rows of the listing open on theirs, and Skills steps from one group to the next, each growing in. Recorded from
-the published page by [`tools/record_demo.py`](tools/record_demo.py).*
+text flows in around it and the whole intro turns over to every project running and its story steps through each focus
+area, the featured project's demo plays, two rows of the listing open on theirs, and Skills steps from one group to
+the next, each growing in. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
 
 If `github.io` is blocked on your network (some university wifi is), open [`index.html`](index.html) locally instead.
 
