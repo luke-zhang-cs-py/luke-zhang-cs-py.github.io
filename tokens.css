@@ -50,7 +50,7 @@
   /* Skills: a group's circle; each skill's, wide enough for the longest word on a line of its own; and the narrowest
      a group's column gets (three of its skills across), so two groups share a row only where both fit. --branch: how
      far a skill sits from its group's circle, on a phone, where they go round it */
-  --hub:176px; --bubble:112px; --skill-cell:360px; --branch:var(--space-4);
+  --hub:176px; --bubble:112px; --skill-cell:360px; --branch:var(--space-4); --pencil-w:2px;   /* the crayon's stroke, in Skills */
   --shot-ratio:16 / 10;   /* every project screenshot and still */
 
   /* ---- shape: one radius for everything that draws a box; hairlines, rings and underlines */
@@ -68,10 +68,9 @@
   --reveal-shift:24px; --reveal-stagger:80ms;   /* scroll reveal: how far a piece rises, the gap between pieces */
   --progress-h:3px;        /* the reading-progress bar across the top */
   --parallax-max:72px;     /* the hero's dot grid drifts at half the scroll speed, this far at most */
-  --float-max:10px;        /* how far a skill's circle drifts with the scroll, at most */
-  /* the Skills story: the pinned stage (the window below the header), how far the page scrolls for each group, the
-     index's column beside the stage, and the wait between one part of a group growing out and the next */
-  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --skill-step:50svh; --index-w:15rem; --grow-step:120ms;
+  /* About's scene: the pinned stage (the window below the header) and how far the page scrolls for it; and how long
+     Skills' trail map takes to draw each stop, its trail and all (main.js) */
+  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --skill-play:3200ms;
   --hover-intent:200ms;    /* how long the pointer rests on a project row before it opens */
 }
 /* on a phone the Skills circles are smaller, the skills' names in --text-xs: their longest word still on a line of its

@@ -259,86 +259,93 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .featured .body{grid-template-columns:minmax(0,1fr)}
 }
 
-/* ---- skills: each group a large circle with its name, its skills small circles hanging below it on
-   hairline branches: a trunk from the circle's foot to a bar, and from the bar a drop to each skill. They hang
-   alternately high and low, so neighbours can share width without touching; main.js sets the step between them (--s)
-   and how far the low ones hang (--h) from the column's width. Two groups to a row where the column holds two. */
-.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--skill-cell)),1fr));gap:var(--space-12);margin:0;padding:0;list-style:none}
-.skill{--top:calc(var(--hub) + 2 * var(--space-4));position:relative;isolation:isolate;height:calc(var(--top) + var(--h) + var(--bubble))}
-.hub{position:absolute;top:0;left:calc(50% - var(--hub) / 2);z-index:1;width:var(--hub);height:var(--hub);display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:var(--space-4);text-align:center;border:var(--line) solid var(--color-border-strong);border-radius:50%;background:var(--color-bg)}
+/* ---- skills: a trail map. Each group a circle with its name, its five skills small circles attached round it on short
+   branches, fanned out on the side away from the trail; the groups down the page joined by one winding trail, dashed
+   like a path on a map: all of it drawn in a pencil crayon, the text's colour (light on the dark theme, dark on the light). main.js lays it out from the map's width: each stop's
+   middle (--x, --y), its skills' reach (--r) and spread (--from, --step), and the map's height (--map-h). */
+.skill-map{position:relative;height:var(--map-h, auto)}
+.trail{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.skills{position:relative;height:100%;margin:0;padding:0;list-style:none}
+.skill{position:absolute;left:calc(var(--x) - var(--hub) / 2);top:calc(var(--y) - var(--hub) / 2);width:var(--hub);height:var(--hub);isolation:isolate}
+.hub{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:var(--space-4);text-align:center;border-radius:50%;background:var(--color-bg)}
 .hub h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
-/* the branches: the trunk; the bar, from the first skill's drop to the last's; and each drop, from the bar to its
-   skill's middle, under its circle (whose fill hides the rest, wherever the circle has drifted) */
-.skill::before,.skill ul::before,.skill li::before{content:"";position:absolute;border:0 solid var(--color-border-strong)}
-.skill::before{left:50%;top:var(--hub);height:var(--space-4);border-left-width:var(--line)}
+/* the crayon: --draw (0 to 1) is how much of a part is drawn and --typed how much of a name is typed, all of it but where
+   the drawing plays (below); --hk and --sk, how far a group's circle and each skill have got there, and --tr each stretch
+   of trail. Registered, so each is a number (the checks read them) and starts at 1. */
+@property --draw{syntax:'<number>';inherits:true;initial-value:1}
+@property --typed{syntax:'<number>';inherits:true;initial-value:1}
+@property --hk{syntax:'<number>';inherits:true;initial-value:1}
+@property --sk{syntax:'<number>';inherits:true;initial-value:1}
+@property --tr{syntax:'<number>';inherits:true;initial-value:1}
+/* the crayon's grain: design/grain.png, inline (a mask's image is fetched by CORS, which a page opened from a file
+   can't do; tests/check_site.py holds the two the same) */
+:root{--grain:url("data:image/png;base64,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")}
+.crayon{position:absolute;width:0;height:0;overflow:hidden}
+.crayon-ink{fill:var(--color-text-primary)}   /* the trail's pattern, inked in the text's colour */   /* its pattern only: not display:none, which some browsers won't paint from */
+/* each circle's outline a ring of its own over its fill, in the crayon (the off-white, its grain cut by
+   --grain: a texture drawn once and tiled, not a filter worked out again every frame), drawn round from the
+   top as --draw goes 0 to 1 */
+.hub::after,.skill li > span::after{content:"";position:absolute;inset:0;border-radius:50%;border:var(--pencil-w) solid var(--color-text-primary);pointer-events:none;
+  -webkit-mask:conic-gradient(#000 calc(var(--draw) * 360deg), transparent 0),var(--grain);-webkit-mask-composite:source-in;
+  mask:conic-gradient(#000 calc(var(--draw) * 360deg), transparent 0),var(--grain);mask-composite:intersect}
+/* a name typed in: each letter shown once the typing has reached it */
+.type i{font-style:normal;opacity:clamp(0, (var(--typed) * var(--len) - var(--c)) * 1000, 1)}
+/* each skill round its group's circle, --i along the spread: at --a from straight down, clockwise, --r from the middle */
 .skill ul{margin:0;padding:0;list-style:none;font:var(--text-sm)/var(--leading-snug) var(--font-mono)}
-.skill ul::before{top:calc(var(--hub) + var(--space-4));left:calc(50% - (var(--n) - 1) * var(--s) / 2);width:calc((var(--n) - 1) * var(--s));border-top-width:var(--line)}
-/* a skill's place: --i steps across, centred under the group, every other one --h lower */
-.skill li{--low:mod(var(--i),2);position:absolute;left:calc(50% + (var(--i) - (var(--n) - 1) / 2) * var(--s) - var(--bubble) / 2);top:calc(var(--top) + var(--low) * var(--h));
-  width:var(--bubble);height:var(--bubble)}
-.skill li::before{left:50%;bottom:50%;height:calc(var(--space-4) + var(--low) * var(--h) + var(--bubble) / 2);border-left-width:var(--line)}
-/* the circle. A word too long for a line of it breaks at its soft hyphen (SKILLS, main.js). As its group crosses the screen it
-   drifts (--float, from main.js: -1 to 1) by its own share of --float-max, a rate from its place, so neighbours
-   drift by different amounts and the low ones never reach the high */
-.skill li span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 var(--space-1);text-align:center;
-  border:var(--line) solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-text-primary);
-  transform:translateY(calc(var(--float, 0) * (.4 + .15 * mod(var(--i) * 3, 5)) * var(--float-max)))}
-/* ---- the Skills story (main.js adds .skill-story to the track unless motion is unwelcome). The track is the stage's height
-   and a --skill-step of scrolling for each group; the stage pins under the header for all of it and shows one group,
-   the one the scroll has reached, beside the index of them all. The group arriving comes up from below (down from
-   above, the scroll going back): its circle, then its trunk and bar, then its skills, each growing out along its branch,
-   one after another (--grow-step, --reveal-stagger); the one leaving goes the other way, quicker and all at once.
-   On screens only: on paper every group is there, flat. */
-.skill-index{display:none}
-@media screen{
-  .skill-story{height:calc(var(--stage-h) + var(--groups) * var(--skill-step))}
-  .skill-story .skill-stage{position:sticky;top:var(--bar-h);height:var(--stage-h);display:grid;grid-template-columns:var(--index-w) minmax(0,1fr);
-    gap:var(--space-12);align-items:center}
-  .skill-story .skill-index{display:block;margin:0;padding:0;list-style:none}
-  .skill-story .skill-index li{padding:var(--space-1) 0;font-size:var(--text-sm);color:var(--color-text-muted);transition:color var(--duration) var(--ease)}
-  .skill-story .skill-index .k{margin-right:var(--space-2);font-variant-numeric:tabular-nums}
-  .skill-story .skill-index li.on{color:var(--color-text-primary);font-weight:var(--weight-bold)}
-  .skill-story .skills{position:relative;display:block;height:100%}
-  .skill-story .skill{position:absolute;left:0;right:0;top:50%;translate:0 -50%;opacity:0;transform:translateY(var(--reveal-shift));
-    transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease)}
-  .skill-story .skill.past{transform:translateY(calc(-1 * var(--reveal-shift)))}
-  .skill-story .hub{opacity:0;transform:scale(.9);transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease)}
-  .skill-story .skill::before{transform:scaleY(0);transform-origin:50% 0;transition:transform var(--duration) var(--ease)}
-  .skill-story .skill ul::before{transform:scaleX(0);transition:transform var(--duration) var(--ease)}
-  .skill-story .skill li{opacity:0;transform:scale(.6);transform-origin:50% calc(-1 * (var(--space-4) + var(--low) * var(--h)));
-    transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease)}
-  .skill-story .skill.on,.skill-story .skill.on .hub,.skill-story .skill.on::before,.skill-story .skill.on ul::before,.skill-story .skill.on li{opacity:1;transform:none;transition-duration:var(--duration-slow)}
-  .skill-story .skill.on::before{transition-delay:var(--grow-step)}
-  .skill-story .skill.on ul::before{transition-delay:calc(2 * var(--grow-step))}
-  .skill-story .skill.on li{transition-delay:calc(3 * var(--grow-step) + var(--i) * var(--reveal-stagger))}
-}
-/* where the column can't hold the index beside a group's widest form, the index is a row of ticks above the stage,
-   the groups done and the one on filled in */
-@media screen and (max-width:1023px){
-  .skill-story .skill-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:var(--space-6);padding:var(--space-6) 0 0}
-  .skill-story .skill-index{display:flex;gap:var(--space-1)}
-  .skill-story .skill-index li{flex:1;height:var(--line-thick);padding:0;background:var(--color-border);transition:background-color var(--duration) var(--ease)}
-  .skill-story .skill-index li span{display:none}
-  .skill-story .skill-index li.past{background:var(--color-text-muted)}
-  .skill-story .skill-index li.on{background:var(--color-text-primary)}
-}
-/* on a phone, a group's skills sit round the lower half of its circle instead, each on a short branch from it: the
-   group is little taller than its circle. main.js sets the spread (--from, --step), the reach (--r) and how far the
-   highest skill rises above the circle's top (--lift). The branch runs from the skill's middle to the group's, and the
-   two circles' fills hide all of it but the stretch between them. */
+.skill li{--a:calc(var(--from) + var(--i) * var(--step));position:absolute;left:calc(50% + sin(var(--a)) * var(--r) - var(--bubble) / 2);
+  top:calc(50% + cos(var(--a)) * var(--r) - var(--bubble) / 2);width:var(--bubble);height:var(--bubble)}
+/* its branch, a line of the crayon from the skill's middle to the group's; the two circles' fills hide all of it but the
+   stretch between them */
+.skill li::before{content:"";position:absolute;left:50%;top:50%;width:var(--r);height:0;border-top:var(--pencil-w) solid var(--color-text-primary);
+  -webkit-mask:var(--grain);mask:var(--grain);transform-origin:0 0;transform:rotate(calc(-90deg - var(--a)))}
+/* the circle. A word too long for a line of it breaks at its soft hyphen (SKILLS, main.js) */
+.skill li > span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 var(--space-1);text-align:center;
+  border-radius:50%;background:var(--color-surface);color:var(--color-text-primary)}
+/* the trail: each stretch a dashed line of the crayon, seen through its mask's stroke, drawn along it as --tr goes 0 to 1 */
+.trail-path{fill:none;stroke:url(#crayon);stroke-width:var(--pencil-w);stroke-dasharray:6 9;stroke-linecap:round}   /* the grain, inked (index.html) */
+.reveal-path{fill:none;stroke:#fff;stroke-width:18;stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--tr))}
+/* on a phone the circles are smaller (tokens.css), the names too */
 @media (max-width:799px){
-  .skills{gap:var(--space-8)}
-  .skill{height:var(--ring-h)}
-  .skill::before,.skill ul::before{display:none}
-  .hub{top:var(--lift);padding:var(--space-3)}
+  .hub{padding:var(--space-3)}
   .hub h3{font-size:var(--text-base)}
   .skill ul{font-size:var(--text-xs)}
-  .skill li{--a:calc(var(--from) + var(--i) * var(--step));left:calc(50% + sin(var(--a)) * var(--r) - var(--bubble) / 2);
-    top:calc(var(--lift) + var(--hub) / 2 + cos(var(--a)) * var(--r) - var(--bubble) / 2)}
-  .skill li::before{top:50%;bottom:auto;width:var(--r);height:0;border-left-width:0;border-top-width:var(--line);transform-origin:0 0;transform:rotate(calc(-90deg - var(--a)))}
-  .skill-story .skill li{transform-origin:calc(50% - sin(var(--a)) * var(--r)) calc(50% - cos(var(--a)) * var(--r))}   /* out of the group's circle */
 }
+/* With motion (main.js adds .playing to the map), each stop is drawn as the scroll reaches it, in time, not with the
+   scroll: main.js plays the drawing there, setting each stop's --in (0 to 1: how far it has come in) and its stretch of
+   trail's, from which everything here is drawn, each stroke eased (smoothstep, the --q*--q*(3-2*--q)). A change: over
+   its first .3 the trail is drawn on to the stop; from .3 the stop comes its own way (data-in, from main.js: rise, slide,
+   iris, zoom, wipe, turn or blur, in turn); then its circle is drawn round and its name typed into it; then its skills one
+   after another, each its branch, its circle and its name. The stops reached stay drawn. Played backwards, it's the same
+   frames in reverse: the names untyped, the strokes rubbed back. On screens only: on paper every group is there, flat. */
+@media screen{
+  .skill-map.playing .seg{--tr:clamp(0, var(--in, 0) / .3, 1)}
+  .skill-map.playing .skill{--e:clamp(0, (var(--in, 0) - .3) / .15, 1);--ee:calc(var(--e) * var(--e) * (3 - 2 * var(--e)));--v:calc(1 - var(--ee));
+    --reach:calc(var(--r) + var(--bubble));opacity:var(--ee);transform:translateY(calc(var(--v) * var(--reveal-shift)))}   /* rise */
+  .skill-map.playing .skill[data-in="slide"]{transform:translateX(calc(var(--v) * 3 * var(--reveal-shift)))}
+  .skill-map.playing .skill[data-in="iris"]{transform:none;clip-path:circle(calc(var(--ee) * var(--reach)) at 50% 50%)}
+  .skill-map.playing .skill[data-in="zoom"]{transform:scale(calc(1 - .2 * var(--v)))}
+  .skill-map.playing .skill[data-in="wipe"]{transform:none;clip-path:inset(calc(-1 * var(--reach)) calc(var(--v) * (var(--hub) + 2 * var(--reach)) - var(--reach)) calc(-1 * var(--reach)) calc(-1 * var(--reach)))}
+  .skill-map.playing .skill[data-in="turn"]{transform:perspective(1600px) rotateY(calc(var(--v) * -50deg))}
+  .skill-map.playing .skill[data-in="blur"]{transform:none;filter:blur(calc(var(--v) * 12px))}
+  /* the group's circle drawn round, then its name typed in it */
+  .skill-map.playing .hub{--hk:clamp(0, (var(--in, 0) - .3) / .3, 1)}
+  .skill-map.playing .hub::after{--q:clamp(0, var(--hk) / .6, 1);--draw:calc(var(--q) * var(--q) * (3 - 2 * var(--q)))}
+  .skill-map.playing .hub h3{--typed:clamp(0, (var(--hk) - .45) / .55, 1)}
+  /* the skills one after another, from .6 to the end, each over .18 (--sk): its branch drawn out from the group's
+     circle, its circle filled and drawn round, its name typed in it */
+  .skill-map.playing .skill li{--sk:clamp(0, (var(--in, 0) - .6 - .22 * var(--i) / max(var(--n) - 1, 1)) / .18, 1)}
+  .skill-map.playing .skill li::before{--q:clamp(0, var(--sk) / .3, 1);
+    transform:rotate(calc(-90deg - var(--a))) translateX(calc((1 - var(--q)) * var(--r))) scaleX(calc(var(--q) * var(--q) * (3 - 2 * var(--q))))}
+  .skill-map.playing .skill li > span{opacity:clamp(0, var(--sk) * 1000, 1);   /* not there at all till its drawing starts: no fringe of a ring or fill yet to come */
+    background:color-mix(in srgb,var(--color-surface) calc(clamp(0, (var(--sk) - .2) / .4, 1) * 100%),transparent);
+    --typed:clamp(0, (var(--sk) - .45) / .55, 1)}
+  .skill-map.playing .skill li > span::after{--q:clamp(0, (var(--sk) - .2) / .5, 1);--draw:calc(var(--q) * var(--q) * (3 - 2 * var(--q)))}
+  /* as Skills arrives, its label and heading type themselves in (each letter hidden only until its moment, then simply
+     there: no fill after, which a float's rounding could leave short) */
+  .reveal-on #skills > .label.in .type i,.reveal-on #skills > .title.in .type i{animation:type-in 1ms linear calc(200ms + var(--c) * 45ms) backwards}
+}
+@keyframes type-in{from{opacity:0}}
 
 /* ---- contact: the ways to reach me, and a form that hands the message to your mail app */
 .contact{display:flex;flex-wrap:wrap;gap:var(--space-gap-l)}
@@ -430,10 +437,12 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   .step{min-height:0;padding:var(--space-4) 0 0}
   .ls-more{display:block !important}
   /* the skills, on paper, as the plain lists they are: each group's name, then its skills on a line */
-  .skills{display:block}
-  .skill{height:auto;padding:var(--space-4) 0 0;break-inside:avoid}
-  .skill::before,.skill ul::before,.skill li::before{display:none}
-  .hub,.skill li,.skill li span{position:static;width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;transform:none;text-align:left}
+  .skill-map{height:auto}
+  .trail{display:none}
+  .skills{display:block;height:auto}
+  .skill{position:static;width:auto;height:auto;padding:var(--space-4) 0 0;break-inside:avoid}
+  .skill li::before,.hub::after,.skill li > span::after{display:none}
+  .hub,.skill li,.skill li > span{position:static;width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;transform:none;text-align:left}
   .hub{display:block}
   .skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6)}
 }

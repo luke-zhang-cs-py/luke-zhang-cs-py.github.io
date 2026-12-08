@@ -45,7 +45,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 127 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 134 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -83,18 +83,22 @@ python tools/make_og.py           # re-render og.png, the link-preview image
   keyboard; at once with reduced motion, the demos waiting for Play; and on a phone);
 - the featured case study, the category filter, the skill groups' drawing, the command palette by keyboard
   and mouse, and the contact form;
-- Skills as a story: nothing shown until it's in view, then the stage pinned under the header and each step of the
-  scroll showing its own group, the index marking it; the group arriving growing in, circle first and then its skills one
-  after another, and a step back bringing the one before back; with reduced motion no story, every group at once;
+- Skills as a trail map: the groups down the page joined by one winding trail, each a circle with its five skills
+  attached round it (abreast in a zig-zag on a wide screen, on one line on a narrow one), nothing drawn until it's
+  reached; then each stop drawn as the scroll comes to it, in time, not with the scroll (its trail first, then the stop,
+  its circle and then its skills one after another, the last as `--skill-play` ends), the stops above staying drawn;
+  each stop arriving its own way, never two in a row alike; every circle, branch and the trail drawn in a pencil crayon
+  of the text's colour, each circle drawn round before its name types itself in it a letter at a time; the heading
+  typing itself in as Skills arrives; a step back playing the same change backwards, a scroll back mid-change turning
+  it round where it is, a scroll on past the next stop skipping the rest of the change playing, and the scroll between
+  stops changing nothing in the drawing; with reduced motion the whole map at once;
 - blocked storage, no IntersectionObserver, no scroll-driven animations (the script drives the hero and the progress
   bar instead), a clipboard that refuses, and content edited down (no photo, a link or a figure missing);
 - WCAG AA contrast for every piece of text, in dark and light;
-- each skill group's drawing at every width: its circle (its name alone) and its skills' circles round, none touching,
-  every line of text inside its circle, and the branches joined up from the group to each skill; two groups to a row
-  only where both fit; on a phone, each group's skills round the lower half of its circle and no group over 320px tall;
-  and the skills drifting through their group's step, each by its own amount up to 10px, still drawn cleanly at the
-  furthest;
-- print, with each skill group laid flat as its name and a plain list;
+- each stop of the map drawn cleanly at every width: its circle (its name alone) and its skills' circles round, none
+  touching, every line of text inside its circle, the branches joined up from the group to each skill, and the trail
+  from each stop to the next, through no circle; the crayon's grain inline in the stylesheet the same as its file;
+- print, with each skill group laid flat as its name and a plain list, and no trail;
 - that the figures on the page add up, and each appears in its project's own README;
 - that the W3C validator finds no errors;
 - that every outbound link answers;

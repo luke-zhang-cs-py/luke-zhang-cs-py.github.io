@@ -133,8 +133,8 @@ for the portfolio alone.
 - **Motion** follows the scroll and never plays on its own (the cursor's blink aside): sections ease in once, the
   progress bar fills, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the
   sentence lights up word by word (from the muted tone to the text colour, AA at every step), the About story swaps
-  its pinned still step by step, and the Skills story steps a group at a time, each skill drifting a little through
-  its group's step. Reduced motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
+  its pinned still step by step, and Skills' trail map draws each stop in, in time, as the scroll
+  reaches it. Reduced motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
 - **About** opens on the photo, a circle (300px across, 160px on a phone; never past its own 360px) at the start of
   the who-am-I text, which wraps round its curve and on under it. With motion, on a wide screen, it's a scene: the
   stage pins under the header for `--about-scene` of scrolling, the photo starts half as large again in the middle of
@@ -143,22 +143,26 @@ for the portfolio alone.
   to every project: its demo GIF running in the 16:10 frame, its title (a link to it in Projects) and what it is, four
   to a row (two on a phone); the GIFs load only once it's first turned, and "Back to me" turns it back. With reduced
   motion there's no scene, it turns at once and the demos wait for one Play button. The scroll story of focus areas
-  and stills follows. **Skills** are drawn, with nothing to open: each
-  group is a 176px circle holding its name alone (no count), in the manual's one size, and its skills hang below it in
-  112px circles (sized for the longest word; a longer one gets a soft hyphen). The branches are hairlines in the
-  strong border tone: a trunk from the circle's foot to a bar, then a drop from the bar to each skill. The skills
-  alternate high and low so that neighbours can share width without touching (three across, two below them in the
-  gaps), spaced from the column's width. Two groups share a row where the column fits two, otherwise one. On a phone
-  (below 800px) the drawing takes the column's whole width, as a figure would, past the section's indent; the circles
-  are smaller (136px and 100px, the skills' names at 13px), and each group's skills sit round the lower half of its
-  circle on short branches instead of hanging from a bar, going up the circle's sides where the column is narrow. With
-  motion, Skills is a story: its stage pins under the header and the scroll steps it through the groups one at a time,
-  half a window (`--skill-step`) for each, the first arriving once the stage is well up the window. Beside the stage
-  an index of the groups marks the one on (bold, the text colour); below 1,024px the index is a row of ticks above it,
-  the ones done in the muted tone. A group arrives from below (from above, scrolling back): its circle, then its trunk
-  and bar, then its skills growing out along their branches one after another, 80ms apart; the one leaving goes
-  quicker, all at once. Through its step each skill drifts with the scroll, by its own share of 10px. With reduced
-  motion every group is drawn at once, still. On paper each group is laid flat as its name and a plain list.
+  and stills follows. **Skills** are a trail map, with nothing to open: each
+  group a 176px circle holding its name alone (no count), in the manual's one size, its five skills attached round it
+  in 112px circles (sized for the longest word; a longer one gets a soft hyphen) on short branches, fanned out on the
+  side away from the trail; the groups down the page joined by one winding trail, dashed like a path on a map.
+  Everything in it is drawn in a pencil crayon of the text's colour (light on the dark theme, dark on the light): a
+  2px stroke made grainy by `design/grain.png`, a texture drawn once and tiled, never a filter worked out every frame.
+  The map takes the column's whole width, as a figure would, past the section's indent. main.js lays it out from its
+  width: where two stops fit abreast with the trail between them they zig-zag, each fanning its skills round the outer
+  half of its circle and the trail winding from the inner side of one to the inner side of the next; where they don't,
+  the stops sit on one trail running straight down, each fanning its skills to its right, the trail bowing out to the
+  left between them, so it passes clear of every circle. On a phone (below 800px) the circles are smaller (136px and
+  100px, the skills' names at 13px). With motion, the scroll picks how far down the map the drawing goes (the stops
+  whose middles have risen above 60% of the window), and the drawing plays there in time, a `--skill-play` (3.2s) for
+  each stop: its stretch of trail drawn on to it, then the stop coming in its own way (rise, slide, iris, zoom, wipe,
+  turn or blur, in turn), its circle drawn round and its name typed into it a letter at a time, and its skills one
+  after another, each its branch, its circle and its name. The stops reached stay drawn. As Skills arrives its label
+  and heading type themselves in. A scroll back plays the same change backwards, turning round wherever it has got
+  to; a scroll on past the next stop skips the rest of the change playing; between stops the scroll changes nothing
+  in the drawing. With reduced motion the whole map is drawn at once, still. On paper each group is laid flat as its
+  name and a plain list, with no trail.
 
 ## Components to reuse
 

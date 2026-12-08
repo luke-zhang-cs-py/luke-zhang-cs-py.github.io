@@ -212,7 +212,7 @@ var PROJECTS = [
   }
 ];
 
-// Each group's name and its skills, drawn as a circle with its skills' circles below it. A name too long for a line
+// Each group's name and its skills, drawn as a circle with its five skills' circles round it, a stop on the trail map. A name too long for a line
 // of its circle gets a soft hyphen (\u00ad) where it may break; tests/check_site.py fails on any that spills.
 var SKILLS = [
   ['Languages', ['Python', 'Java', 'JavaScript', 'SQL', 'HTML/CSS']],
@@ -456,53 +456,74 @@ var THEMES = ['dark', 'light'];
   });
   applyFilter('All');
 
-  // ---- skills: each group a large circle with its name, its skills small circles hanging below it (styles.css draws the branches). Where they hang comes from the column's width (hangSkills), and
-  // they drift a little as the page scrolls (with the rest of what follows the scroll, below).
-  $('skillList').innerHTML = SKILLS.map(function (s) {
-    return '<li class="skill" style="--n:' + s[1].length + '"><div class="hub"><h3>' + esc(s[0]) + '</h3></div>' +
-      '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + esc(t) + '</span></li>'; }).join('') + '</ul></li>';
-  }).join('');
-  // the story's index: each group's number and name (hidden from screen readers, which read the groups themselves)
-  $('skillIndex').innerHTML = SKILLS.map(function (s, i) {
-    return '<li><span class="k">' + String(i + 1).padStart(2, '0') + '</span> <span>' + esc(s[0]) + '</span></li>';
-  }).join('');
-  // with motion, Skills is a story (below, with the rest of what follows the scroll): its stage pins under the header
-  // and the scroll steps it through the groups. Set before the groups are spaced, since the stage gives them their width.
-  var skillTrack = $('skillTrack');
-  if (!reducedMotion) {
-    skillTrack.classList.add('skill-story');
-    skillTrack.style.setProperty('--groups', SKILLS.length);
+  // ---- skills, a trail map: each group a circle with its name, its five skills small circles attached round it, the
+  // groups down the page joined by one trail, all drawn in a white pencil crayon (styles.css; laid out below). Every name in
+  // Skills types itself in, a letter at a time: each letter an <i> (--c, its place; the name's length, --len, on the
+  // wrapper) that styles.css shows once the typing reaches it, the name whole beside it for screen readers. With motion, each group arrives its own way, the next of SKILL_IN (styles.css), so no two
+  // in a row arrive alike.
+  function typed(text) {
+    var letters = Array.from(text);
+    return '<span class="type" aria-hidden="true" style="--len:' + letters.length + '">' +
+      letters.map(function (ch, i) { return '<i style="--c:' + i + '">' + esc(ch) + '</i>'; }).join('') + '</span>' +
+      '<span class="visually-hidden">' + esc(text) + '</span>';
   }
-  // Both of a group's forms are spaced from its column's width, and the stylesheet draws the one for the screen (the
-  // circles' sizes come from it too, so they're read each time: a resize can cross from one to the other).
-  // Hanging from a bar: the skills go evenly across, every other one lower, so that neighbours can share width without
-  // touching. --s is the step from one to the next, --h how far the low ones hang below the high: the step keeps two on
-  // one level apart and is at most a little over a circle; the low ones hang just far enough to clear their
-  // neighbours, with room for the most two of them drift apart, and never less than a little.
-  // On a phone, round the circle's lower half: --r from the group's centre to each skill's (a branch's length clear of
-  // it), spread --from either side of straight down, --step apart, just far enough apart to clear each other; past the
-  // side of the circle, and up it, where the column is too narrow for that. --lift is how far the highest skill
-  // reaches above the circle's top, and --ring-h the whole group's height.
-  var skillTrees = [].slice.call(document.querySelectorAll('.skill'));
+  var SKILL_IN = ['rise', 'slide', 'iris', 'zoom', 'wipe', 'turn', 'blur'];
+  $('skillList').innerHTML = SKILLS.map(function (s, k) {
+    return '<li class="skill" data-in="' + SKILL_IN[k % SKILL_IN.length] + '" style="--n:' + s[1].length + '"><div class="hub"><h3>' + typed(s[0]) + '</h3></div>' +
+      '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + typed(t) + '</span></li>'; }).join('') + '</ul></li>';
+  }).join('');
+  // the section's label and heading, typed in as they arrive (styles.css)
+  [document.querySelector('#skills > .label'), $('skillsTitle')].forEach(function (el) { el.innerHTML = typed(el.textContent); });
+  // The map, laid out from its width (and again on a resize, which can cross into a phone's smaller circles). Where
+  // the column holds two stops abreast with the trail between them, they zig-zag, each fanning its skills round the
+  // outer half of its circle, straight up to straight down, a step of 45 degrees apart, and the trail winds from the
+  // inner side of one to the inner side of the next. Where it doesn't, the stops sit on one trail running straight
+  // down, each fanning its skills to its right, 70 degrees either side of level, 35 apart, so the trail passes clear
+  // above and below them, and it bows out to the left between stops, away from them all. Either way the skills reach
+  // (--r) a branch's length beyond the circle, or as far as keeps them clear of each other. Set: each stop's middle
+  // (--x, --y), its reach, its spread (--from, the first skill's angle from straight down, clockwise, and --step), the
+  // map's height (--map-h), and the trail's stretches, from the map's top to the first stop and on from each to the next.
+  var skillMap = $('skillMap'), skillTrail = $('skillTrail'), skillTrees = [].slice.call(document.querySelectorAll('.skill'));
+  skillTrail.innerHTML = skillTrees.map(function (t, i) {
+    return '<g class="seg"><mask id="trail' + i + '" maskUnits="userSpaceOnUse" x="0" y="0"><path class="reveal-path" pathLength="1"></path></mask>' +
+      '<path class="trail-path" mask="url(#trail' + i + ')"></path></g>';
+  }).join('');
+  var segs = [].slice.call(skillTrail.querySelectorAll('.seg')), stopY = [];
   function cssPx(name) { return parseFloat(getComputedStyle(root).getPropertyValue(name)); }
-  var APART = cssPx('--space-1'), CLEAR = cssPx('--space-3'), STAGGER = cssPx('--space-6');
-  function hangSkills() {
-    var bubble = cssPx('--bubble'), hub = cssPx('--hub'), r = hub / 2 + cssPx('--branch') + bubble / 2;
-    skillTrees.map(function (tree) { return [tree.clientWidth, tree.querySelectorAll('li').length]; }).forEach(function (wn, i) {
-      var w = wn[0], n = wn[1], gaps = Math.max(n - 1, 1);
-      var s = Math.min(Math.max((w - bubble) / gaps, (bubble + APART) / 2), bubble + STAGGER);
-      var h = Math.max(Math.sqrt(Math.max((bubble + CLEAR) * (bubble + CLEAR) - s * s, 0)), STAGGER);
-      var wide = (n - 1) * Math.asin(Math.min((bubble + CLEAR) / 2 / r, 1)), fit = Math.min((w - bubble) / 2 / r, 1);
-      if (Math.sin(wide) > fit) wide = Math.PI - Math.asin(fit);   // too wide for the column: on round, up the circle's sides
-      var lift = Math.max(bubble / 2 - r * Math.cos(wide) - hub / 2, 0), low = r * Math.cos(wide * ((n - 1) % 2) / gaps);
-      var set = { '--s': s, '--h': h, '--r': r, '--lift': lift, '--ring-h': lift + hub / 2 + low + bubble / 2 };
-      Object.keys(set).forEach(function (k) { skillTrees[i].style.setProperty(k, set[k] + 'px'); });
-      skillTrees[i].style.setProperty('--from', -wide + 'rad');
-      skillTrees[i].style.setProperty('--step', 2 * wide / gaps + 'rad');
+  function layoutMap() {
+    var w = skillMap.clientWidth, hub = cssPx('--hub'), bubble = cssPx('--bubble'), clear = cssPx('--space-3'), gap = cssPx('--space-10');
+    var inner = hub / 2, base = inner + cssPx('--branch') + bubble / 2, apart = (bubble + clear) / 2, deg = Math.PI / 180;
+    var r = Math.max(base, apart / Math.sin(22.5 * deg)), outer = r + bubble / 2;
+    var zig = w >= 2 * (outer + inner + gap);
+    if (!zig) { r = Math.max(base, apart / Math.sin(17.5 * deg)); outer = r + bubble / 2; }
+    var high = zig ? outer : r * Math.sin(70 * deg) + bubble / 2;   // how far a stop reaches up, and down
+    var step = zig ? high + clear : 2 * high + clear, lead = cssPx('--space-8');
+    var x = zig ? Math.min(Math.max(outer, w * 0.3), w / 2 - inner - gap) : (w - inner - outer) / 2 + inner;
+    var xs = skillTrees.map(function (t, i) { return zig && i % 2 ? w - x : x; });
+    stopY = skillTrees.map(function (t, i) { return lead + high + i * step; });
+    skillTrees.forEach(function (t, i) {
+      var set = { '--x': xs[i] + 'px', '--y': stopY[i] + 'px', '--r': r + 'px',
+        '--from': (zig ? (i % 2 ? 180 : -180) : 160) + 'deg', '--step': (zig ? (i % 2 ? -45 : 45) : -35) + 'deg' };
+      Object.keys(set).forEach(function (k) { t.style.setProperty(k, set[k]); });
+    });
+    var height = stopY[stopY.length - 1] + high + lead, bow = cssPx('--space-8');   // (the trail's units are px: no viewBox, which a rounded width would scale off true)
+    skillMap.style.setProperty('--map-h', height + 'px');
+    segs.forEach(function (seg, i) {
+      var x1 = xs[i], y1 = stopY[i], x0 = i ? xs[i - 1] : (zig ? w / 2 : x1), y0 = i ? stopY[i - 1] : 0, c = (x1 - x0) * 0.6;
+      // abreast: out of one level, on the side away from its skills, and into the next the same; the first down from
+      // the map's top. On a line: bowing out to the left
+      var d = !zig ? [x0, y0, 'C', x0 - bow, y0 + (y1 - y0) / 3, x1 - bow, y0 + 2 * (y1 - y0) / 3, x1, y1]
+        : i ? [x0, y0, 'C', x0 + c, y0, x1 - c, y1, x1, y1] : [x0, y0, 'C', x0, y1 / 2, x1 - c, y1, x1, y1];
+      seg.querySelector('.trail-path').setAttribute('d', 'M ' + d.join(' '));
+      seg.querySelector('.reveal-path').setAttribute('d', 'M ' + d.join(' '));
+      seg.querySelector('mask').setAttribute('width', w); seg.querySelector('mask').setAttribute('height', height);
     });
   }
-  hangSkills();
-  window.addEventListener('resize', hangSkills);
+  // laid out again whenever the map's width changes: a resize, or the manual's type arriving (its indent is in
+  // characters, so the map's width waits on the font); not on its height, which the layout sets itself
+  layoutMap();
+  var mapWidth = skillMap.clientWidth;
+  new ResizeObserver(function () { if (skillMap.clientWidth !== mapWidth) { mapWidth = skillMap.clientWidth; layoutMap(); } }).observe(skillMap);
 
   // ---- demo GIFs: <picture> already chose a blank still for visitors who ask for less
   // motion; Play takes that choice away, so the GIF loads.
@@ -723,28 +744,43 @@ var THEMES = ['dark', 'light'];
     });
   }
 
-  // ---- the Skills story: how far the pinned stage has come down its track, in groups (0 at the top, one more for
-  // each --skill-step scrolled). The group it has reached is shown, marked in the index with the ones before it, and its
-  // skills drift (--float, styles.css) from -1 at the start of its step to 1 at the end, so the stage never sits still
-  // while the page moves. None is shown until the stage's middle has risen into the window (ARRIVE of the way down),
-  // so the first group arrives in view, under the heading (where the nav's Skills link lands), rather than unseen. The classes change only when the
-  // group does, so an arriving group's animation isn't restarted. With reduced motion there's no story: every group is
-  // drawn at once, and still.
+  // ---- the trail map, with motion: the scroll picks how far down it the drawing goes (`reached`; not `picked`, the
+  // theme's, below) (the stops whose middles have
+  // risen above PICK of the window), and the drawing plays its way there in time, not with the scroll, a
+  // --skill-play for each stop: its stretch of trail drawn on to it, then the stop. `played` is where it has got to, in
+  // stops (-1: none yet; 2: the third drawn and all above it; 2.5: half-way on to the fourth), and styles.css draws
+  // every stop and stretch from it (--in). So a scroll back turns it round wherever it is, and the same animation plays
+  // backwards; and a scroll on past the next stop skips the rest of the change playing (and any in between): the
+  // drawing jumps to the stop before the one reached, all there, and plays only the last change. With reduced motion
+  // every stop is drawn at once, and still.
   if (!reducedMotion) {
-    var skillStage = $('skillStage'), marks = [].slice.call($('skillIndex').children), shown = -1, ARRIVE = 0.95;
+    skillMap.classList.add('playing');
+    var PICK = 0.6, reached = -1, played = -1, playing = false, playedAt = 0;
+    var drawSkills = function () {
+      skillTrees.forEach(function (tree, i) {
+        var at = Math.min(Math.max(played - i + 1, 0), 1).toFixed(4);
+        tree.style.setProperty('--in', at); segs[i].style.setProperty('--in', at);
+      });
+    };
+    // a frame of the drawing: on toward the stop reached by the time since the last, until it's there
+    var playSkills = function () {
+      var now = performance.now(), by = (now - playedAt) / parseFloat(getComputedStyle(root).getPropertyValue('--skill-play'));
+      playedAt = now;
+      played = reached > played ? Math.min(played + by, reached) : Math.max(played - by, reached);
+      drawSkills();
+      playing = played !== reached;
+      if (playing) requestAnimationFrame(playSkills);
+    };
     onFrame.push(function () {
-      var travel = Math.max(skillTrack.offsetHeight - skillStage.offsetHeight, 1), at = skillStage.getBoundingClientRect();
-      var p = Math.min(Math.max((at.top - skillTrack.getBoundingClientRect().top) / travel, 0), 1) * skillTrees.length;
-      var k = at.top + at.height / 2 < window.innerHeight * ARRIVE ? Math.min(Math.floor(p), skillTrees.length - 1) : -1;
-      if (k !== shown) {
-        shown = k;
-        skillTrees.concat(marks).forEach(function (el, i) {
-          var j = i % skillTrees.length;
-          el.classList.toggle('on', j === k);
-          el.classList.toggle('past', j < k);
-        });
+      var top = skillMap.getBoundingClientRect().top, line = window.innerHeight * PICK;
+      var k = stopY.filter(function (y) { return top + y < line; }).length - 1;
+      if (k === reached) return;
+      reached = k;
+      if (Math.abs(reached - played) > 1) { played = reached - Math.sign(reached - played); drawSkills(); }
+      if (!playing) {
+        playing = true; playedAt = performance.now();
+        requestAnimationFrame(playSkills);
       }
-      if (k > -1) skillTrees[k].style.setProperty('--float', (2 * Math.min(p - k, 1) - 1).toFixed(3));
     });
   }
 
