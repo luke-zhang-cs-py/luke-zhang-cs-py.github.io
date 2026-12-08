@@ -1560,12 +1560,19 @@ def phone_visit(browser, device):
     small = pg.evaluate(SMALL_TARGETS)
     expect("every control at least 44 x 44 px", not small, small[:3])
     # a tap on a section link in the header goes there, its heading clear of the header; a project row opens on a tap
+    # (as on a desktop, the heading clear of the header: where exactly a smooth scroll stops is the engine's; CI's
+    # WebKit has stopped one short of its padding, the heading still well in view)
     pg.tap(".bar nav a[href='#projects']")
-    landed = settle("""(bar => [document.getElementById('projects').getBoundingClientRect().top - bar,
-        document.getElementById('projTitle').getBoundingClientRect().top - bar])(document.querySelector('.bar').getBoundingClientRect().bottom)""",
-        lambda l: abs(l[0] - 16) <= 4, 4000)   # the smooth scroll there, done
-    expect("the nav's Projects link going there, the section 16px under the header and its heading clear of it",
-           abs(landed[0] - 16) <= 4 and landed[1] >= 16, [round(v) for v in landed])
+    look = """(h => [location.hash, h.top - document.querySelector('.bar').getBoundingClientRect().bottom, innerHeight - h.bottom])
+        (document.getElementById('projTitle').getBoundingClientRect())"""
+    start = landed = pg.evaluate(look); still = 0
+    for _ in range(50):   # until the smooth scroll has moved and then held still for three looks (the hash changes at the tap)
+        pg.wait_for_timeout(100)
+        before, landed = landed, pg.evaluate(look)
+        still = still + 1 if landed == before and landed != start else 0
+        if still >= 3: break
+    expect("the nav's Projects link going there, its heading in view and clear of the header",
+           landed[0] == "#projects" and landed[1] >= 16 and landed[2] >= 0, [landed[0]] + [round(v) for v in landed[1:]])
     pg.tap("#tally .ls-toggle"); pg.wait_for_timeout(400)
     expect("a project row opening on a tap", pg.get_attribute("#tally .ls-toggle", "aria-expanded") == "true")
     # About turns over to every project, and back
