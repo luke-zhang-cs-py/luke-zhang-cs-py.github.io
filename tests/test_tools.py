@@ -37,7 +37,7 @@ class FakePage:
         if js == "document.body.scrollHeight - innerHeight": return self.HEIGHT - self.VIEW
         if js == "document.querySelectorAll('.step').length": return self.STEPS
         if js.startswith("document.querySelectorAll('.shot img').forEach("): return None
-        if js.startswith(("document.querySelector(", "(e => ", "(track => ", "(scene => ")): return self.SECTION_TOP
+        if js.startswith(("document.querySelector(", "(e => ", "(track => ", "(scene => ", "(story => ")): return self.SECTION_TOP
         assert js.startswith("window.scrollTo(0, "), js
         self.y = float(js[len("window.scrollTo(0, "):-1])
 
@@ -170,12 +170,12 @@ def test_top_of_asks_for_the_section_less_the_header(fakes):
     assert fakes[-1] == ("evaluate", "document.querySelector('#chess').getBoundingClientRect().top + window.scrollY - 90")
 
 
-def test_middle_of_puts_the_elements_middle_at_the_windows(fakes):
+def test_step_at_is_half_way_through_the_step_of_abouts_story(fakes):
     rec = load("record_demo")
     page = FakePage(fakes)
-    assert rec.middle_of(page, ".step:nth-child(2)") == FakePage.SECTION_TOP
+    assert rec.step_at(page, 1) == FakePage.SECTION_TOP
     js = fakes[-1][1]
-    assert js.endswith("(document.querySelector('.step:nth-child(2)'))") and "e.offsetHeight / 2 - innerHeight / 2" in js
+    assert js.startswith("(story => ") and js.endswith("(document.getElementById('story'))") and "* 1.5 / document.querySelectorAll('.step').length" in js
 
 
 def test_the_window_has_the_gifs_shape(fakes):
@@ -223,8 +223,8 @@ def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     assert frames[rec.TYPE_FRAMES][1] == rec.HOLD_MS["intro"] and frames[-1][1] == rec.HOLD_MS["end"]
     # every step, each by its place; each row opened and then closed, in order, and nothing else clicked; the Skills
     # heading, then each step of its story, half-way through, in order; and every arrival caught growing in
-    steps = [e[1] for e in fakes if e[0] == "evaluate" and e[1].startswith("(e => ")]
-    assert [s.split("'")[-2] for s in steps] == [".step:nth-child(%d)" % i for i in range(1, FakePage.STEPS + 1)]
+    steps = [float(re.search(r"\* ([\d.]+) / ", e[1]).group(1)) for e in fakes if e[0] == "evaluate" and e[1].startswith("(story => ")]
+    assert steps == [k + .5 for k in range(FakePage.STEPS)]
     # About turned and back to load its GIFs, then on camera; the rows opened and closed; and About's scene glided through
     assert [e[1] for e in fakes if e[0] == "click"] == ["#flipCard", "#flipBack"] * 2 + ["%s .ls-toggle" % r for r in rec.ROWS_OPENED for _ in "oc"]
     assert any(e[0] == "wait_for_function" and ".wall img" in e[1] and e[2] == 90000 for e in fakes)

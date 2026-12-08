@@ -58,9 +58,12 @@ def top_of(pg, sel, offset=70):
     return pg.evaluate(f"document.querySelector('{sel}').getBoundingClientRect().top + window.scrollY - {offset}")
 
 
-def middle_of(pg, sel):
-    """Where the page has to be for sel's middle to sit at the middle of the window (an About step is then shown)."""
-    return pg.evaluate(f"(e => e.getBoundingClientRect().top + scrollY + e.offsetHeight / 2 - innerHeight / 2)(document.querySelector('{sel}'))")
+def step_at(pg, k):
+    """Where the page has to be for About's story to be half-way through step k (0 the first): its track's place in the
+    layout, less its stage's sticky top, plus that share of its travel."""
+    return pg.evaluate("(story => { let y = 0; for (let e = story; e; e = e.offsetParent) y += e.offsetTop; const s = document.getElementById('storyStage');"
+                       f" return y - parseFloat(getComputedStyle(s).top) + (story.offsetHeight - s.offsetHeight) * {k + .5} / document.querySelectorAll('.step').length; }})"
+                       "(document.getElementById('story'))")
 
 
 def story_at(pg, at):
@@ -121,8 +124,8 @@ def record(url):
         glide(frames, pg, top_of(pg, "#about")); dwell(frames, pg, 1, HOLD_MS["step"])
         glide(frames, pg, scene_end(pg), GLIDE["step"]); dwell(frames, pg, 1, HOLD_MS["section"])
         pg.click("#flipCard"); dwell(frames, pg, CARD_FRAMES, CARD_MS); pg.click("#flipBack")   # over to every project running, and back
-        for i in range(1, pg.evaluate("document.querySelectorAll('.step').length") + 1):
-            glide(frames, pg, middle_of(pg, f".step:nth-child({i})"), GLIDE["step"]); dwell(frames, pg, 1, HOLD_MS["step"])
+        for k in range(pg.evaluate("document.querySelectorAll('.step').length")):   # its story, a step at a time, each arriving its own way
+            glide(frames, pg, step_at(pg, k), GLIDE["step"]); dwell(frames, pg, 1, HOLD_MS["step"])
         glide(frames, pg, top_of(pg, "#projects")); dwell(frames, pg, DEMO_FRAMES, DEMO_FRAME_MS)   # the featured project's demo
         for pid in ROWS_OPENED:   # each row opened on its demo, then closed again
             glide(frames, pg, top_of(pg, pid, 160), GLIDE["step"])

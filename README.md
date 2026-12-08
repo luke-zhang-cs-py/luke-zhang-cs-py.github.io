@@ -84,7 +84,8 @@ python tools/stamp_assets.py      # after changing a stylesheet or script: re-st
   next reload rather than after the browser's cached copy expires;
 - About: its text wrapping round the round photo; with motion its scene (the photo settling into place, then the words
   coming in round it); and the whole of it turning over to every project running and linked (by its buttons and the
-  keyboard; at once with reduced motion, the demos waiting for Play; and on a phone);
+  keyboard; at once with reduced motion, the demos waiting for Play; and on a phone); and its story pinned, a step at a
+  time, each its title over a centred still with its points beside it, each arriving by a different transition;
 - the name typed in as the page loads (its file typed at the prompt, then the name printed a letter at a time), and
   there at once for a load at a section;
 - the nav following the scroll and the links clicked, each link gliding to its section clear of the sticky header and

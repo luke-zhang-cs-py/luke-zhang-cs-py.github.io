@@ -27,7 +27,7 @@ SKILL_BLOCKS = 8
 # darkest, the dark page; the brightest gold, the dark accent; the off-white, the dark text; the deep gold, the light
 # theme's accent; and the light page
 PAGE_BG, DARK_ACCENT, DARK_TEXT, LIGHT_ACCENT, LIGHT_BG = "#19150E", "#E3B246", "#EFEBE2", "#7E5D07", "#F9F6F1"
-MONO_PLACES = ".prompt, .typed, .palette, kbd, .tags, .ls, .skill ul"   # where the terminal's type belongs, and nowhere else
+MONO_PLACES = ".prompt, .typed, .palette, kbd, .tags, .ls, .skill ul, .step-points"   # where the terminal's type belongs, and nowhere else
 WIDTHS = (1280, 820, 390, 360)
 DEMOS = 8
 NETWORK_CHECKS = 4          # the W3C validator, figures against the READMEs, commits against GitHub, and outbound links
@@ -856,11 +856,9 @@ def check_layout(browser):
                 const parts = ['.ls-name', '.ls-result', '.ls-tech', '.ls-links'].map(s => li.querySelector(s).getBoundingClientRect());
                 return parts.every((r, i) => !i || r.top >= parts[i - 1].bottom - 1) && li.querySelector('.ls-result').scrollWidth <= li.querySelector('.ls-result').clientWidth + 1; })""")
             check("at 390 px each row of the listing stacks its name, result, tech and links instead of squeezing them", rows == [True] * (DEMOS - 1), rows)
-            story = m.evaluate("""[getComputedStyle(document.getElementById('storyMedia')).display, [...document.querySelectorAll('.step')].map(s => {
-                const media = s.querySelector('.step-media'), m = media.getBoundingClientRect(), t = s.querySelector('.step-text').getBoundingClientRect();
-                return getComputedStyle(media).display === 'block' && m.height > 0 && m.bottom <= t.top + 1; })]""")
-            check("at 390 px the About story stacks: every step shows its own still above it, and nothing pins",
-                  story == ["none", [True] * 4], story)
+            story = m.evaluate("[getComputedStyle(document.getElementById('storyStage')).position, " + "[0, 1, 2, 3].map(i => " + STEP_LAYOUT + "(i))]")
+            check("at 390 px the About story stacks: every step its title over its still, its points under the still and where it's seen "
+                  "below, nothing pinned", story == ["static", [[]] * 4], story)
             intro = m.evaluate(WRAP)
             check("at 390 px About's text wraps round the photo, a 160 px circle, each line beside it just clear of its curve, and on under it",
                   wraps(intro, 160, 0) and len(intro["under"]) > 0, intro)
@@ -1068,17 +1066,22 @@ def check_scrolling(browser):
           set(top) == {"dim"} and mid[0] == "lit" and mid[-1] == "dim" and mid == sorted(mid, key=order.index) and set(done) == {"lit"},
           (top.count("dim"), mid, done.count("lit")))
 
+    # About's story: per step, half-way through it once it has arrived, the steps shown, whether the stage is pinned,
+    # the step's transition and the animation it played, and its layout; then back above the story, none shown
     seen = []
-    for i in range(4):
-        scroll_to(pg, "(e => e.getBoundingClientRect().top + scrollY + e.offsetHeight / 2 - innerHeight / 2)(document.querySelectorAll('.step')[%d])" % i)
-        pg.wait_for_timeout(700)
-        seen.append(pg.evaluate("""(() => { const on = [...document.querySelectorAll('.story-media .frame')].map(f => {
-            const s = getComputedStyle(f); return s.visibility === 'visible' && +s.opacity === 1; });
-            const m = document.getElementById('storyMedia').getBoundingClientRect(), shot = document.querySelector('.story-media .frame.on .shot').getBoundingClientRect();
-            return [on.indexOf(true), on.filter(Boolean).length, Math.round(m.top), Math.abs(shot.width - m.width) <= 1]; })()"""))
-    # pinned through the middle steps (the column is still arriving at the first and leaving at the last)
-    check("About: the still column stays pinned beside the steps, shows each step's still as it reaches the middle of the screen, the still across the column",
-          [s[0] for s in seen] == list(range(4)) and all(s[1] == 1 for s in seen) and len({s[2] for s in seen[1:3]}) == 1 and all(s[3] for s in seen), seen)
+    for k in range(4):
+        scroll_to(pg, steps_at(k + .5)); pg.wait_for_timeout(900)
+        seen.append([pg.evaluate("[...document.querySelectorAll('.step')].flatMap((s, i) => +getComputedStyle(s).opacity === 1 ? [i] : [])"),
+                     pg.evaluate("(s => Math.abs(s.getBoundingClientRect().top - parseFloat(getComputedStyle(s).top)) < 1)(document.getElementById('storyStage'))"),
+                     pg.evaluate("(s => [s.dataset.in, getComputedStyle(s).animationName])(document.querySelectorAll('.step')[%d])" % k),
+                     pg.evaluate(STEP_LAYOUT + "(%d)" % k)])
+    scroll_to(pg, "document.getElementById('about').getBoundingClientRect().top + scrollY - 64")
+    before = pg.evaluate("[...document.querySelectorAll('.step')].filter(s => s.classList.contains('on')).length")
+    kinds = [x[2][0] for x in seen]
+    check("About's story pins and shows a step at a time as the scroll goes on, none before it: each its name a title over its still, "
+          "centred, its points in the margins beside the still and where it's seen below; each arriving by a different transition from the last",
+          [x[0] for x in seen] == [[k] for k in range(4)] and all(x[1] and not x[3] for x in seen) and before == 0
+          and all(a != b for a, b in zip(kinds, kinds[1:])) and len(set(kinds)) == 4 and all(x[2][1] == "step-" + x[2][0] for x in seen), seen)
 
     # the projects: the strongest at full width with the largest screenshot, then the rest as ls -l output
     scroll_to(pg, "document.getElementById('projects').getBoundingClientRect().top + scrollY - 64"); pg.wait_for_timeout(800)
@@ -1194,6 +1197,26 @@ WRAP = r"""(() => { const a = document.getElementById('avatar').getBoundingClien
 wraps = lambda w, size, under: w["photo"] == size and w["round"] and len(w["beside"]) >= 3 and all(-5 <= g <= 6 for g in w["beside"]) and all(abs(u - under) <= 2 for u in w["under"])
 
 
+# A place in About's story, as a scroll position: where its stage has come `at` steps down its track (1.5: half-way
+# through the second). And a step's layout as the list of what's wrong with it: its still centred in the column, its
+# title above it, each of its points beside it (in the margin left or right, within its height) or, on a phone, under
+# it, and where it's seen below it.
+def steps_at(at):
+    return ("(story => { let y = 0; for (let e = story; e; e = e.offsetParent) y += e.offsetTop; const s = document.getElementById('storyStage');"
+            " return y - parseFloat(getComputedStyle(s).top) + (story.offsetHeight - s.offsetHeight) * %s / document.querySelectorAll('.step').length; })"
+            "(document.getElementById('story'))" % at)
+STEP_LAYOUT = r"""(i => { const st = document.querySelectorAll('.step')[i], box = e => e.getBoundingClientRect(), bad = [];
+  const shot = box(st.querySelector('.step-media')), col = box(document.getElementById('storySteps')), title = box(st.querySelector('h3')), seen = box(st.querySelector('.in'));
+  const wide = getComputedStyle(st.querySelector('.step-points li')).position === 'absolute';
+  if (Math.abs(shot.left + shot.width / 2 - (col.left + col.width / 2)) > 1) bad.push('still off centre');
+  if (title.bottom > shot.top) bad.push('title not above the still');
+  if (seen.top < shot.bottom) bad.push('seen-in not below the still');
+  for (const li of st.querySelectorAll('.step-points li')) { const b = box(li);
+    if (wide ? !((b.right <= shot.left || b.left >= shot.right) && b.top >= shot.top && b.bottom <= shot.bottom) : b.top < shot.bottom)
+      bad.push((wide ? 'point not beside the still: ' : 'point not under the still: ') + li.textContent); }
+  return bad; })"""
+
+
 # A place in About's scene, as a scroll position: where its stage has come `at` of the way down its track.
 def scene_at(at):
     return ("(scene => { let y = 0; for (let e = scene; e; e = e.offsetParent) y += e.offsetTop; const s = document.getElementById('introStage');"
@@ -1214,14 +1237,19 @@ def check_about(browser):
         c = document.getElementById('aboutCard').getBoundingClientRect(), w = [...document.querySelectorAll('#introText .w')].map(e => +getComputedStyle(e).opacity);
         return [Math.round(a.width), Math.round(a.left + a.width / 2 - (c.left + c.width / 2)), Math.round(a.top + a.height / 2 - (s.top + s.height / 2)),
                 w.filter(o => o === 1).length, w.filter(o => o === 0).length, w.length, +getComputedStyle(document.getElementById('flipCard')).opacity,
-                Math.abs(s.top - parseFloat(getComputedStyle(document.getElementById('introStage')).top)) < 1]; })()""")
+                Math.abs(s.top - parseFloat(getComputedStyle(document.getElementById('introStage')).top)) < 1,
+                [...document.querySelectorAll('#introText .w')].filter(e => { const o = +getComputedStyle(e).opacity; return o > 0 && o < 1; })
+                  .every(e => new DOMMatrix(getComputedStyle(e).transform).m42 < 0)]; })()""")
     scroll_to(pg, scene_at(0)); start = scene()
+    scroll_to(pg, scene_at(.25)); landed = scene()
     scroll_to(pg, scene_at(.75)); mid = scene()
     scroll_to(pg, scene_at(1)); end, wrapped = scene(), pg.evaluate(WRAP)
     check("with motion About opens as a scene: the stage pins, the photo starts half as large again in the middle of the window and settles "
-          "into its place as the scroll goes on, then the words come in round it one after another, the button last",
+          "into its place in the first fifth of the scroll; then, for most of it, the words come in round it one after another, each dropping "
+          "into its place from above, the button last",
           start[0] == round(340 * 1.55) and abs(start[1]) <= 2 and abs(start[2]) <= 2 and start[3] == 0 and start[4] == start[5] > 50 and start[6] == 0 and start[7]
-          and mid[0] == 340 and 0 < mid[3] < mid[5] and mid[6] == 0 and end[0] == 340 and end[3] == end[5] and end[6] == 1, (start, mid, end))
+          and landed[0] == 340 and landed[4] < landed[5] and landed[3] < landed[5] / 4 and mid[0] == 340 and 0 < mid[3] < mid[5] and mid[6] == 0 and mid[8]
+          and end[0] == 340 and end[3] == end[5] and end[6] == 1, (start, landed, mid, end))
     check("once in, the text wraps round the photo, a 340 px circle: each line beside it starts just clear of its curve, the starts following "
           "the curve, and on under it in the same column", wraps(wrapped, 340, 340 + 16) and wrapped["spread"] >= 20, wrapped)
     before = pg.evaluate(ABOUT)
@@ -1332,9 +1360,10 @@ def check_fallbacks(browser):
     f.keyboard.press("Control+k"); f.keyboard.type("copy my email"); f.keyboard.press("Enter"); f.wait_for_timeout(200)
     status = f.text_content("#formStatus")
     check("Copy my email address still answers when the clipboard refuses", "Copied zhang.l17@northeastern.edu" in status, status)
-    frames = f.evaluate("[...document.querySelectorAll('.story-media .frame')].map(fr => fr.classList.contains('on'))")
-    check("without IntersectionObserver the About story keeps its first still, and every step is there",
-          frames == [True, False, False, False] and f.locator(".step").count() == 4, frames)
+    scroll_to(f, steps_at(1.5)); f.wait_for_timeout(900)
+    steps = f.evaluate("[...document.querySelectorAll('.step')].map(s => s.classList.contains('on'))")
+    check("without IntersectionObserver About's story still steps, as it follows the scroll, and every step is there",
+          steps == [False, True, False, False], steps)
     hero = lambda: f.evaluate("(h => [h.style.getPropertyValue('--hero-shift'), h.style.getPropertyValue('--hero-fade')])(document.getElementById('top'))")
     scroll_to(f, 0); a = hero(); scroll_to(f, 60); b = hero(); scroll_to(f, 900); c = hero()
     check("without scroll-driven animations the script drives the hero instead: half-speed drift to 72px at most, the headline to 60%",

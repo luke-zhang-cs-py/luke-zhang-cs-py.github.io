@@ -131,9 +131,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .play:hover{text-decoration:underline}
 
 /* ---- about: you first, the photo a circle at the start of the text, which wraps round its curve (shape-outside) and
-   on under it; then a scroll story: the steps scroll past on the right while the column on the left stays put and
-   shows the still of the step at the middle of the screen (main.js marks its frame .on; the frames cross-fade). Below
-   900px the photo is smaller, the text still round it, and every step shows its own still above it. */
+   on under it; then the story of its focus areas (below). Below 900px the photo is smaller, the text still round it. */
 .intro{margin:0 0 var(--space-16)}
 .intro p,.step p,.story-coda{color:var(--color-text-muted);max-width:var(--measure)}
 .intro p + p{margin-top:var(--space-4)}
@@ -175,35 +173,70 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .wall-play{margin-top:var(--space-6)}
 /* With motion, on a wide screen, About opens as a scene (main.js adds .scene, and sets --p from 0 to 1 by how far its
    stage has come down its track; the stage pins under the header for --about-scene of scrolling): the photo starts
-   half as large again in the middle of the stage (--dx, --dy, from its place) and settles there in the first half of
-   it; from 45%, as it lands, the words come in one after another round it (--w of --n), and the button last. */
+   half as large again in the middle of the stage (--dx, --dy, from its place) and settles there in the first fifth
+   of it; from 15%, for most of the scroll, the words come in one after another round it (--w of --n), each dropping
+   into its place from a little above as it shows, and the button last. */
 @media screen and (min-width:900px){
   .intro.scene{height:calc(var(--stage-h) + var(--about-scene))}
   .scene .intro-stage{position:sticky;top:var(--bar-h);height:var(--stage-h);display:grid;align-items:center}
-  .scene .avatar{--move:clamp(0, var(--p, 0) / .5, 1);position:relative;z-index:2;
+  .scene .avatar{--move:clamp(0, var(--p, 0) / .2, 1);position:relative;z-index:2;
     transform:translate(calc((1 - var(--move)) * var(--dx, 0px)), calc((1 - var(--move)) * var(--dy, 0px))) scale(calc(1 + (1 - var(--move)) * .55))}
-  .scene .intro-text{--flow:clamp(0, (var(--p, 0) - .45) / .5, 1)}
-  .scene .w{opacity:clamp(0, (var(--flow) * (var(--n) + 8) - var(--w)) / 8, 1)}
+  .scene .intro-text{--flow:clamp(0, (var(--p, 0) - .15) / .8, 1)}
+  .scene .w{--t:clamp(0, (var(--flow) * (var(--n) + 12) - var(--w)) / 12, 1);display:inline-block;opacity:var(--t);
+    transform:translateY(calc((1 - var(--t)) * -.8em))}
   .scene .about-front .flip{opacity:clamp(0, (var(--flow) - .9) * 10, 1)}
   .scene .about-front .flip:focus-visible{opacity:1}
 }
-.story{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--space-pair);align-items:start}   /* the stills two thirds of the column */
-.story-media{position:sticky;top:calc(var(--bar-h) + var(--space-6));height:calc(100vh - var(--bar-h) - var(--space-12));display:grid}
-.story-media .frame{grid-area:1/1;display:grid;align-items:center;min-height:0;opacity:0;visibility:hidden;
-  transition:opacity var(--duration-slow) var(--ease),visibility 0s linear var(--duration-slow)}
-.story-media .frame.on{opacity:1;visibility:visible;transition-delay:0s}
-.story-steps{list-style:none;margin:0;padding:0}
-.step{min-height:70vh;display:flex;flex-direction:column;justify-content:center;padding:var(--space-8) 0}
-.step-media{display:none}
-.step h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-3)}
-.step .in{margin-top:var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+/* the story: a step per focus area, its name the title, centred over a still from the project in the middle, the
+   things it covers set round the still (below it on a phone) and where they're seen at its foot */
+.story-steps{display:grid;gap:var(--space-24);list-style:none;margin:0;padding:0}
+.step{display:grid;justify-items:center;gap:var(--space-6);text-align:center}
+.step h3{font-size:var(--text-xl);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
+.step-body{position:relative;width:100%;display:grid;justify-items:center}
+.step-media{width:min(100%,var(--step-shot))}
+.step-points{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-2);margin:var(--space-6) 0 0;padding:0;list-style:none}
+.step-points li{padding:var(--space-1) var(--space-3);font:var(--text-sm)/var(--leading-snug) var(--font-mono);color:var(--color-text-primary);
+  border:var(--line) solid var(--color-border-strong);border-radius:var(--radius);background:var(--color-surface)}
+.step .in{font-size:var(--text-sm);color:var(--color-text-muted)}
 .step .in b{color:var(--color-text-primary)}
+/* beside the still, on a wide screen: the points in the margins either side of it, each against the still's edge,
+   two on the left (high and low) and one between them on the right */
+@media (min-width:900px){
+  .step-points{margin:0}
+  .step-points li{position:absolute;max-width:calc((100% - var(--step-shot)) / 2 - var(--space-6))}
+  .step-points li:nth-child(odd){right:calc(50% + var(--step-shot) / 2 + var(--space-6));text-align:right}
+  .step-points li:nth-child(even){left:calc(50% + var(--step-shot) / 2 + var(--space-6));text-align:left}
+  .step-points li:nth-child(1){top:18%}
+  .step-points li:nth-child(2){top:44%}
+  .step-points li:nth-child(3){bottom:18%}
+  .step-points li:nth-child(4){bottom:10%}
+}
+/* With motion, on a wide screen, a story (main.js adds .playing): its stage pins under the header for a --story-step of
+   scrolling per step and shows the one reached; each arriving step comes in by the transition main.js names in its
+   data-in, a different one from the step before (fade, slide, rise, iris, wipe, turn, blur, in turn), and the one
+   leaving fades. Steps that aren't showing are only transparent, so screen readers still have every one. */
+@media screen and (min-width:900px){
+  .story.playing{height:calc(var(--stage-h) + var(--steps) * var(--story-step))}
+  .playing .story-stage{position:sticky;top:var(--bar-h);height:var(--stage-h);display:grid;align-items:center}
+  .playing .step{grid-area:1/1;opacity:0;pointer-events:none;transition:opacity var(--duration) var(--ease)}
+  .playing .step.on{opacity:1;pointer-events:auto;animation:var(--duration-slow) var(--ease) both}
+  .playing .step.on[data-in="fade"]{animation-name:step-fade}
+  .playing .step.on[data-in="slide"]{animation-name:step-slide}
+  .playing .step.on[data-in="rise"]{animation-name:step-rise}
+  .playing .step.on[data-in="iris"]{animation-name:step-iris}
+  .playing .step.on[data-in="wipe"]{animation-name:step-wipe}
+  .playing .step.on[data-in="turn"]{animation-name:step-turn}
+  .playing .step.on[data-in="blur"]{animation-name:step-blur}
+}
+@keyframes step-fade{from{opacity:0;transform:scale(.94)}}
+@keyframes step-slide{from{opacity:0;transform:translateX(12%)}}
+@keyframes step-rise{from{opacity:0;transform:translateY(12%)}}
+@keyframes step-iris{from{clip-path:circle(0 at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
+@keyframes step-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes step-turn{from{opacity:0;transform:perspective(1600px) rotateY(-60deg)}}
+@keyframes step-blur{from{opacity:0;filter:blur(16px)}}
 .story-coda{margin:var(--space-8) 0 0}
 @media (max-width:899px){
-  .story{display:block}
-  .story-media{display:none}
-  .step{min-height:0;padding:var(--space-10) 0 0}
-  .step-media{display:block;margin:0 0 var(--space-6)}
   .intro .avatar{width:min(45%,var(--photo-w-s));margin-right:var(--space-4)}
   .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -423,7 +456,7 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   .cursor{animation:none}   /* the cursor, still */
 }
 @media print{
-  .bar,.shot,.cta,.links,.ls-links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.wrap-tail,.flip,.hint,.typed{display:none}
+  .bar,.shot,.cta,.links,.ls-links,.filters,.contact form,.progress,.to-top,.hero-grid,.step-media,.intro .avatar,.wrap-tail,.flip,.hint,.typed{display:none}
   .intro{display:block}
   .about-back,.wall-play{display:none}
   .about-card.flipped .about-inner{transform:none}
@@ -434,8 +467,7 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   .cursor{animation:none}      /* the cursor, on paper */
   .section{padding-top:var(--space-6)}
   /* the story and the listing, as plain lists on paper; every row's sentences shown */
-  .story{display:block}
-  .step{min-height:0;padding:var(--space-4) 0 0}
+  .story-steps{gap:var(--space-6)}
   .ls-more{display:block !important}
   /* the skills, on paper, as the plain lists they are: each group's name, then its skills on a line */
   .skills{display:block}

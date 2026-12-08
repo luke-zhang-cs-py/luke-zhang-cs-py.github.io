@@ -138,18 +138,21 @@ for the portfolio alone.
   page loads: at its place a prompt types `cat luke-zhang.txt`, then the name prints a letter at a time; at once with
   reduced motion, or a load at a section): sections ease in once, the
   progress bar fills, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the
-  sentence lights up word by word (from the muted tone to the text colour, AA at every step), the About story swaps
-  its pinned still step by step, and the Skills story steps a group at a time, each skill drifting a little through
+  sentence lights up word by word (from the muted tone to the text colour, AA at every step), the About story steps
+  through its focus areas, each arriving its own way, and the Skills story steps a group at a time, each skill drifting a little through
   its group's step. Reduced motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
 - **About** opens on the photo, a circle (340px across, 160px on a phone; never past its own 360px) at the start of
   the who-am-I text, which wraps round its curve and on under it. With motion, on a wide screen, it's a scene: the
   stage pins under the header for `--about-scene` of scrolling, the photo starts half as large again in the middle of
-  the window and settles into its place in the first half, and then the words come in round it one after another,
-  the button last. The whole of it turns over, round its upright axis, by "See all my projects" at the foot of the text,
+  the window and settles into its place in the first fifth; then, for most of the scroll, the words come in round it
+  one after another, each dropping into its place from a little above, the button last. The whole of it turns over, round its upright axis, by "See all my projects" at the foot of the text,
   to every project: its demo GIF running in the 16:10 frame, its title (a link to it in Projects) and what it is, four
   to a row (two on a phone); the GIFs load only once it's first turned, and "Back to me" turns it back. With reduced
-  motion there's no scene, it turns at once and the demos wait for one Play button. Then the scroll story of focus areas and stills follows, the stills taking two
-  thirds of the width beside the steps. **Skills** are drawn, with nothing to open: each group is a
+  motion there's no scene, it turns at once and the demos wait for one Play button. Then the story of its focus areas: a step each, its name a title centred over a 560px still from
+  the project behind it, the things it covers set in the margins either side of the still (under it on a phone) and
+  where they're seen below. With motion, on a wide screen, it pins under the header for `--story-step` of scrolling per
+  step and shows one at a time, each arriving by a different transition from the step before (fade, slide, rise, iris,
+  wipe, turn, blur, in turn); otherwise the steps follow one another. **Skills** are drawn, with nothing to open: each group is a
   176px circle holding its name alone (no count), and its skills hang below it in 112px circles (sized for the
   longest word in mono; a longer one gets a soft hyphen). The branches are hairlines in the strong border tone: a trunk
   from the circle's foot to a bar, then a drop from the bar to each skill. The skills alternate high and low so that

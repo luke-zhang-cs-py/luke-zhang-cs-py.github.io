@@ -399,16 +399,15 @@ var THEMES = ['dark', 'light'];
     $(over ? 'flipBack' : 'flipCard').focus({ preventScroll: true });
   }
   $('flipCard').addEventListener('click', turnAbout);
-  var steps = PROFILE.focus.map(function (f) {
+  // ---- the story: a step per focus area, its name the title, a still from the project behind it in the middle, the
+  // things it covers set round the still (below it on a phone) and where they're seen at its foot. With motion, on a
+  // wide screen, it pins and shows a step at a time (below, with the rest of what follows the scroll).
+  $('storySteps').innerHTML = PROFILE.focus.map(function (f) {
     var p = PROJECTS.filter(function (x) { return x.id === f[2]; })[0];
-    return { still: '<figure class="shot"><img src="' + esc(p.still.src) + '" width="' + p.still.w +
-               '" height="' + p.still.h + '" loading="lazy" alt="' + esc(p.still.alt) + '"></figure>',
-             text: '<h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '.</p><p class="in">seen in <b>' + esc(p.title) + '</b></p>' };
-  });
-  $('storySteps').innerHTML = steps.map(function (s) {
-    return '<li class="step"><div class="step-media">' + s.still + '</div><div class="step-text">' + s.text + '</div></li>';
+    return '<li class="step"><h3>' + esc(f[0]) + '</h3><div class="step-body"><figure class="shot step-media"><img src="' + esc(p.still.src) + '" width="' + p.still.w +
+      '" height="' + p.still.h + '" loading="lazy" alt="' + esc(p.still.alt) + '"></figure><ul class="step-points">' +
+      f[1].split(/,\s*/).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div><p class="in">seen in <b>' + esc(p.title) + '</b></p></li>';
   }).join('');
-  $('storyMedia').innerHTML = steps.map(function (s, i) { return '<div class="frame' + (i ? '' : ' on') + '">' + s.still + '</div>'; }).join('');
   $('storyCoda').innerHTML = PROFILE.bio.slice(2).join(' ');
 
   // ---- the headline figures are counted from the projects, never typed in
@@ -812,16 +811,24 @@ var THEMES = ['dark', 'light'];
     });
   }
 
-  // ---- the About story's active step: the one crossing the middle of the screen, whose image the pinned
-  // column shows. Without IntersectionObserver the first image stays.
-  var frames = [].slice.call($('storyMedia').children), stepEls = [].slice.call($('storySteps').children);
-  if ('IntersectionObserver' in window) {
-    var middle = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) frames.forEach(function (f, i) { f.classList.toggle('on', i === stepEls.indexOf(e.target)); });
-      });
-    }, { rootMargin: '-50% 0px -50% 0px' });
-    stepEls.forEach(function (s) { middle.observe(s); });
+  // ---- the About story, with motion (styles.css pins it on a wide screen only, from .playing): how far its stage has
+  // come down its track, in steps, as Skills' story measures it. The step reached is shown (none until the stage is
+  // in view, so the first arrives on screen); and each time the step changes, the one arriving comes in by the next of
+  // STEP_IN (styles.css), so that no two in a row arrive alike.
+  var STEP_IN = ['fade', 'slide', 'rise', 'iris', 'wipe', 'turn', 'blur'];
+  if (!reducedMotion) {
+    var story = $('story'), storyStage = $('storyStage'), storySteps = [].slice.call($('storySteps').children), stepOn = -1, stepsIn = 0;
+    story.classList.add('playing');
+    story.style.setProperty('--steps', storySteps.length);
+    onFrame.push(function () {
+      var travel = Math.max(story.offsetHeight - storyStage.offsetHeight, 1), at = storyStage.getBoundingClientRect();
+      var p = Math.min(Math.max((at.top - story.getBoundingClientRect().top) / travel, 0), 1) * storySteps.length;
+      var k = at.top + at.height / 2 < window.innerHeight * 0.95 ? Math.min(Math.floor(p), storySteps.length - 1) : -1;
+      if (k === stepOn) return;
+      stepOn = k;
+      storySteps.forEach(function (s, i) { s.classList.toggle('on', i === k); });
+      if (k > -1) storySteps[k].dataset.in = STEP_IN[stepsIn++ % STEP_IN.length];
+    });
   }
 
   // ---- the nav marks the section being read: the last one whose top has passed a line
