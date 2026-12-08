@@ -301,20 +301,23 @@ def check_components(pg):
           "a large circle, its skills small circles hanging below it on joined-up branches, nothing touching or spilling out of its circle",
           all(g == ["22px", 176, [112], 1] for g in groups) and before == [] and index == ["block", "700"]
           and all(st[0] == [k] and st[1] == [True, marks(k)] and not st[2] for k, st in enumerate(steps)), (groups[:1], before, index, steps[:2]))
-    # the animation: back on the third group, settled, then the scroll reaches the fourth's step: a moment later the third
-    # has gone and the fourth is growing in, its circle ahead of its skills, each skill at least as far on as the next
-    # and the first further than the last; once it has settled, back up a step brings the third back
+    # the animation: back on the third group, settled, then the scroll reaches the fourth's step, and every frame of the
+    # next 1.4 s is sampled in the page (so a slow moment here can't miss it): the third's opacity, the fourth's circle's,
+    # and each of its skills'. Some frame has the third gone and the fourth growing in, its circle ahead of its skills,
+    # each skill at least as far on as the next and the first further than the last. Then back up a step, the third.
     scroll_to(pg, story_at(2.5)); pg.wait_for_timeout(1300)
-    scroll_to(pg, story_at(3.5)); pg.wait_for_timeout(450)
-    mid = pg.evaluate("""(([a, b]) => [+getComputedStyle(a).opacity, +getComputedStyle(b.querySelector('.hub')).opacity,
-        [...b.querySelectorAll('li')].map(li => +getComputedStyle(li).opacity)])([...document.querySelectorAll('.skill')].slice(2, 4))""")
-    pg.wait_for_timeout(1300); arrived = pg.evaluate(SHOWN)
+    frames = pg.evaluate("""to => new Promise(done => { const t = document.querySelectorAll('.skill'), out = [], t0 = performance.now();
+        scrollTo({top: to, behavior: 'instant'});
+        (function sample() { out.push([+getComputedStyle(t[2]).opacity, +getComputedStyle(t[3].querySelector('.hub')).opacity,
+            [...t[3].querySelectorAll('li')].map(li => +getComputedStyle(li).opacity)]);
+          if (performance.now() - t0 < 1400) requestAnimationFrame(sample); else done(out); })(); })""", pg.evaluate(story_at(3.5)))
+    growing = lambda f: f[0] < .5 and f[1] >= f[2][0] > f[2][-1] and all(a >= b for a, b in zip(f[2], f[2][1:]))
+    pg.wait_for_timeout(300); arrived = pg.evaluate(SHOWN)
     scroll_to(pg, story_at(2.5)); pg.wait_for_timeout(1300); back = pg.evaluate(SHOWN)
-    grow = mid[2]
     check("a step on, the group leaving fades and the one arriving grows in: its circle first, then its skills one after another; "
           "a step back brings the one before back",
-          mid[0] < .5 and mid[1] >= grow[0] and grow[0] > grow[-1] and all(a >= b for a, b in zip(grow, grow[1:])) and grow[-1] < 1
-          and arrived == [3] and back == [2], (mid, arrived, back))
+          any(growing(f) for f in frames) and frames[-1][2] == [1] * len(frames[-1][2]) and arrived == [3] and back == [2],
+          (len(frames), [f for f in frames if growing(f)][:1], frames[-1], arrived, back))
 
     # the pointer off the page's content first: left where the filter's clicks put it, it rests on a row of the
     # listing as the palette's jump scrolls past, the row opens (the listing's hover), and Skills moves down
