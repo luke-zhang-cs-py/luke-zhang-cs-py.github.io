@@ -47,15 +47,16 @@ type size, weight and space, not from boxes.
 
 Each repo has **one dominant colour plus one accent**, drawn at random from a pool of soft, muted defaults. The dominant
 is low-chroma and tints the background, surfaces, borders and text, so most of every palette is muted. The accent is
-the only stronger colour. No purple or indigo anywhere (OKLCH hue 255–330), and no gradients on white.
+the only stronger colour. No purple or indigo in a repo's palette (OKLCH hue 255–330), and no gradients on white.
 
-**The portfolio is the exception (2026-12-08):** its palette is its owner's template of five reds (`RED` in
-`design/palettes.py`): `#2A0A07`, `#3D0711`, `#6B101A`, `#8A1214`, `#B22A33`. Dark: the near-black red `#2A0A07` as the
-page, `#3D0711` for panels, `#6B101A` for the hairlines between things, an off-white for text, one muted rose tone for
-secondary text, and **one** accent of the brightest red's hue, lifted to `#E05658` (`#B22A33` itself is under 3:1 on the
-page), on links, focus rings and the active nav item only. Its light theme is a faint rose off-white with `#2A0A07` as
-its text and the fourth red, `#8A1214`, as its accent, as it stands. Errors are an orange-red, so that one isn't taken
-for the accent. See "The portfolio" below.
+**The portfolio is the exception (2026-12-08):** its palette is its owner's template of eight purples (`PURPLE` in
+`design/palettes.py`), purple being its owner's choice for the portfolio alone (the repos keep the rule above):
+`#10002B`, `#240046`, `#3C096C`, `#5A189A`, `#7B2CBF`, `#9D4EDD`, `#C77DFF`, `#E0AAFF`. Dark: the near-black purple
+`#10002B` as the page, `#240046` for panels, `#3C096C` for the hairlines between things, `#9D4EDD` for a control's edge,
+**one** accent, `#C77DFF`, on links, focus rings and the active nav item only, and the lightest, `#E0AAFF`, as the text,
+with a softer lavender a step under it for secondary text. Its light theme is a faint lavender off-white with `#10002B`
+as its text and `#7B2CBF` as its accent. Each swatch is used as it stands; every one passes where it's used. Errors are
+a red, which no purple is mistaken for. See "The portfolio" below.
 
 The project repos' pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) and switch to light
 with the toggle. The portfolio follows the visitor's system setting until they pick a theme (its markup still says
@@ -63,7 +64,7 @@ dark, for a visit with no JavaScript).
 
 | Repo | Dominant | Accent | Dark bg | Dark text | Dark accent | Light bg | Light text | Light accent |
 |---|---|---|---|---|---|---|---|---|
-| portfolio | its owner's reds (chosen) | brightest red, lifted (chosen) | `#2A0A07` | `#F3E8E7` | `#E05658` | `#FBF5F4` | `#2A0A07` | `#8A1214` |
+| portfolio | its owner's purples (chosen) | the seventh purple (chosen) | `#10002B` | `#E0AAFF` | `#C77DFF` | `#F7F5FE` | `#10002B` | `#7B2CBF` |
 | Toronto Transit | sage | cornflower | `#131C13` | `#E3EAE3` | `#83B7E4` | `#F1F8F1` | `#202920` | `#3B6E97` |
 | Almanac | slate | fern | `#101B21` | `#E1E9EE` | `#95BF8B` | `#EFF7FC` | `#1E282E` | `#4E7545` |
 | Wallet | olive | rust | `#1B1A0F` | `#E9E8E0` | `#DFA084` | `#F7F6EE` | `#28271D` | `#91583E` |
@@ -113,7 +114,7 @@ for the portfolio alone.
   palette's hints, kbd, the skills' names on a phone), 15 (labels, captions, chips, mono rows), 17 (body), 22 (item
   headings, the hero's sentence), 30-40 (section headings, the title under the name, the figures) and 52-112 (the name, the largest text on the page).
   Body text at 1.6 line height, 68 characters at most. Large headings sit tighter (-0.022em, the name -0.045em).
-- **Colour.** The red accent is only on links, focus rings and the active nav item (a filled primary button is a
+- **Colour.** The purple accent is only on links, focus rings and the active nav item (a filled primary button is a
   link). Everything else is the off-white, the muted tone and the hairline; the reading-progress bar is the muted tone.
 - **Space and rhythm.** A 4px scale (`--space-1` to `--space-32`). One 1,100px column every section aligns to, the same
   gap above every section (96-128px), and from 800px each section's lowercase label in a narrow left column level with

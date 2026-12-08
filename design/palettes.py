@@ -2,9 +2,9 @@
 
 Each palette: a soft, low-chroma dominant hue (bg, surfaces, borders, text all tinted by it)
 plus ONE accent hue, slightly stronger but still muted. No purple/indigo (OKLCH hue 255-330).
-The one exception is the portfolio: since 2026-12-08 its palette is its owner's template of five reds (RED,
-below): the near-black red #2A0A07 as the page, the brightest red's hue for the one accent, and a faint rose
-light theme with the fourth red as its accent. The random
+The one exception is the portfolio: since 2026-12-08 its palette is its owner's template of eight purples (PURPLE,
+below), purple being its owner's choice for it alone: the near-black purple #10002B as the page, the seventh for the
+one accent, the lightest for the text, and a faint lavender light theme with the fifth as its accent. The random
 draw still runs for it, so every other repo keeps its palette.
 Prints JSON; writes a swatch preview HTML to argv[1] if given.
 """
@@ -96,12 +96,13 @@ def theme(dh, dc, ah, dark):
         "text/accent-subtle": round(contrast(atext, asubtle), 2)}
     return out
 
-# The portfolio's palette (2026-12-08, its owner's template): five reds, from the near-black page to the brightest.
-# Dark theme: the darkest as the page, the next as panels, the third as the hairlines between things; the brightest's
-# hue for the one accent, lifted only as far as text on the page needs (it is under 3:1 there as it stands), and for a
-# control's edge at 3:1. Light theme: a faint rose off-white page, the darkest red as its ink, and the fourth red, as
-# it stands, as its accent. Errors in an orange-red, so that one isn't mistaken for the accent.
-RED = {"swatches": ["#2A0A07", "#3D0711", "#6B101A", "#8A1214", "#B22A33"]}
+# The portfolio's palette (2026-12-08, its owner's template): eight purples, from the near-black page to lavender.
+# Dark theme: the darkest as the page, the next as panels, the third as the hairlines between things; the sixth as a
+# control's edge, the seventh as the one accent and the lightest as the text, each as it stands (each passes there);
+# the secondary text a softer lavender derived from the lightest. Light theme: a faint lavender off-white page, the
+# darkest purple as its ink, the fifth as its accent and the sixth as a control's edge, as they stand. Errors in a
+# red, which no purple is mistaken for.
+PURPLE = {"swatches": ["#10002B", "#240046", "#3C096C", "#5A189A", "#7B2CBF", "#9D4EDD", "#C77DFF", "#E0AAFF"]}
 
 def rgbof(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
@@ -127,28 +128,28 @@ def oklch_of(rgb):
 
 def owner_theme(dark):
     """The portfolio's tokens: page, surface, text, muted, border, accent, and the three that make them usable (a
-    control's edge at 3:1, text on the accent, an error colour)."""
-    page, panel, hairline, red, bright = (rgbof(h) for h in RED["swatches"])
-    ph = oklch_of(page)[2]; L5, C5, h5 = oklch_of(bright)
+    control's edge at 3:1, text on the accent, an error colour). A swatch used as it stands must pass as it stands."""
+    S = [rgbof(h) for h in PURPLE["swatches"]]
+    ph = oklch_of(S[0])[2]; lh = oklch_of(S[7])[2]
     if dark:
-        bg, surface, border = page, panel, hairline
+        bg, surface, border = S[0], S[1], S[2]
         grounds = [bg, surface]
-        text = fit(0.94, 0.012, ph, grounds, 12.0, +0.005)
-        muted = fit(0.76, 0.03, ph, grounds, 6.0, +0.01)
-        bstrong = fit(L5, C5, h5, grounds, 3.0, +0.01)
-        accent = fit(L5, C5, h5, grounds, 4.5, +0.01)
-        on = need(bg, [accent], 4.5, "the page on the lifted red")
-        danger = fit(0.72, 0.13, 55, grounds, 4.5, +0.01)
+        text = need(S[7], grounds, 7.0, "the lightest purple as text")
+        muted = fit(0.60, 0.05, lh, grounds, 6.0, +0.01)   # a step under the text, so the lede's light-up shows
+        bstrong = need(S[5], grounds, 3.0, "the sixth purple as a control's edge")
+        accent = need(S[6], grounds, 4.5, "the seventh purple as the accent")
+        on = need(bg, [accent], 4.5, "the page on the accent")
+        danger = fit(0.70, 0.14, 25, grounds, 4.5, +0.01)
     else:
-        bg = oklch_to_rgb(0.975, 0.006, ph); surface = (255, 255, 255)
+        bg = oklch_to_rgb(0.975, 0.012, ph); surface = (255, 255, 255)
         grounds = [bg, surface]
-        text = need(page, grounds, 12.0, "the darkest red as ink")
-        muted = fit(0.50, 0.025, ph, grounds, 6.0, -0.01)
-        border = oklch_to_rgb(0.905, 0.014, ph)
-        bstrong = fit(0.66, 0.03, ph, grounds, 3.0, -0.01)
-        accent = need(red, grounds, 4.5, "the fourth red on the light page")
-        on = need(surface, [accent], 4.5, "white on the fourth red")
-        danger = fit(0.55, 0.15, 55, grounds, 4.5, -0.01)
+        text = need(S[0], grounds, 12.0, "the darkest purple as ink")
+        muted = fit(0.50, 0.05, ph, grounds, 6.0, -0.01)
+        border = oklch_to_rgb(0.91, 0.025, ph)
+        bstrong = need(S[5], grounds, 3.0, "the sixth purple as a control's edge")
+        accent = need(S[4], grounds, 4.5, "the fifth purple as the accent")
+        on = need(surface, [accent], 4.5, "white on the fifth purple")
+        danger = fit(0.55, 0.17, 25, grounds, 4.5, -0.01)
     names = ["bg", "surface", "border", "border-strong", "text-primary", "text-muted", "accent", "text-on-accent", "danger"]
     vals = [bg, surface, border, bstrong, text, muted, accent, on, danger]
     out = {"--color-" + n: hexof(v) for n, v in zip(names, vals)}
@@ -171,7 +172,7 @@ for repo, (dname, dh, dc) in zip(REPOS, doms):
     result[repo] = {"dominant": dname, "accent": aname,
                     "dark": theme(dh, dc, ah, True), "light": theme(dh, dc, ah, False)}
 # the portfolio's draw above is spent but not used: its palette is the one its owner chose
-result["portfolio"] = {"dominant": "the owner's five reds (chosen)", "accent": "its brightest red, lifted (chosen)", "fixed": RED,
+result["portfolio"] = {"dominant": "the owner's eight purples (chosen)", "accent": "its seventh purple (chosen)", "fixed": PURPLE,
                        "dark": owner_theme(True), "light": owner_theme(False)}
 print(json.dumps(result, indent=1))
 

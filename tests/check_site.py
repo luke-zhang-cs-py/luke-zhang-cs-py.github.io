@@ -23,9 +23,10 @@ PAGE = (ROOT / "index.html").as_uri()
 OWN_SCRIPTS = {(ROOT / f).as_uri(): f for f in ("theme.js", "main.js")}
 SECTIONS = ["about", "projects", "skills", "contact"]
 SKILL_BLOCKS = 8
-# the palette's fixed points (design/palettes.py, its owner's template of five reds): the darkest, the dark page; the
-# brightest, whose hue the dark accent keeps; the fourth, the light theme's accent as it stands; and the light page
-PAGE_BG, BRIGHT_RED, LIGHT_ACCENT, LIGHT_BG = "#2A0A07", "#B22A33", "#8A1214", "#FBF5F4"
+# the palette's fixed points (design/palettes.py, its owner's template of eight purples), each used as it stands: the
+# darkest, the dark page; the seventh, the dark accent; the lightest, the dark text; the fifth, the light theme's
+# accent; and the light page
+PAGE_BG, DARK_ACCENT, DARK_TEXT, LIGHT_ACCENT, LIGHT_BG = "#10002B", "#C77DFF", "#E0AAFF", "#7B2CBF", "#F7F5FE"
 MONO_PLACES = ".prompt, .typed, .palette, kbd, .tags, .ls, .skill ul"   # where the terminal's type belongs, and nowhere else
 WIDTHS = (1280, 820, 390, 360)
 DEMOS = 8
@@ -524,11 +525,10 @@ def check_tokens(browser):
     dark = {n: tok("dark", n) for n in ("bg", "accent")}
     light_accent = tok("light", "accent")
     hue = lambda h: (lambda r, g, b: (60 * (((g - b) / (max(r, g, b) - min(r, g, b))) % 6)) if max(r, g, b) == r else None)(*(int(h[i:i + 2], 16) for i in (1, 3, 5)))
-    turn = lambda a, b: min(abs(a - b), 360 - abs(a - b))
-    check("the palette is its owner's reds: %s as the page, one accent of the brightest red's hue (%s, lifted to read on the page), and %s "
-          "as the light theme's accent" % (PAGE_BG, BRIGHT_RED, LIGHT_ACCENT),
-          dark["bg"] == PAGE_BG and turn(hue(dark["accent"]), hue(BRIGHT_RED)) < 5 and light_accent == LIGHT_ACCENT,
-          (dark, light_accent, hue(dark["accent"]), hue(BRIGHT_RED)))
+    check("the palette is its owner's purples, each as it stands: %s as the page, %s as the one accent and %s as the text, and %s as "
+          "the light theme's accent" % (PAGE_BG, DARK_ACCENT, DARK_TEXT, LIGHT_ACCENT),
+          dark == {"bg": PAGE_BG, "accent": DARK_ACCENT} and tok("dark", "text-primary") == DARK_TEXT and light_accent == LIGHT_ACCENT,
+          (dark, tok("dark", "text-primary"), light_accent))
     short = {}
     for t in themes:
         short[t] = token_contrast(pg, t)
@@ -551,7 +551,7 @@ def check_no_js(browser):
         getComputedStyle(document.documentElement).colorScheme,
         [...document.querySelectorAll('#themeBtn svg')].map(s => getComputedStyle(s).display).join()]""")
     check("with JavaScript off the page is still themed dark: the class, background, colour-scheme and toggle icon",
-          seen == ["theme-dark", "rgb(42, 10, 7)", "dark", "none,block"], seen)   # svg in a flex box: block
+          seen == ["theme-dark", "rgb(16, 0, 43)", "dark", "none,block"], seen)   # svg in a flex box: block
     fail = contrast_failures(pg)
     check("with JavaScript off, the text that's there meets WCAG AA contrast", not fail, fail[:4])
     check("with JavaScript off nothing waits hidden for a scroll reveal: every element is at full opacity, none moved",
@@ -712,7 +712,7 @@ def check_theme(browser):
     seen = s.evaluate("[document.documentElement.className.match(/theme-\\S+/g).join(), getComputedStyle(document.body).backgroundColor, "
                       "document.getElementById('themeBtn').getAttribute('aria-label')]")
     check("a saved theme that no longer exists falls back to the system's (dark here), with the button offering light",
-          seen == ["theme-dark", "rgb(42, 10, 7)", "Switch to light theme"], seen)
+          seen == ["theme-dark", "rgb(16, 0, 43)", "Switch to light theme"], seen)
     return errors + close_page(s)
 
 

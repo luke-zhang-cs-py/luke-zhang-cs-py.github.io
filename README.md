@@ -1,7 +1,7 @@
 # Luke Zhang — Software Engineering Portfolio
 
 [![checks](https://github.com/luke-zhang-cs-py/luke-zhang-cs-py.github.io/actions/workflows/checks.yml/badge.svg)](https://github.com/luke-zhang-cs-py/luke-zhang-cs-py.github.io/actions/workflows/checks.yml)
-[![Live site](https://img.shields.io/badge/live-luke--zhang--cs--py.github.io-8A1214.svg)](https://luke-zhang-cs-py.github.io/)
+[![Live site](https://img.shields.io/badge/live-luke--zhang--cs--py.github.io-7B2CBF.svg)](https://luke-zhang-cs-py.github.io/)
 [![No build step](https://img.shields.io/badge/HTML%20%2B%20CSS-no%20build%20step-blue.svg)](index.html)
 
 Eight projects in one place, each with a live demo that runs in your browser, what it does, what was measured,
@@ -64,8 +64,8 @@ python tools/make_og.py           # re-render og.png, the link-preview image
   72px at most, the headline to 60%); the sentence lighting up word by word, read whole by screen readers;
 - type: Space Grotesk, with IBM Plex Mono only where the terminal belongs; body text at 17px, 1.6 line height and 70
   characters at most; six sizes; the name the largest text on the page;
-- colour: its owner's template of five reds, the near-black red as the page and one red accent, on links, the current
-  nav item and link buttons only;
+- colour: its owner's template of eight purples, the near-black purple as the page, the lightest as the text and one
+  purple accent, on links, the current nav item and link buttons only;
 - the small details: underlines that thicken on hover, an accent focus ring, one radius, controls of 44 px on a phone,
   150-200 ms hovers (none with reduced motion), and every screenshot in the same 16:10 frame;
 - DESIGN.md's rules on the rendered page: one radius, shadows, the two families, no banned fonts, a left-aligned headline;
