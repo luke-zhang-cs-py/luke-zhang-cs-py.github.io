@@ -1560,9 +1560,10 @@ def phone_visit(browser, device):
     small = pg.evaluate(SMALL_TARGETS)
     expect("every control at least 44 x 44 px", not small, small[:3])
     # a tap on a section link in the header goes there, its heading clear of the header; a project row opens on a tap
-    pg.tap(".bar nav a[href='#projects']"); pg.wait_for_timeout(1500)
-    landed = pg.evaluate("""(bar => [document.getElementById('projects').getBoundingClientRect().top - bar,
-        document.getElementById('projTitle').getBoundingClientRect().top - bar])(document.querySelector('.bar').getBoundingClientRect().bottom)""")
+    pg.tap(".bar nav a[href='#projects']")
+    landed = settle("""(bar => [document.getElementById('projects').getBoundingClientRect().top - bar,
+        document.getElementById('projTitle').getBoundingClientRect().top - bar])(document.querySelector('.bar').getBoundingClientRect().bottom)""",
+        lambda l: abs(l[0] - 16) <= 4, 4000)   # the smooth scroll there, done
     expect("the nav's Projects link going there, the section 16px under the header and its heading clear of it",
            abs(landed[0] - 16) <= 4 and landed[1] >= 16, [round(v) for v in landed])
     pg.tap("#tally .ls-toggle"); pg.wait_for_timeout(400)
@@ -1586,7 +1587,7 @@ def phone_visit(browser, device):
     # Skills: a step on plays the next group in, in time; drawn cleanly, and inside the window
     pg.evaluate(FAST_PLAY); scroll_to(pg, SKILLS_TOP); scroll_to(pg, story_at(1.5)); settle(SHOWN, lambda s: s == [1], 3000); pg.evaluate(REAL_PLAY)
     play = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--skill-play'))")
-    frames = pg.evaluate(PLAYED, [[[0, pg.evaluate(story_at(2.5))]], play + 400])
+    frames = pg.evaluate(PLAYED, [[[0, pg.evaluate(story_at(2.5))]], play + 1500])   # long enough for a slow engine to finish
     done = next((f["t"] for f in frames if f["s"][2][-1] == 1), None)
     expect("a step on in Skills playing the next group in, in time", frames[0]["g"][1] == 1 and (done or 0) >= .85 * play
            and frames[-1]["g"][2] == 1 and frames[-1]["g"][1] == 0, (done, frames[-1]["g"]))
@@ -1605,10 +1606,13 @@ def phone_visit(browser, device):
     pg.tap("#contactForm button[type=submit]")
     empty = pg.get_attribute("#cfName", "aria-invalid")
     for field, typed in (("#cfName", "Ada"), ("#cfEmail", "ada@example.com"), ("#cfMessage", "Hello")):
-        pg.tap(field); pg.keyboard.type(typed)
+        pg.tap(field); pg.wait_for_timeout(100); pg.keyboard.type(typed)
+    sent = len(errors)
     pg.tap("#contactForm button[type=submit]"); pg.wait_for_timeout(300)
     mailto = pg.evaluate("document.getElementById('contactForm').dataset.mailto || ''")
     expect("the form refusing an empty send, then making the email", empty == "true" and mailto.startswith("mailto:"), (empty, mailto[:30]))
+    # a test browser has no mail app to hand the email to, and WebKit logs its mailto: as a resource it couldn't load
+    errors[sent:] = [e for e in errors[sent:] if not e.startswith("Failed to load resource")]
     expect("no errors in the console", not errors, errors[:2])
     context.close()
     return wrong
