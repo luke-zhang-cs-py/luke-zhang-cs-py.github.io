@@ -153,20 +153,20 @@ for the portfolio alone.
   where they're seen below. With motion, on a wide screen at least 640px tall, it pins under the header for `--story-step` of scrolling per
   step and shows one at a time, each arriving by a different transition from the step before (fade, slide, rise, iris,
   wipe, turn, blur, in turn); otherwise the steps follow one another. **Skills** are a trail map, with nothing to open: each group a
-  176px circle holding its name alone (no count), its five skills attached round it in 112px circles (sized for the
-  longest word in mono; a longer one gets a soft hyphen) on short branches, fanned out on the side away from the
-  trail; the groups down the page joined by one winding trail, dashed like a path on a map. Everything in it is drawn
+  flower, its name alone (no count) in a 176px gold centre (the accent, the one place it fills anything but a button:
+  the text on it in the page's ink), its five skills in 112px circles round it (sized for the longest word in mono; a
+  longer one gets a soft hyphen) on short branches; the groups down the page joined by one winding trail, dashed like a path on a map. Everything in it is drawn
   in a white pencil crayon (the text's off-white, a 2px stroke made grainy by `design/grain.png`, a texture drawn once
   and tiled, never a filter worked out every frame), the one place the site isn't hairlines and the strong border
   tone: the circles are rings of it over their fills, the branches and the trail lines of it. main.js lays the map out
-  from its width: where two stops fit abreast with the trail between them they zig-zag, each fanning its skills round
-  the outer half of its circle (straight up to straight down, 45 degrees apart) and the trail winding from the inner
-  side of one to the inner side of the next; where they don't (below about 700px of column, so on every phone) the stops
+  from its width: where two flowers fit abreast with room between them they zig-zag, each with its five skills all the
+  way round, 72 degrees apart, turned so two of the gaps between them face the stops before and after, and the trail
+  runs from centre to centre through those gaps, a slight S in it; where they don't (below about 700px of column, so on every phone) the stops
   sit on one trail running straight down, each fanning its skills to its right (70 degrees either side of level), the
   trail bowing out to the left between them, so it passes clear of every circle. On a phone (below 800px) the circles
   are smaller (136px and 100px, the skills' names at 13px, the groups' at 17px). With motion, the scroll picks how far
-  down the map the drawing goes (the stops whose middles have risen above 60% of the window), and the drawing plays
-  there in time, a `--skill-play` (3.2s) for each stop: its stretch of trail drawn on to it, then the stop coming in
+  down the map the drawing goes (the stops whose middles have risen above 85% of the window, so each starts as it comes
+  into view), and the drawing plays there in time, a `--skill-play` (1.4s) for each stop: its stretch of trail drawn on to it, then the stop coming in
   its own way (rise, slide, iris, zoom, wipe, turn or blur, in turn, so never two in a row alike), its circle drawn
   round and its name typed into it a letter at a time, and its skills one after another, each its branch, its circle
   and its name, each stroke eased. The stops reached stay drawn. As Skills arrives its label and heading type themselves

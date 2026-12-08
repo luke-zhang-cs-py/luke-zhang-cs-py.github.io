@@ -92,8 +92,8 @@ python tools/stamp_assets.py      # after changing a stylesheet or script: re-st
   into the URL, and Back to top appearing past the first screen;
 - the featured case study, the category filter, the skill groups' drawing, the command palette by keyboard
   and mouse, and the contact form;
-- Skills as a trail map: the groups down the page joined by one winding trail, each a circle with its five skills
-  attached round it (abreast in a zig-zag on a wide screen, on one line on a narrow one), nothing drawn until it's
+- Skills as a trail map: the groups down the page joined by one winding trail, each a flower, its five skills round a
+  gold centre (abreast in a zig-zag on a wide screen, the trail between the petals; on one line on a narrow one), nothing drawn until it's
   reached; then each stop drawn as the scroll comes to it, in time, not with the scroll (its trail first, then the stop,
   its circle and then its skills one after another, the last as `--skill-play` ends), the stops above staying drawn;
   each stop arriving its own way, never two in a row alike; every circle, branch and the trail drawn in a white pencil

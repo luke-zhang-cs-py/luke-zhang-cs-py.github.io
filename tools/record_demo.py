@@ -28,9 +28,9 @@ CARD_FRAMES, CARD_MS = 3, 450
 ROWS_OPENED = ("#ipo", "#faces")   # the rows of the projects listing the recording opens, in page order
 # Skills is a story: after its heading, its first group arriving under it, the steps the recording glides to (0 is the
 # first group's), half-way through each; every arrival caught as it plays, GROW_FRAMES frames GROW_MS apart (the
-# change's --skill-play, 3.2 s, in all), then once it has settled
+# change's --skill-play, 1.4 s, in all), then once it has settled
 SKILL_STEPS = (1, 2, 3)
-GROW_FRAMES, GROW_MS = 7, 460
+GROW_FRAMES, GROW_MS = 4, 350
 
 
 def parse_args(argv):
@@ -67,10 +67,10 @@ def step_at(pg, k):
 
 
 def stop_at(pg, k):
-    """Where the page has to be for Skills' trail map to have reached stop k: its middle half-way down the window (the
+    """Where the page has to be for Skills' trail map to have reached stop k: its middle 80% down the window (the
     map's place in the layout, plus the stop's place on it)."""
     return pg.evaluate("(map => { let y = 0; for (let e = map; e; e = e.offsetParent) y += e.offsetTop;"
-                       f" return y + parseFloat(document.querySelectorAll('.skill')[{k}].style.getPropertyValue('--y')) - innerHeight / 2; }})"
+                       f" return y + parseFloat(document.querySelectorAll('.skill')[{k}].style.getPropertyValue('--y')) - innerHeight * .8; }})"
                        "(document.getElementById('skillMap'))")
 
 

@@ -535,9 +535,10 @@ var SKILLS = [
   // the section's label and heading, typed in as they arrive (styles.css)
   [document.querySelector('#skills > .label'), $('skillsTitle')].forEach(function (el) { el.innerHTML = typed(el.textContent); });
   // The map, laid out from its width (and again on a resize, which can cross into a phone's smaller circles). Where
-  // the column holds two stops abreast with the trail between them, they zig-zag, each fanning its skills round the
-  // outer half of its circle, straight up to straight down, a step of 45 degrees apart, and the trail winds from the
-  // inner side of one to the inner side of the next. Where it doesn't, the stops sit on one trail running straight
+  // the column holds two flowers abreast with room between them, they zig-zag, each a flower: its five skills all the
+  // way round its gold centre, 72 degrees apart, turned so that two of the gaps between them face the stops before and
+  // after it; the trail runs from one centre to the next through those gaps, with a slight S in it, the rows a step
+  // apart that gives it the gaps' slope (36 degrees). Where it doesn't, the stops sit on one trail running straight
   // down, each fanning its skills to its right, 70 degrees either side of level, 35 apart, so the trail passes clear
   // above and below them, and it bows out to the left between stops, away from them all. Either way the skills reach
   // (--r) a branch's length beyond the circle, or as far as keeps them clear of each other. Set: each stop's middle
@@ -553,27 +554,29 @@ var SKILLS = [
   function layoutMap() {
     var w = skillMap.clientWidth, hub = cssPx('--hub'), bubble = cssPx('--bubble'), clear = cssPx('--space-3'), gap = cssPx('--space-10');
     var inner = hub / 2, base = inner + cssPx('--branch') + bubble / 2, apart = (bubble + clear) / 2, deg = Math.PI / 180;
-    var r = Math.max(base, apart / Math.sin(22.5 * deg)), outer = r + bubble / 2;
-    var zig = w >= 2 * (outer + inner + gap);
+    var r = Math.max(base, apart / Math.sin(36 * deg)), outer = r + bubble / 2;
+    var zig = w >= 2 * (outer + r);   // two flowers abreast, their centres at least two reaches apart
     if (!zig) { r = Math.max(base, apart / Math.sin(17.5 * deg)); outer = r + bubble / 2; }
+    var x = zig ? Math.max(outer, Math.min(w * 0.3, w / 2 - r)) : (w - inner - outer) / 2 + inner, slope = Math.tan(36 * deg);
     var high = zig ? outer : r * Math.sin(70 * deg) + bubble / 2;   // how far a stop reaches up, and down
-    var step = zig ? high + clear : 2 * high + clear, lead = cssPx('--space-8');
-    var x = zig ? Math.min(Math.max(outer, w * 0.3), w / 2 - inner - gap) : (w - inner - outer) / 2 + inner;
+    var step = zig ? Math.max((w - 2 * x) * slope, outer + clear / 2) : 2 * high + clear, lead = cssPx('--space-8');
     var xs = skillTrees.map(function (t, i) { return zig && i % 2 ? w - x : x; });
     stopY = skillTrees.map(function (t, i) { return lead + high + i * step; });
     skillTrees.forEach(function (t, i) {
       var set = { '--x': xs[i] + 'px', '--y': stopY[i] + 'px', '--r': r + 'px',
-        '--from': (zig ? (i % 2 ? 180 : -180) : 160) + 'deg', '--step': (zig ? (i % 2 ? -45 : 45) : -35) + 'deg' };
+        '--from': (zig ? (i % 2 ? -162 : 162) : 160) + 'deg', '--step': (zig ? (i % 2 ? -72 : 72) : -35) + 'deg' };
       Object.keys(set).forEach(function (k) { t.style.setProperty(k, set[k]); });
     });
     var height = stopY[stopY.length - 1] + high + lead, bow = cssPx('--space-8');   // (the trail's units are px: no viewBox, which a rounded width would scale off true)
     skillMap.style.setProperty('--map-h', height + 'px');
     segs.forEach(function (seg, i) {
-      var x1 = xs[i], y1 = stopY[i], x0 = i ? xs[i - 1] : (zig ? w / 2 : x1), y0 = i ? stopY[i - 1] : 0, c = (x1 - x0) * 0.6;
-      // abreast: out of one level, on the side away from its skills, and into the next the same; the first down from
-      // the map's top. On a line: bowing out to the left
-      var d = !zig ? [x0, y0, 'C', x0 - bow, y0 + (y1 - y0) / 3, x1 - bow, y0 + 2 * (y1 - y0) / 3, x1, y1]
-        : i ? [x0, y0, 'C', x0 + c, y0, x1 - c, y1, x1, y1] : [x0, y0, 'C', x0, y1 / 2, x1 - c, y1, x1, y1];
+      // abreast: from the centre before (the first from the map's top, as far along it as gives the same slope)
+      // straight to this one through the flowers' gaps, a slight S in it, --space-6 either side; on a line: bowing
+      // out to the left
+      var x1 = xs[i], y1 = stopY[i], y0 = i ? stopY[i - 1] : 0, x0 = i ? xs[i - 1] : zig ? x1 + y1 / slope : x1;
+      var ux = (x1 - x0) / 3, uy = (y1 - y0) / 3, s = cssPx('--space-6') / Math.hypot(ux, uy), nx = -uy * s, ny = ux * s;
+      var d = zig ? [x0, y0, 'C', x0 + ux + nx, y0 + uy + ny, x1 - ux - nx, y1 - uy - ny, x1, y1]
+        : [x0, y0, 'C', x0 - bow, y0 + (y1 - y0) / 3, x1 - bow, y0 + 2 * (y1 - y0) / 3, x1, y1];
       seg.querySelector('.trail-path').setAttribute('d', 'M ' + d.join(' '));
       seg.querySelector('.reveal-path').setAttribute('d', 'M ' + d.join(' '));
       seg.querySelector('mask').setAttribute('width', w); seg.querySelector('mask').setAttribute('height', height);
@@ -782,7 +785,7 @@ var SKILLS = [
   // every stop is drawn at once, and still.
   if (!reducedMotion) {
     skillMap.classList.add('playing');
-    var PICK = 0.6, picked = -1, played = -1, playing = false, playedAt = 0;
+    var PICK = 0.85, picked = -1, played = -1, playing = false, playedAt = 0;   // a stop drawn as it comes up into view
     var drawSkills = function () {
       skillTrees.forEach(function (tree, i) {
         var at = Math.min(Math.max(played - i + 1, 0), 1).toFixed(4);

@@ -69,7 +69,7 @@
   --parallax-max:72px;     /* the hero's dot grid drifts at half the scroll speed, this far at most */
   /* About's scene and story: the pinned stage (the window below the header) and how far the page scrolls for each;
      and how long Skills' trail map takes to draw each stop, its trail and all (main.js) */
-  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --story-step:60svh; --skill-play:3200ms;
+  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --story-step:60svh; --skill-play:1400ms;
   --hover-intent:200ms;    /* how long the pointer rests on a project row before it opens */
 }
 /* on a phone, and in a short window (a phone on its side), the Skills circles are smaller, the skills' names in

@@ -298,8 +298,8 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .featured .body{grid-template-columns:minmax(0,1fr)}
 }
 
-/* ---- skills: a trail map. Each group a circle with its name, its five skills small circles attached round it on short
-   branches, fanned out on the side away from the trail; the groups down the page joined by one winding trail, dashed
+/* ---- skills: a trail map. Each group a flower: its name in a gold centre, its five skills small circles round it on
+   short branches (all the way round, abreast; fanned out on the side away from the trail, on a narrow column); the groups down the page joined by one winding trail, dashed
    like a path on a map: all of it drawn in a white pencil crayon. main.js lays it out from the map's width: each stop's
    middle (--x, --y), its skills' reach (--r) and spread (--from, --step), and the map's height (--map-h). */
 .skill-map{position:relative;height:var(--map-h, auto)}
@@ -307,8 +307,8 @@ details.inside summary:hover{color:var(--color-text-primary)}
 .skills{position:relative;height:100%;margin:0;padding:0;list-style:none}
 .skill{position:absolute;left:calc(var(--x) - var(--hub) / 2);top:calc(var(--y) - var(--hub) / 2);width:var(--hub);height:var(--hub);isolation:isolate}
 .hub{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:var(--space-4);text-align:center;border-radius:50%;background:var(--color-bg)}
-.hub h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
+  padding:var(--space-4);text-align:center;border-radius:50%;background:var(--color-accent)}   /* a flower's gold centre */
+.hub h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight);color:var(--color-text-on-accent)}
 /* the crayon: --draw (0 to 1) is how much of a part is drawn and --typed how much of a name is typed, all of it but where
    the drawing plays (below); --hk and --sk, how far a group's circle and each skill have got there, and --tr each stretch
    of trail. Registered, so each is a number (the checks read them) and starts at 1. */
@@ -367,7 +367,8 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .skill-map.playing .skill[data-in="turn"]{transform:perspective(1600px) rotateY(calc(var(--v) * -50deg))}
   .skill-map.playing .skill[data-in="blur"]{transform:none;filter:blur(calc(var(--v) * 12px))}
   /* the group's circle drawn round, then its name typed in it */
-  .skill-map.playing .hub{--hk:clamp(0, (var(--in, 0) - .3) / .3, 1)}
+  .skill-map.playing .hub{--hk:clamp(0, (var(--in, 0) - .3) / .3, 1);   /* the gold flooding in as its ring is drawn, before its name */
+    background:color-mix(in srgb,var(--color-accent) calc(clamp(0, (var(--hk) - .1) / .35, 1) * 100%),var(--color-bg))}
   .skill-map.playing .hub::after{--q:clamp(0, var(--hk) / .6, 1);--draw:calc(var(--q) * var(--q) * (3 - 2 * var(--q)))}
   .skill-map.playing .hub h3{--typed:clamp(0, (var(--hk) - .45) / .55, 1)}
   /* the skills one after another, from .6 to the end, each over .18 (--sk): its branch drawn out from the group's
