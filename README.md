@@ -47,7 +47,7 @@ filter chips from the projects' categories, and the headline test total is added
 
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
-python tests/check_site.py        # 130 checks in a real browser (--offline skips the 4 that need the network)
+python tests/check_site.py        # 133 checks in a real browser (--offline skips the 4 that need the network)
 python tests/check_site.py --coverage coverage.html   # plus a report of which lines and branches of JS and CSS rules ran
 python -m coverage run -m pytest -q tests && python -m coverage report   # the tools' Python: 100% of lines and branches
 python tools/record_demo.py       # re-record docs/demo.gif from the live site
@@ -69,12 +69,12 @@ python tools/stamp_assets.py      # after changing a stylesheet or script: re-st
   characters at most; six sizes; the name the largest text on the page;
 - colour: its owner's template of eight golds, the near-black page, the off-white text and one gold accent, on links,
   the current nav item and link buttons only;
-- the small details: underlines that thicken on hover, an accent focus ring, one radius, controls of 44 px on a phone,
+- the small details: underlines that thicken on hover, an accent focus ring, one radius, controls of 44 px on a phone or any touch screen,
   150-200 ms hovers (none with reduced motion), and every screenshot in the same 16:10 frame;
 - DESIGN.md's rules on the rendered page: one radius, shadows, the two families, no banned fonts, a left-aligned headline;
-- the theme following the visitor's system until they pick one, a pick remembered over the system, the page themed
-  with JavaScript off, and a saved theme since removed falling back to the system's;
-- that every theme in `THEMES` has a complete token block, and every foreground/background token pairing meets WCAG AA in each;
+- the page dark, and only dark: on a light system, as the system's setting changes, with JavaScript off, if main.js
+  fails to load, and with a light theme saved by an older version of the site; no theme button, and no theme command;
+- that the one colour block is complete, and every foreground/background token pairing in it meets WCAG AA;
 - reduced motion;
 - the scroll reveal: sections waiting 24px down, their items easing in 80 ms apart, once each, and nothing held back with
   JavaScript off or `main.js` failing to load;
@@ -93,16 +93,26 @@ python tools/stamp_assets.py      # after changing a stylesheet or script: re-st
 - the featured case study, the category filter, the skill groups' drawing, the command palette by keyboard
   and mouse, and the contact form;
 - Skills as a story: nothing shown until it's in view, then the stage pinned under the header and each step of the
-  scroll showing its own group, the index marking it; the group arriving growing in, circle first and then its skills one
-  after another, and a step back bringing the one before back; with reduced motion no story, every group at once;
+  scroll picking its own group, the index marking it; the drawing playing there in time, not with the scroll (the
+  group leaving fades, the one arriving grows in, circle first and then its skills one after another, the last as
+  `--skill-play` ends), a step back playing the same change backwards, a scroll back mid-change turning it round where
+  it is, a scroll on past the next group skipping the rest of the change playing, and the scroll within a step
+  changing nothing in the drawing; with reduced motion no story, every group at once;
+- where the Skills stage sits: on a wide screen a fifth of the screen higher and a fifth of it further left than
+  centred in its column, on a short, narrower one only as far as there's room, and on a phone where it was;
+- the whole visit on phones, by touch: Chromium as Chrome on a Pixel 7 and WebKit, Safari's engine, as Safari on an
+  iPhone 13, each held upright and on its side, and an iPhone 15 Pro Max on its side with Safari's toolbars tucked away
+  (932 x 430): the name typing itself in, every control 44 px, the nav and the palette going to a section, a row opening
+  on a tap, About turning over and back, a step on in Skills playing the next group in, drawn cleanly, no pinned stage
+  spilling out of the window (About pins only in a window at least 640 px tall, and Skills, in a short one, takes its
+  compact form and shrinks to fit), Back to top, the form, nothing scrolling sideways, and no errors;
 - each skill group's drawing at every width: its circle (its name alone) and its skills' circles round, none touching,
   every line of text inside its circle, and the branches joined up from the group to each skill; two groups to a row
   only where both fit; on a phone, each group's skills round the lower half of its circle and no group over 320px
-  tall; and the skills drifting through their group's step, each by its own amount up to 10px, still drawn cleanly
-  at the furthest;
-- blocked storage, no IntersectionObserver, no scroll-driven animations (the script drives the hero and the progress
+  tall;
+- no IntersectionObserver, no scroll-driven animations (the script drives the hero and the progress
   bar instead), a clipboard that refuses, and content edited down (no photo, a link or a figure missing);
-- WCAG AA contrast for every piece of text, in dark and light;
+- WCAG AA contrast for every piece of text;
 - print, with each skill group laid flat as its name and a plain list;
 - that the figures on the page add up, and each appears in its project's own README;
 - that the W3C validator finds no errors;
@@ -118,10 +128,9 @@ browser starts; CI fails below 100% of their lines and branches.
 ## Layout
 
 ```
-index.html        the markup, themed dark by the class on <html> with no JavaScript needed
-tokens.css        design tokens: spacing, type, and one colour block per theme (add a theme here and in THEMES)
+index.html        the markup, dark by the class on <html>, with or without JavaScript
+tokens.css        design tokens: spacing, type, and the colours (dark only: there's no light theme)
 styles.css        the components, which read only the tokens
-theme.js          puts on the theme the visitor chose, or else their system's, before first paint
 main.js           the content arrays and the code that renders them
 404.html          GitHub Pages' not-found page
 og.png            1200×630 link preview (from tools/og.html)

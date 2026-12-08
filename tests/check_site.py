@@ -3,8 +3,9 @@
     python tests/check_site.py [--shots DIR] [--coverage coverage.html] [--offline]
 
 Structure, the demo GIFs, the nav, the command palette and the contact form, dark mode, layout
-at four widths, reduced motion, print, blocked storage and missing browser features, edited
-content, the link preview, valid dates, a privacy guard, that the page's figures add up and match
+at four widths, the whole visit by touch on phones (Chromium as Chrome on Android, WebKit as
+Safari on an iPhone, upright and on their side), reduced motion, print, missing browser features,
+edited content, the link preview, valid dates, a privacy guard, that the page's figures add up and match
 each project's own README, that the README states the right number of checks, that every
 outbound link answers, and that the W3C validator finds no errors. --offline skips the four
 checks that need the network.
@@ -20,13 +21,12 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = (ROOT / "index.html").as_uri()
 # the page's own JavaScript, whose every line, branch and function must run (by URL -> name in the report)
-OWN_SCRIPTS = {(ROOT / f).as_uri(): f for f in ("theme.js", "main.js")}
+OWN_SCRIPTS = {(ROOT / f).as_uri(): f for f in ("main.js",)}
 SECTIONS = ["about", "projects", "skills", "contact"]
 SKILL_BLOCKS = 8
 # the palette's fixed points (design/palettes.py, its owner's template of eight golds), each used as it stands: the
-# darkest, the dark page; the brightest gold, the dark accent; the off-white, the dark text; the deep gold, the light
-# theme's accent; and the light page
-PAGE_BG, DARK_ACCENT, DARK_TEXT, LIGHT_ACCENT, LIGHT_BG = "#19150E", "#E3B246", "#EFEBE2", "#7E5D07", "#F9F6F1"
+# darkest as the page, the brightest gold as the accent, and the off-white as the text
+PAGE_BG, DARK_ACCENT, DARK_TEXT = "#19150E", "#E3B246", "#EFEBE2"
 MONO_PLACES = ".prompt, .typed, .palette, kbd, .tags, .ls, .skill ul, .step-points"   # where the terminal's type belongs, and nowhere else
 WIDTHS = (1280, 820, 390, 360)
 DEMOS = 8
@@ -92,12 +92,8 @@ class Coverage:
         s.send("CSS.startRuleUsageTracking")
         self.sessions[pg] = (s, scripts)
 
-    def snapshot(self, pg):
-        """Coverage so far; Chrome drops a page's coverage when it reloads, so call this first."""
-        self.collect(pg, keep=True)
-
-    def collect(self, pg, keep=False):
-        s, scripts = self.sessions[pg] if keep else self.sessions.pop(pg)
+    def collect(self, pg):
+        s, scripts = self.sessions.pop(pg)
         for script in s.send("Profiler.takePreciseCoverage")["result"]:
             url, at = scripts.get(script["scriptId"], (None, 0))
             url = (url or "").split("?")[0]   # its fingerprint stamp (tools/stamp_assets.py) aside
@@ -122,7 +118,6 @@ class Coverage:
             rules = self.css.setdefault(text, {})
             key = (u["startOffset"], u["endOffset"])
             rules[key] = rules.get(key, False) or u["used"]
-        if keep: s.send("CSS.startRuleUsageTracking")
 
     def lines(self):
         """(ran, text) per line of code; None marks the gap between scripts."""
@@ -181,9 +176,9 @@ pre{{background:#f6f8fa;padding:12px;border-radius:8px;overflow:auto}}pre div{{w
 pre span{{display:inline-block;width:1.6em;color:#888}}.hit{{background:#e6ffec}}.miss{{background:#ffebe9}}.gap{{height:10px}}</style>
 <h1>Portfolio coverage: tests/check_site.py</h1>
 <p class="sum">{figures} · <b>CSS: {used} of {len(rules)} rules used ({pct(used, len(rules)):.1f}%)</b></p>
-<p>Merged across every scenario the check drives: desktop, the palette and the form by keyboard and mouse, the system
-theme changing, the toggle, a reload, a dark system, 820, 390 and 360 px, print, reduced motion with Play, blocked
-storage with no IntersectionObserver and a clipboard that refuses, and edited content. Branches are the blocks V8 counts
+<p>Merged across every scenario the check drives: desktop, the palette and the form by keyboard and mouse, a light
+system and a change to it, a light theme saved by an older version, 820, 390 and 360 px, print, reduced motion with
+Play, no IntersectionObserver and a clipboard that refuses, and edited content. Branches are the blocks V8 counts
 on their own: each arm of an if/else and of ?:, the right side of &amp;&amp; and ||, a catch, and the code after an early return.</p>
 <h2>Branches and functions never run</h2><ul>{missed}</ul>
 <h2>JavaScript</h2><pre>{listing}</pre><h2>CSS rules never used</h2><ul>{unused}</ul></html>""", encoding="utf-8")
@@ -218,11 +213,6 @@ def open_page(browser, init=None, offsite=None, **kw):
     return pg
 
 
-def reload_page(pg):
-    COV.snapshot(pg)
-    pg.reload()
-
-
 def close_page(pg):
     """Closes the page and returns its console errors."""
     COV.collect(pg)
@@ -244,7 +234,7 @@ def check_files():
     # every stylesheet and script a page loads under a name that changes when it does, so a reload fetches the new one
     sys.path.insert(0, str(ROOT / "tools")); import stamp_assets
     pages = {name: (ROOT / name).read_text(encoding="utf-8") for name in stamp_assets.PAGES}
-    stale = [name for name, html in pages.items() if html.count("?v=") < 3 or stamp_assets.stamp(html) != html]
+    stale = [name for name, html in pages.items() if html.count("?v=") < 2 or stamp_assets.stamp(html) != html]
     check("every stylesheet and script the pages load is stamped with ?v= and its current fingerprint, so a change reaches a "
           "returning visitor at once rather than after the browser's 10 minutes (tools/stamp_assets.py)", not stale, stale)
 
@@ -300,8 +290,9 @@ def check_components(pg):
     before = pg.evaluate(SHOWN)
     scroll_to(pg, SKILLS_TOP); pg.wait_for_timeout(700)
     steps = []
+    pg.evaluate(FAST_PLAY)
     for k in range(SKILL_BLOCKS):
-        scroll_to(pg, story_at(k + .5)); pg.wait_for_timeout(1300)
+        scroll_to(pg, story_at(k + .5)); pg.wait_for_timeout(100)
         steps.append([pg.evaluate(SHOWN), pg.evaluate("""[(s => Math.abs(s.getBoundingClientRect().top - parseFloat(getComputedStyle(s).top)) < 1)(document.getElementById('skillStage')),
             [...document.querySelectorAll('#skillIndex li')].map(m => m.className).join()]"""), pg.evaluate(SKILL_TREES)])
     marks = lambda k: ",".join("past" if i < k else "on" if i == k else "" for i in range(SKILL_BLOCKS))
@@ -311,23 +302,52 @@ def check_components(pg):
           "a large circle, its skills small circles hanging below it on joined-up branches, nothing touching or spilling out of its circle",
           all(g == ["22px", 176, [112], 1] for g in groups) and before == [] and index == ["block", "700"]
           and all(st[0] == [k] and st[1] == [True, marks(k)] and not st[2] for k, st in enumerate(steps)), (groups[:1], before, index, steps[:2]))
-    # the animation: back on the third group, settled, then the scroll reaches the fourth's step, and every frame of the
-    # next 1.4 s is sampled in the page (so a slow moment here can't miss it): the third's opacity, the fourth's circle's,
-    # and each of its skills'. Some frame has the third gone and the fourth growing in, its circle ahead of its skills,
-    # each skill at least as far on as the next and the first further than the last. Then back up a step, the third.
-    scroll_to(pg, story_at(2.5)); pg.wait_for_timeout(1300)
-    frames = pg.evaluate("""to => new Promise(done => { const t = document.querySelectorAll('.skill'), out = [], t0 = performance.now();
-        scrollTo({top: to, behavior: 'instant'});
-        (function sample() { out.push([+getComputedStyle(t[2]).opacity, +getComputedStyle(t[3].querySelector('.hub')).opacity,
-            [...t[3].querySelectorAll('li')].map(li => +getComputedStyle(li).opacity)]);
-          if (performance.now() - t0 < 1400) requestAnimationFrame(sample); else done(out); })(); })""", pg.evaluate(story_at(3.5)))
-    growing = lambda f: f[0] < .5 and f[1] >= f[2][0] > f[2][-1] and all(a >= b for a, b in zip(f[2], f[2][1:]))
-    pg.wait_for_timeout(300); arrived = pg.evaluate(SHOWN)
-    scroll_to(pg, story_at(2.5)); pg.wait_for_timeout(1300); back = pg.evaluate(SHOWN)
-    check("a step on, the group leaving fades and the one arriving grows in: its circle first, then its skills one after another; "
-          "a step back brings the one before back",
-          any(growing(f) for f in frames) and frames[-1][2] == [1] * len(frames[-1][2]) and arrived == [3] and back == [2],
-          (len(frames), [f for f in frames if growing(f)][:1], frames[-1], arrived, back))
+    # the animation, played in time, the scroll held still between moves: back on the third group (drawn at once), then
+    # on to the fourth's step; back to the third's; on to the fourth's again and, half-way through the change, back; and
+    # on again and, under a third of the way through, on to the fifth's. Each sampled every frame (PLAYED).
+    scroll_to(pg, story_at(2.5)); pg.wait_for_timeout(300); pg.evaluate(REAL_PLAY)
+    play = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--skill-play'))")
+    to = lambda at: pg.evaluate(story_at(at))
+    fwd = pg.evaluate(PLAYED, [[[0, to(3.5)]], play + 400])
+    back = pg.evaluate(PLAYED, [[[0, to(2.5)]], play + 400])
+    turn = pg.evaluate(PLAYED, [[[0, to(3.5)], [play / 2, to(2.5)]], 1.5 * play + 400])
+    skip = pg.evaluate(PLAYED, [[[0, to(3.5)], [.3 * play, to(4.5)]], 1.3 * play + 400])
+    eps = 1e-3
+    full = lambda f, k: f["g"][k] == 1 and f["h"][k] == 1 and all(v == 1 for v in f["s"][k])
+    drawn = lambda f, k: f["g"][k] > .9 and f["h"][k] == 1 and all(v == 1 for v in f["s"][k])   # all there (perhaps just leaving)
+    state = lambda f: [f["g"][2], f["g"][3], f["h"][3]] + f["s"][3]   # the third, and the fourth's parts
+    rising = lambda fr, sign: all(sign * (b - a) >= -eps for x, y in zip(fr, fr[1:]) for a, b in zip(state(x)[1:], state(y)[1:]))
+    fading = lambda fr, sign: all(sign * (y["g"][2] - x["g"][2]) <= eps for x, y in zip(fr, fr[1:]))
+    # far enough apart for a skip: more than the steepest part (the trunk and the bar, over .12, eased) can move between two frames
+    jumps = lambda fr: [(x["t"], y["t"]) for x, y in zip(fr, fr[1:]) if max(abs(a - b) for a, b in zip(state(x), state(y))) > .1 + 14 * (y["t"] - x["t"]) / play]
+    growing = lambda f: f["g"][2] < .5 and f["h"][3] >= f["s"][3][0] > f["s"][3][-1] and all(a >= b for a, b in zip(f["s"][3], f["s"][3][1:]))
+    done = lambda fr, k: next((f["t"] for f in fr if f["s"][k][-1] == 1), None)   # when the group's last skill is all there
+    check("a step on plays the change in time, not with the scroll, which holds still: the group leaving rises and fades, then the one "
+          "arriving grows in, its circle first and then its skills one after another, the last only as --skill-play (%g s) ends" % (play / 1000),
+          full(fwd[0], 2) and fwd[0]["g"][3] == 0 and any(growing(f) for f in fwd) and (done(fwd, 3) or 0) >= .85 * play
+          and full(fwd[-1], 3) and fwd[-1]["g"][2] == 0 and rising(fwd, 1) and fading(fwd, 1) and not jumps(fwd),
+          (len(fwd), done(fwd, 3), [f for f in fwd if growing(f)][:1], fwd[-1], jumps(fwd)[:3]))
+    gap = max(y["t"] - x["t"] for x, y in zip(fwd, fwd[1:]))
+    nearest = [min(max(abs(a - b) for a, b in zip(state(f), state(g))) for g in fwd) for f in back]
+    check("a step back plays the same change backwards, each frame one the step on passed through: the arriving group's skills go back "
+          "in, the last first, then its circle, and the one before comes back down",
+          full(back[0], 3) and full(back[-1], 2) and back[-1]["g"][3] == 0 and any(f["s"][3][-1] == 0 < f["s"][3][0] for f in back)
+          and rising(back, -1) and fading(back, -1) and max(nearest) < .1 + 8 * gap / play and not jumps(back),
+          (len(back), max(nearest), gap, back[-1], jumps(back)[:3]))
+    j = next(i for i, f in enumerate(turn) if f["moved"] == 2)
+    home = next((f["t"] for f in turn if f["moved"] == 2 and f["g"][2] == 1), None)
+    check("scrolled back half-way through a change, the drawing turns round where it is and plays back, with no jump, never having "
+          "finished the change",
+          turn[j]["g"][2] == 0 and turn[j]["h"][3] > 0 and turn[j]["s"][3][-1] < 1 and not any(drawn(f, 3) for f in turn)
+          and (home or 0) >= .85 * play and full(turn[-1], 2) and turn[-1]["g"][3] == 0 and not jumps(turn),
+          (state(turn[j]), home, turn[-1], jumps(turn)[:3]))
+    j = next(i for i, f in enumerate(skip) if f["moved"] == 2)
+    there = next((i for i in range(j, min(j + 6, len(skip))) if drawn(skip[i], 3)), None)
+    check("scrolling on past the next group skips the rest of the change playing: the group it was drawing is there at once, in full, "
+          "and only the change on to the next plays, in time",
+          all(v == 0 for v in skip[j]["s"][3]) and skip[j]["h"][3] < 1 and there is not None
+          and (done(skip, 4) or 0) - skip[j]["t"] >= .85 * play and full(skip[-1], 4) and skip[-1]["g"][3] == 0,
+          (state(skip[j]), there, done(skip, 4), skip[-1]))
 
     # the pointer off the page's content first: left where the filter's clicks put it, it rests on a row of the
     # listing as the palette's jump scrolls past, the row opens (the listing's hover), and Skills moves down
@@ -362,10 +382,9 @@ def check_components(pg):
 
 
 def check_palette(pg):
-    """The palette by mouse, its edge cases, and the commands that change the theme or leave the page."""
+    """The palette by mouse, its edge cases, and what its commands offer."""
     is_open = lambda: pg.evaluate("document.getElementById('palette').open")
     selected = lambda: pg.evaluate("document.querySelector('#paletteList [aria-selected=\"true\"]').id")
-    command = lambda query: (pg.keyboard.press("Control+k"), pg.keyboard.type(query), pg.keyboard.press("Enter"))
 
     pg.keyboard.press("Control+k"); pg.keyboard.press("Control+k")
     toggled = not is_open()
@@ -405,11 +424,14 @@ def check_palette(pg):
     check("clicking a project in the palette clears the filter and goes to it, opening it if it's a row of the listing",
           went == {"tally": [DEMOS, True, True], "transit": [DEMOS, True, None]} and not is_open(), went)
 
-    theme = lambda: pg.evaluate(THEME_NOW)
-    start, flips = theme(), []
-    for _ in range(2):
-        command("switch theme"); flips.append(theme())
-    check("the palette's Switch theme command switches the theme, and back", flips == [{"dark": "light", "light": "dark"}[start], start], (start, flips))
+    # one theme, so nothing in the palette offers another
+    pg.keyboard.press("Control+k"); pg.keyboard.type("theme")
+    found = pg.locator("#paletteList li").count()
+    pg.fill("#paletteInput", "")
+    names = pg.evaluate("[...document.querySelectorAll('#paletteList li')].map(li => li.firstChild.textContent)")
+    pg.keyboard.press("Escape")
+    check("the palette offers no theme to switch to: 'theme' finds nothing, and no command's name mentions a theme, light or dark",
+          found == 0 and len(names) > 10 and not [n for n in names if re.search(r"theme|light|dark", n, re.I)], (found, names))
 
 
 def check_leaving(browser):
@@ -465,8 +487,7 @@ def contrast_failures(pg, scope="body"):
       for (const el of document.querySelectorAll(scope + ' *')) {
         if (!el.childNodes.length || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
         const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none' || !el.getClientRects().length) continue;
-        if (!el.checkVisibility()) continue;   // not rendered: a closed details' content, where a theme's colour transition doesn't run
-        if (!el.checkVisibility()) continue;   // not rendered: a closed details' content, where a theme's colour transition doesn't run
+        if (!el.checkVisibility()) continue;   // not rendered: a closed details' content
         if (el.closest('dialog:not([open]), [hidden], .skip, noscript')) continue;
         const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
         const [L1, L2] = [lum(s.color), lum(behind(el))].sort((a, b) => b - a);
@@ -476,9 +497,6 @@ def contrast_failures(pg, scope="body"):
       return [...new Set(out)];
     }""", scope)
 
-
-# The theme is a class on <html>: theme-dark, theme-light, ...
-THEME_NOW = r"(document.documentElement.className.match(/(?:^|\s)theme-(\S+)/) || [])[1]"
 
 # Every foreground/background pairing the stylesheet uses, by token. Text needs 4.5:1 (WCAG 1.4.3); form-field
 # edges and the focus ring need 3:1 (1.4.11). Checked from the tokens rather than the rendered page, so pairs that
@@ -498,11 +516,9 @@ def theme_blocks():
             for m in re.finditer(r"\.theme-([a-z]+)\s*\{([^}]*)\}", css)}
 
 
-def token_contrast(pg, name):
-    """Puts theme `name` on <html> and returns the pairings that fall short, as 'fg/bg ratio'."""
-    return pg.evaluate(r"""([name, text, ui]) => {
-      const root = document.documentElement;
-      root.className = root.className.replace(/(^|\s)theme-\S+/g, '').trim() + ' theme-' + name;
+def token_contrast(pg):
+    """The pairings that fall short, as 'fg/bg ratio'."""
+    return pg.evaluate(r"""([text, ui]) => {
       const probe = document.createElement('i'); document.body.append(probe);
       const rgb = token => { probe.style.color = 'var(--color-' + token + ')';
                              return getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map(v => v / 255); };
@@ -516,36 +532,29 @@ def token_contrast(pg, name):
       }
       probe.remove();
       return short;
-    }""", [name, TEXT_PAIRS, UI_PAIRS])
+    }""", [TEXT_PAIRS, UI_PAIRS])
 
 
 def check_tokens(browser):
-    """Each theme the toggle offers has a complete block in the stylesheet, and every pairing in it meets AA."""
+    """The colours set once, dark and complete; the owner's golds in them as they stand; and every pairing meets AA."""
     pg = open_page(browser, viewport={"width": 1280, "height": 900})
-    themes, blocks = pg.evaluate("THEMES"), theme_blocks()
-    first = blocks.get(themes[0], set())
-    check("every theme in THEMES has a .theme-<name> block setting the same tokens as the default (%s)" % ", ".join(themes),
-          all(t in blocks and blocks[t] == first for t in themes) and len(first) > 10,
-          {t: sorted(blocks.get(t, set()) ^ first) for t in themes})
+    blocks = theme_blocks()
+    styles = "".join((ROOT / f).read_text(encoding="utf-8") for f in ("tokens.css", "styles.css"))
+    check("the colours are set once, dark: tokens.css has the one colour block, no light one, and no style asks the system which it prefers",
+          list(blocks) == ["dark"] and len(blocks["dark"]) > 10 and "prefers-color-scheme" not in styles,
+          (sorted(blocks), "prefers-color-scheme" in styles))
     css = (ROOT / "tokens.css").read_text(encoding="utf-8")
-    tok = lambda block, name: re.search(r"--color-%s:(#[0-9A-Fa-f]{6})" % name, re.search(r"\.theme-%s\s*\{([^}]*)\}" % block, css).group(1)).group(1).upper()
-    dark = {n: tok("dark", n) for n in ("bg", "accent")}
-    light_accent = tok("light", "accent")
-    hue = lambda h: (lambda r, g, b: (60 * (((g - b) / (max(r, g, b) - min(r, g, b))) % 6)) if max(r, g, b) == r else None)(*(int(h[i:i + 2], 16) for i in (1, 3, 5)))
-    check("the palette is its owner's golds, each as it stands: %s as the page, %s as the one accent and %s as the text, and %s as "
-          "the light theme's accent" % (PAGE_BG, DARK_ACCENT, DARK_TEXT, LIGHT_ACCENT),
-          dark == {"bg": PAGE_BG, "accent": DARK_ACCENT} and tok("dark", "text-primary") == DARK_TEXT and light_accent == LIGHT_ACCENT,
-          (dark, tok("dark", "text-primary"), light_accent))
-    short = {}
-    for t in themes:
-        short[t] = token_contrast(pg, t)
-        # the palette's selected row: a state the page-wide scans never see, since they skip a closed dialog
-        pg.keyboard.press("Control+k"); pg.keyboard.type("o"); pg.keyboard.press("ArrowDown")
-        rows = pg.locator('#paletteList [aria-selected="true"] span').count()
-        short[t] += contrast_failures(pg, "#palette") if rows == 1 else ["no selected row with a hint in the palette"]
-        pg.keyboard.press("Escape")
-    check("every foreground/background token pairing meets WCAG AA in every theme, and so does the open palette's selected row",
-          not any(short.values()), short)
+    tok = lambda name: re.search(r"--color-%s:(#[0-9A-Fa-f]{6})" % name, re.search(r"\.theme-dark\s*\{([^}]*)\}", css).group(1)).group(1).upper()
+    seen = [tok(n) for n in ("bg", "accent", "text-primary")]
+    check("the palette is its owner's golds, each as it stands: %s as the page, %s as the one accent and %s as the text" % (PAGE_BG, DARK_ACCENT, DARK_TEXT),
+          seen == [PAGE_BG, DARK_ACCENT, DARK_TEXT], seen)
+    short = token_contrast(pg)
+    # the palette's selected row: a state the page-wide scans never see, since they skip a closed dialog
+    pg.keyboard.press("Control+k"); pg.keyboard.type("o"); pg.keyboard.press("ArrowDown")
+    rows = pg.locator('#paletteList [aria-selected="true"] span').count()
+    short += contrast_failures(pg, "#palette") if rows == 1 else ["no selected row with a hint in the palette"]
+    pg.keyboard.press("Escape")
+    check("every foreground/background token pairing meets WCAG AA, and so does the open palette's selected row", not short, short)
     return close_page(pg)
 
 
@@ -555,10 +564,9 @@ def check_no_js(browser):
     pg = context.new_page()
     pg.goto(PAGE)
     seen = pg.evaluate("""[document.documentElement.className, getComputedStyle(document.body).backgroundColor,
-        getComputedStyle(document.documentElement).colorScheme,
-        [...document.querySelectorAll('#themeBtn svg')].map(s => getComputedStyle(s).display).join()]""")
-    check("with JavaScript off the page is still themed dark: the class, background, colour-scheme and toggle icon",
-          seen == ["theme-dark", "rgb(25, 21, 14)", "dark", "none,block"], seen)   # svg in a flex box: block
+        getComputedStyle(document.documentElement).colorScheme]""")
+    check("with JavaScript off the page is dark too, on a light system: the class, background and colour-scheme",
+          seen == ["theme-dark", "rgb(25, 21, 14)", "dark"], seen)
     fail = contrast_failures(pg)
     check("with JavaScript off, the text that's there meets WCAG AA contrast", not fail, fail[:4])
     check("with JavaScript off nothing waits hidden for a scroll reveal: every element is at full opacity, none moved",
@@ -576,17 +584,16 @@ HELD_BACK = """[...document.querySelectorAll('main *')].filter(e => { const s = 
 
 
 def check_script_fails(browser):
-    """JavaScript on, but main.js never arrives (a dropped connection, a blocked file): theme.js has run, and
-    nothing may be left hidden waiting for a reveal that will never come."""
-    context = browser.new_context(viewport={"width": 1280, "height": 900}, color_scheme="dark")
+    """JavaScript on, but main.js never arrives (a dropped connection, a blocked file): nothing may be left hidden
+    waiting for a reveal that will never come, and the page is still dark."""
+    context = browser.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light")
     context.route(lambda url: url.split("?")[0].endswith("/main.js"), lambda route: route.abort())
     pg = context.new_page()
     pg.goto(PAGE); pg.wait_for_timeout(300)
     seen = pg.evaluate("[typeof PROFILE, document.documentElement.className]")
     held = pg.evaluate(HELD_BACK)
-    # theme.js alone must leave a first visit's class as it is (it once made it theme-null, which main.js hid)
-    check("if main.js fails to load, every section is still shown, and theme.js alone puts on the system's theme (dark here)",
-          seen == ["undefined", "theme-dark js"] and held == [], (seen, held[:4]))
+    check("if main.js fails to load, every section is still shown, and the page is dark (on a light system)",
+          seen == ["undefined", "theme-dark"] and held == [], (seen, held[:4]))
     context.close()   # its console holds the failed load, on purpose, so it isn't counted
     return []
 
@@ -678,48 +685,32 @@ def check_meta(pg):
     check("a Content-Security-Policy allows no scripts from anywhere else", "default-src 'none'" in csp and scripts and "http" not in scripts.group(1), csp)
 
 
+# What says the page is dark: the theme's class on <html>, the page's colour, the scheme the browser draws its own parts
+# in (scrollbars, form controls) and the colour it gives its toolbar
+DARK_NOW = """[(document.documentElement.className.match(/theme-\\S+/g) || []).join(), getComputedStyle(document.body).backgroundColor,
+    getComputedStyle(document.documentElement).colorScheme, [...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.content).join()]"""
+DARK = ["theme-dark", "rgb(25, 21, 14)", "dark", PAGE_BG]
+
+
 def check_theme(browser):
-    """The visitor's system setting decides the theme until they pick one on the toggle; a pick is kept, over the system."""
+    """The page is dark, and only dark: a light system, a change to its setting, and a light theme saved by an older
+    version of the site all leave it so, and there's no control to change it."""
     pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="light")
-    theme = lambda: pg.evaluate(THEME_NOW)
-    toolbar = lambda: pg.evaluate("[...document.querySelectorAll('meta[name=\"theme-color\"]')].map(m => m.content).join()")
-    check("a visitor whose system is light gets the light theme, the browser's toolbar to match", (theme(), toolbar()) == ("light", LIGHT_BG), (theme(), toolbar()))
+    seen = [pg.evaluate(DARK_NOW)]
+    for scheme in ("dark", "light"):
+        pg.emulate_media(color_scheme=scheme); pg.wait_for_timeout(200); seen.append(pg.evaluate(DARK_NOW))
+    check("a visitor whose system is light gets the dark page, the browser's toolbar and its own controls to match, and it "
+          "stays dark as the system's setting changes, both ways", all(s == DARK for s in seen), seen)
+    buttons = pg.evaluate("[...document.querySelectorAll('.bar button')].map(b => b.id)")
+    check("there's no theme button: the header's one button is the palette's", buttons == ["paletteBtn"], buttons)
     pg.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))"); pg.wait_for_timeout(700)
-    light_fail = contrast_failures(pg)
-    check("light mode: all text meets WCAG AA contrast", not light_fail, light_fail[:4])
-    pg.emulate_media(color_scheme="dark"); pg.wait_for_timeout(400)
-    to_dark = (theme(), toolbar())
-    dark_fail = contrast_failures(pg)
-    pg.emulate_media(color_scheme="light"); pg.wait_for_timeout(400)
-    to_light = (theme(), toolbar())
-    check("until the visitor picks, a change to the system's setting is followed, both ways",
-          (to_dark, to_light) == (("dark", PAGE_BG), ("light", LIGHT_BG)), (to_dark, to_light))
-    check("dark mode: all text meets WCAG AA contrast", not dark_fail, dark_fail[:4])
-    before = pg.evaluate("getComputedStyle(document.body).backgroundColor")
-    pg.click("#themeBtn"); pg.wait_for_timeout(400)
-    after = pg.evaluate("getComputedStyle(document.body).backgroundColor")
-    check("the theme button switches to dark, and the pick is saved",
-          theme() == "dark" and before != after and pg.evaluate("localStorage.getItem('theme')") == "dark", (before, after))
-    pg.emulate_media(color_scheme="dark"); pg.emulate_media(color_scheme="light"); pg.wait_for_timeout(200)
-    check("once picked, a change to the system's setting leaves the theme alone", theme() == "dark")
-    reload_page(pg)   # the system still light
-    check("a pick of dark is remembered after a reload, over a light system", theme() == "dark")
-    pg.click("#themeBtn"); pg.wait_for_timeout(400)
-    check("the button switches back to light, and remembers that too",
-          theme() == "light" and pg.evaluate("localStorage.getItem('theme')") == "light" and toolbar() == LIGHT_BG, toolbar())
-    if SHOTS:
-        scroll_to(pg, "document.getElementById('projects').getBoundingClientRect().top + scrollY"); pg.wait_for_timeout(1200)
-        pg.screenshot(path=SHOTS + "/pf-light.png")
+    fail = contrast_failures(pg)
+    check("all text meets WCAG AA contrast", not fail, fail[:4])
     errors = close_page(pg)
-    d = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
-    check("a visitor whose system is dark gets dark mode", d.evaluate(THEME_NOW) == "dark")
-    errors += close_page(d)
-    # a theme saved by an older version of the site, since removed
-    s = open_page(browser, init="localStorage.setItem('theme', 'sepia')", viewport={"width": 1280, "height": 900}, color_scheme="dark")
-    seen = s.evaluate("[document.documentElement.className.match(/theme-\\S+/g).join(), getComputedStyle(document.body).backgroundColor, "
-                      "document.getElementById('themeBtn').getAttribute('aria-label')]")
-    check("a saved theme that no longer exists falls back to the system's (dark here), with the button offering light",
-          seen == ["theme-dark", "rgb(25, 21, 14)", "Switch to light theme"], seen)
+    # a light theme picked, and saved, on an older version of the site
+    s = open_page(browser, init="localStorage.setItem('theme', 'light')", viewport={"width": 1280, "height": 900}, color_scheme="light")
+    seen = s.evaluate(DARK_NOW)
+    check("a light theme saved by an older version of the site is ignored: the page is dark", seen == DARK, seen)
     return errors + close_page(s)
 
 
@@ -758,7 +749,19 @@ def story_at(at):
             "(document.getElementById('skillTrack'))" % at)
 SKILLS_TOP = "document.getElementById('skills').getBoundingClientRect().top + scrollY - 80"
 SHOWN = "[...document.querySelectorAll('.skill')].flatMap((t, i) => +getComputedStyle(t).opacity === 1 ? [i] : [])"
-NO_TRANSITIONS = "document.head.insertAdjacentHTML('beforeend', '<style id=\"still\">*,*::before,*::after{transition:none !important}</style>')"
+# The Skills story's drawing plays in time, a --skill-play for each change (main.js reads it every frame): a walk
+# through the groups sets it to 1 ms, so each is drawn in full within a frame or two, and puts it back after
+FAST_PLAY = "document.documentElement.style.setProperty('--skill-play', '1ms')"
+REAL_PLAY = "document.documentElement.style.removeProperty('--skill-play')"
+# The Skills story played, sampled in the page every frame for ms (so a slow moment here can't miss one), scrolling to
+# each [at ms, to] of moves as its time comes: per frame, the time, how many moves made, and each group's opacity, its
+# circle's and each of its skills'
+PLAYED = """([moves, ms]) => new Promise(done => { const t = [...document.querySelectorAll('.skill')], out = [], t0 = performance.now(); let next = 0;
+  (function sample() { const now = performance.now() - t0;
+    while (next < moves.length && now >= moves[next][0]) scrollTo({top: moves[next++][1], behavior: 'instant'});
+    out.push({t: now, moved: next, g: t.map(e => +getComputedStyle(e).opacity), h: t.map(e => +getComputedStyle(e.querySelector('.hub')).opacity),
+              s: t.map(e => [...e.querySelectorAll('li')].map(li => +getComputedStyle(li).opacity))});
+    if (now < ms) requestAnimationFrame(sample); else done(out); })(); })"""
 
 
 # Each skill group shown, its drawing, as the list of what's wrong with it: every circle round and inside the column; no two
@@ -766,7 +769,7 @@ NO_TRANSITIONS = "document.head.insertAdjacentHTML('beforeend', '<style id=\"sti
 # differently from one system to the next: a name 1.5px clear on Windows reached the edge on CI's Linux); and the form for the screen, its branches joined up (read
 # off their pseudo-elements). Hanging from a bar: the skills below the group's circle, left to right in order,
 # alternately high and low, centred under it; the trunk from the circle's foot to the bar, the bar from the first
-# skill's drop to the last's, and each drop from the bar into its skill's circle, wherever that has drifted (in the
+# skill's drop to the last's, and each drop from the bar into its skill's circle (in the
 # group's own coordinates). Round the circle (a phone): the skills in order across, centred under it, each resting the
 # same reach from its centre, and each branch from where its skill rests into the group's circle.
 SKILL_TREES = r"""(() => { const bad = [], every = [], px = parseFloat, pe = (e, p) => getComputedStyle(e, p), col = document.getElementById('skillList').getBoundingClientRect();
@@ -788,7 +791,8 @@ SKILL_TREES = r"""(() => { const bad = [], every = [], px = parseFloat, pe = (e,
       const rest = lis.map(li => { const r = li.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }), reach = rest.map(([x, y]) => Math.hypot(x - h.x, y - h.y));
       if (sk.some((c, i) => i && c.x <= sk[i - 1].x) || Math.abs((sk[0].x + sk[sk.length - 1].x) / 2 - h.x) > 1 || Math.max(...reach) - Math.min(...reach) > 1)
         bad.push(name + ': skills not evenly round the circle');
-      lis.forEach((li, i) => { const d = pe(li, '::before'), m = new DOMMatrix(d.transform), end = [rest[i][0] + m.a * px(d.width), rest[i][1] + m.b * px(d.width)];
+      const k = (s => s === 'none' ? 1 : px(s))(getComputedStyle(t).scale);   // shrunk to fit a short stage (--fit): a branch's length with it
+      lis.forEach((li, i) => { const d = pe(li, '::before'), m = new DOMMatrix(d.transform), end = [rest[i][0] + m.a * px(d.width) * k, rest[i][1] + m.b * px(d.width) * k];
         if (Math.hypot(end[0] - h.x, end[1] - h.y) > 1 || Math.hypot(rest[i][0] - sk[i].x, rest[i][1] - sk[i].y) >= sk[i].r) bad.push(name + ': a branch does not join its skill to the group, ' + sk[i].e.textContent); });
       continue;
     }
@@ -828,22 +832,19 @@ def check_layout(browser):
         over = m.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check("no sideways scroll at %d px" % w, over <= 0, "%d px too wide" % over)
         # the Skills story at this width: the form (round the circle on a phone, from the bar's display), the tallest group
-        # and the index (a row of ticks below 1,024 px); then every group, at the start of its step and at its end
-        # (drifted its furthest each way: --float at -.96 and .96), shown alone and drawn cleanly. Transitions off for
-        # the walk, so each group is in place at once.
+        # and the index (a row of ticks below 1,024 px); then every group, half-way through its step, shown alone and
+        # drawn cleanly. Played fast for the walk, so each group is drawn in full at once.
         form = m.evaluate("""[getComputedStyle(document.querySelector('.skill ul'), '::before').display === 'none' ? 'round' : 'bar',
             Math.max(...[...document.querySelectorAll('.skill')].map(t => t.offsetHeight)), getComputedStyle(document.getElementById('skillIndex')).display]""")
         phone = w < 800
-        m.evaluate(NO_TRANSITIONS); scroll_to(m, SKILLS_TOP); drawn, ends = [], []
+        m.evaluate(FAST_PLAY); scroll_to(m, SKILLS_TOP); drawn, ends = [], []
         for k in range(SKILL_BLOCKS):
-            for f in (.02, .98):
-                scroll_to(m, story_at(k + f))
-                drift = m.evaluate("+document.querySelectorAll('.skill')[%d].style.getPropertyValue('--float')" % k)
-                ends.append(m.evaluate(SHOWN) == [k] and abs(abs(drift) - .96) < .01); drawn += m.evaluate(SKILL_TREES)
-        m.evaluate("document.getElementById('still').remove()"); scroll_to(m, 0)
+            scroll_to(m, story_at(k + .5)); m.wait_for_timeout(100)
+            ends.append(m.evaluate(SHOWN) == [k]); drawn += m.evaluate(SKILL_TREES)
+        m.evaluate(REAL_PLAY); scroll_to(m, 0)
         check(("at %d px the Skills story shows one group at a time, its skills " % w) + ("round its circle's lower half on short branches, "
-              "no group taller than 320px" if phone else "hanging from a bar") + ", the index a row of ticks above it; every group drawn cleanly "
-              "at the start of its step and at its end, drifted its furthest each way: nothing touching, no text outside its circle, the branches joined up",
+              "no group taller than 320px" if phone else "hanging from a bar") + ", the index a row of ticks above it; every group drawn cleanly: "
+              "nothing touching, no text outside its circle, the branches joined up",
               form[0] == ("round" if phone else "bar") and (form[1] <= 320 or not phone) and form[2] == "flex" and all(ends) and not drawn, (form, ends, drawn[:4]))
         visible = m.locator(".bar nav a:visible").count()
         # each link's text inside its own box, and the links apart (a min-width once let them shrink onto each other)
@@ -947,11 +948,10 @@ def check_motion(browser):
     still = rm.evaluate("""[new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42, +getComputedStyle(document.getElementById('heroName')).opacity,
         document.querySelectorAll('#heroLede .word').length, document.getElementById('heroLede').textContent === PROFILE.lede,
         getComputedStyle(document.querySelector('.cursor')).animationName,
-        [...document.querySelectorAll('.skill li span')].every(e => new DOMMatrix(getComputedStyle(e).transform).m42 === 0),
         !document.querySelector('.typed') && getComputedStyle(document.getElementById('heroName')).clipPath === 'none',
         ['a', '.btn', '.chip', '.bar nav a', '.ls-toggle'].every(s => getComputedStyle(document.querySelector(s)).transitionDuration.split(',').every(d => parseFloat(d) === 0))]""")
     check("reduced motion: the hero holds still (no drift, no fade, the cursor steady, the name simply there, nothing typed), the sentence is "
-          "the plain paragraph, the skills don't drift, and hovers change at once", still == [0, 1, 0, True, "none", True, True, True], still)
+          "the plain paragraph, and hovers change at once", still == [0, 1, 0, True, "none", True, True], still)
     story = rm.evaluate("""[document.getElementById('skillTrack').classList.contains('skill-story'), getComputedStyle(document.getElementById('skillIndex')).display,
         getComputedStyle(document.getElementById('skillStage')).position, new Set([...document.querySelectorAll('.skill')].map(t => t.offsetLeft)).size]""")
     shown, drawn = rm.evaluate(SHOWN), rm.evaluate(SKILL_TREES)
@@ -1127,8 +1127,8 @@ def check_scrolling(browser):
         pg.keyboard.press("Tab"); rings.append(pg.evaluate("(s => [document.activeElement.className, s.outlineStyle, s.outlineWidth, s.outlineColor === " + json.dumps(accent_seen[1]) + "])(getComputedStyle(document.activeElement))"))
     check("focus: what Tab reaches gets a 3px ring in the accent", all(r[1:] == ["solid", "3px", True] for r in rings) and rings[0][0] != rings[1][0], rings)
     timing = pg.evaluate("""['a', '.btn', '.chip', '.icon-btn', '.bar nav a', 'details.inside summary'].map(s => [s, getComputedStyle(document.querySelector(s)).transitionDuration.split(',').map(parseFloat)])
-        .filter(([, ds]) => !ds.some(d => d >= .15 && d <= .2) || ds.some(d => d > .2 && d !== .3))""")
-    check("hovers change in 150-200 ms (the theme's cross-fade aside)", not timing, timing)
+        .filter(([, ds]) => !ds.some(d => d >= .15 && d <= .2) || ds.some(d => d > .2))""")
+    check("hovers change in 150-200 ms", not timing, timing)
     pg.evaluate("document.querySelectorAll('.ls-rows .project:not(.open) .ls-toggle').forEach(b => b.click())"); pg.wait_for_timeout(300)
     shots = pg.evaluate("""[...document.querySelectorAll('.shot')].filter(s => s.getClientRects().length).map(s => { const c = getComputedStyle(s), r = s.getBoundingClientRect();
         return [Math.round(r.width / r.height * 100) / 100, c.borderTopWidth + ' ' + c.borderTopStyle + ' ' + c.borderTopColor, c.borderTopLeftRadius]; })""")
@@ -1137,30 +1137,50 @@ def check_scrolling(browser):
     return close_page(pg)
 
 
-def check_skill_float(browser):
-    """As the scroll goes through a group's step, its skills drift, each by its own share of --float-max: up at the step's
-    start, still half-way, down at its end, while the group's circle stays put; and at 1,280 px, every group at both ends
-    of its step drawn cleanly."""
+# Where Skills' stage sits, with a group on: how far left of its column (the track) it has moved, its width less the
+# column's, its left edge, how far above the stage's middle the group's middle and the index's are, a fifth of the
+# window each way, the gap from the header (the stage's top) to the group's top, and the stage's padding at its foot
+STAGE_PLACE = """(() => { const st = document.getElementById('skillStage'), s = st.getBoundingClientRect(), t = document.getElementById('skillTrack').getBoundingClientRect();
+  const on = document.querySelectorAll('.skill')[2].getBoundingClientRect(), ix = document.getElementById('skillIndex').getBoundingClientRect(), mid = r => (r.top + r.bottom) / 2;
+  return {moved: t.left - s.left, wider: s.width - t.width, left: s.left, group: mid(s) - mid(on), index: mid(s) - mid(ix),
+          fifth: [innerWidth / 5, innerHeight / 5], under: on.top - s.top, foot: getComputedStyle(st).paddingBottom}; })()"""
+
+
+def check_skill_place(browser):
+    """Where Skills' stage sits: on a wide screen, a fifth of the screen higher and a fifth of it further left than
+    centred in its column; on a short, narrower one, only as far as there's room; on a phone, where it was."""
+    seen, errors = {}, []
+    for w, h in ((1440, 900), (1280, 720), (390, 844)):
+        pg = open_page(browser, viewport={"width": w, "height": h}, color_scheme="dark")
+        pg.evaluate(FAST_PLAY); scroll_to(pg, SKILLS_TOP); scroll_to(pg, story_at(2.5)); pg.wait_for_timeout(300)
+        seen[w] = pg.evaluate(STAGE_PLACE)
+        errors += close_page(pg)
+    near = lambda a, b: abs(a - b) < 1
+    wide, short, phone = seen[1440], seen[1280], seen[390]
+    check("on a wide screen Skills' stage sits a fifth of the screen higher and a fifth of it further left than centred in its "
+          "column, its width kept and the index level with the group (1,440 x 900)",
+          near(wide["moved"], wide["fifth"][0]) and near(wide["wider"], 0) and near(wide["group"], wide["fifth"][1])
+          and near(wide["index"], wide["group"]), wide)
+    check("on a short, narrower screen it goes only as far as there's room: left to the gutter at the screen's edge, and up "
+          "to 32px under the header, the index still level with the group (1,280 x 720)",
+          near(short["left"], 32) and near(short["under"], 32) and short["group"] < short["fifth"][1]
+          and near(short["index"], short["group"]), short)
+    check("on a phone the stage stays where it was, in its column", near(phone["moved"], 0) and phone["foot"] == "0px", phone)
+    return errors
+
+
+def check_skill_still(browser):
+    """The drawing plays in time, not with the scroll: through a group's step, the scroll changes nothing in it."""
     pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
     pg.wait_for_timeout(400)
-    most = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--float-max'))")
-    # the third group: each skill's drift (its circle's shift), and where the group's circle sits in the window
-    state = lambda: pg.evaluate("""(t => [[...t.querySelectorAll('li span')].map(e => new DOMMatrix(getComputedStyle(e).transform).m42),
-        t.querySelector('.hub').getBoundingClientRect().top])(document.querySelectorAll('.skill')[2])""")
-    scroll_to(pg, SKILLS_TOP); scroll_to(pg, story_at(2.02)); pg.wait_for_timeout(1300); low = state()   # once it has arrived
-    scroll_to(pg, story_at(2.5)); mid = state()
-    scroll_to(pg, story_at(2.98)); high = state()
-    check("as the scroll goes through a group's step its skills drift, each its own amount up to --float-max (%gpx): up at the step's "
-          "start, down at its end, still half-way, while the group's circle stays put" % most,
-          all(-most - .01 <= d < -1 for d in low[0]) and all(1 < d <= most + .01 for d in high[0]) and all(abs(d) < .1 for d in mid[0])
-          and max(map(abs, low[0])) > most * .96 - .1 and len({round(d, 1) for d in low[0]}) == len(low[0])
-          and abs(low[1] - mid[1]) < .5 and abs(high[1] - mid[1]) < .5, (low, mid, high))
-    pg.evaluate(NO_TRANSITIONS); drawn = []
-    for k in range(SKILL_BLOCKS):
-        for f in (.02, .98):
-            scroll_to(pg, story_at(k + f)); drawn += pg.evaluate(SKILL_TREES)
-    check("drifted their furthest, at the start of their step and at its end, every group's drawing still holds at 1,280 px: nothing "
-          "touching, no text outside its circle, each drop reaching its circle", not drawn, drawn[:3])
+    # the third group's circle and each of its skills: where it is, its size and its opacity
+    place = lambda: pg.evaluate("""(t => [t.querySelector('.hub'), ...t.querySelectorAll('li span')].map(e => (r => [r.left, r.top, r.width].map(v => Math.round(v * 10) / 10)
+        .concat(+getComputedStyle(e.closest('li') || e).opacity))(e.getBoundingClientRect())))(document.querySelectorAll('.skill')[2])""")
+    pg.evaluate(FAST_PLAY); scroll_to(pg, SKILLS_TOP); scroll_to(pg, story_at(2.05)); pg.wait_for_timeout(300); start = place()
+    scroll_to(pg, story_at(2.5)); mid = place()
+    scroll_to(pg, story_at(2.95)); end = place()
+    check("through a group's step the scroll changes nothing in its drawing: its circle and every skill stay just where they are, all there",
+          start == mid == end and all(c[3] == 1 for c in start), (start[:2], end[:2]))
     return close_page(pg)
 
 
@@ -1340,10 +1360,9 @@ def check_touch(browser):
     return close_page(t)
 
 
-# Storage that throws (a private window, blocked site data), a browser with no IntersectionObserver and
-# no scroll-driven animations (as far as the script can tell), and a clipboard that refuses the write.
+# A browser with no IntersectionObserver and no scroll-driven animations (as far as the script can tell), and a
+# clipboard that refuses the write.
 BLOCKED = """
-for (const m of ['getItem', 'setItem']) Storage.prototype[m] = function () { throw new DOMException('blocked', 'SecurityError'); };
 delete window.IntersectionObserver;
 const supports = CSS.supports.bind(CSS);
 CSS.supports = (...a) => /animation-timeline/.test(a.join(' ')) ? false : supports(...a);
@@ -1353,14 +1372,8 @@ Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promis
 
 def check_fallbacks(browser):
     f = open_page(browser, init=BLOCKED, viewport={"width": 1280, "height": 900})
-    theme = lambda: f.evaluate(THEME_NOW)
     check("without IntersectionObserver every section is simply shown, with no scrolling",
           f.evaluate("[...document.querySelectorAll('.reveal')].every(e => e.classList.contains('in'))"))
-    opened = theme()
-    f.click("#themeBtn"); switched = theme()
-    reload_page(f)
-    check("with storage blocked the page follows the system (light here), the button still switches, and a reload follows the system again",
-          (opened, switched, theme()) == ("light", "dark", "light"), (opened, switched, theme()))
     f.keyboard.press("Control+k"); f.keyboard.type("copy my email"); f.keyboard.press("Enter"); f.wait_for_timeout(200)
     status = f.text_content("#formStatus")
     check("Copy my email address still answers when the clipboard refuses", "Copied zhang.l17@northeastern.edu" in status, status)
@@ -1502,6 +1515,120 @@ def check_links(api, links):
     check("every link answers (%d links)" % len(links), not bad, bad)
 
 
+# ---------------------------------------------------------------- phones
+# The phones the whole visit is made on, by touch: Chromium as Chrome on Android, and WebKit, Safari's engine (the only
+# one an iPhone has), as Safari on an iPhone; each held upright and on its side, in Playwright's presets (the window a
+# phone's browser leaves the page, its toolbars aside); and an iPhone 15 Pro Max on its side once Safari has tucked its
+# toolbars away on a scroll, 932 x 430, as wide as a small laptop's window. On its side a phone is short (342-430px),
+# and from 800px wide it gets the wide layout's columns with a touch screen's controls. Each: (engine, preset, the
+# window if not the preset's).
+PHONES = (("chromium", "Pixel 7", None), ("chromium", "Pixel 7 landscape", None), ("webkit", "iPhone 13", None),
+          ("webkit", "iPhone 13 landscape", None), ("webkit", "iPhone 15 Pro Max landscape", {"width": 932, "height": 430}))
+ENGINES = {"chromium": "Chromium, as Chrome on Android", "webkit": "WebKit, as Safari on an iPhone"}
+# What a pinned stage shows that the window doesn't: anything in it to be seen (it and everything round it opaque at
+# all) above the header's foot or below the window's
+STAGE_SPILL = """(sel => { const st = document.querySelector(sel); if (getComputedStyle(st).position !== 'sticky') return [];
+  const bar = document.querySelector('.bar').getBoundingClientRect().bottom;
+  const seen = e => { for (let x = e; x && x !== st.parentElement; x = x.parentElement) { const s = getComputedStyle(x);
+    if (+s.opacity === 0 || s.visibility === 'hidden') return false; } return true; };
+  return [...st.querySelectorAll('*')].filter(e => e.getClientRects().length && seen(e)).map(e => [e, e.getBoundingClientRect()])
+    .filter(([, r]) => r.height && (r.top < bar - 1 || r.bottom > innerHeight + 1))
+    .map(([e, r]) => e.tagName + '.' + e.className + ' ' + Math.round(r.top) + '..' + Math.round(r.bottom)).slice(0, 4); })"""
+
+
+def phone_visit(browser, device):
+    """A visit to the page on a phone, by touch (taps; the scroll set as a swipe would leave it), as the list of what
+    went wrong: empty if everything worked."""
+    context = browser.new_context(**{k: v for k, v in device.items() if k != "default_browser_type"}, color_scheme="light")
+    pg = context.new_page(); errors, wrong = [], []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    pg.goto(PAGE)
+
+    def expect(what, ok, seen=None):
+        if not ok: wrong.append(what + ("" if seen is None else ": %s" % (seen,)))
+
+    def settle(js, until, ms):   # waits, up to ms, for js to come to what until accepts (a phone's engine can be slow)
+        for _ in range(ms // 100):
+            if until(pg.evaluate(js)): break
+            pg.wait_for_timeout(100)
+        return pg.evaluate(js)
+    # the name types itself in as the page loads; the page dark; every control big enough for a finger
+    pg.wait_for_timeout(4000)
+    expect("the name typed in", pg.evaluate("document.getElementById('heroName').textContent.includes('Luke Zhang') && !document.querySelector('.typed')"))
+    expect("the page dark", pg.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(25, 21, 14)")
+    small = pg.evaluate(SMALL_TARGETS)
+    expect("every control at least 44 x 44 px", not small, small[:3])
+    # a tap on a section link in the header goes there, its heading clear of the header; a project row opens on a tap
+    pg.tap(".bar nav a[href='#projects']"); pg.wait_for_timeout(1500)
+    landed = pg.evaluate("""(bar => [document.getElementById('projects').getBoundingClientRect().top - bar,
+        document.getElementById('projTitle').getBoundingClientRect().top - bar])(document.querySelector('.bar').getBoundingClientRect().bottom)""")
+    expect("the nav's Projects link going there, the section 16px under the header and its heading clear of it",
+           abs(landed[0] - 16) <= 4 and landed[1] >= 16, [round(v) for v in landed])
+    pg.tap("#tally .ls-toggle"); pg.wait_for_timeout(400)
+    expect("a project row opening on a tap", pg.get_attribute("#tally .ls-toggle", "aria-expanded") == "true")
+    # About turns over to every project, and back
+    pg.tap("#flipCard"); pg.wait_for_timeout(1200)
+    turned = pg.evaluate("[!document.getElementById('aboutBack').inert, document.querySelectorAll('.wall li').length === PROJECTS.length]")
+    pg.tap("#flipBack"); pg.wait_for_timeout(1200)
+    expect("About turning over to every project and back", turned == [True, True] and pg.evaluate("document.getElementById('aboutBack').inert"), turned)
+    # About's scene and story, wherever they pin, inside the window
+    for name, sel, track in (("About's scene", ".intro-stage", "intro"), ("About's story", "#storyStage", "story")):
+        scroll_to(pg, "(t => t.getBoundingClientRect().top + scrollY + Math.max(t.offsetHeight - innerHeight, 0) * .5)(document.getElementById('%s'))" % track)
+        pg.wait_for_timeout(900)
+        spill = pg.evaluate(STAGE_SPILL, sel)
+        expect(name + " inside the window", not spill, spill)
+    # the palette, opened by its button: a section typed and tapped
+    pg.tap("#paletteBtn"); pg.wait_for_timeout(300); pg.keyboard.type("skills"); pg.wait_for_timeout(200)
+    pg.tap("#paletteList li >> nth=0"); pg.wait_for_timeout(1500)
+    expect("the palette, from its button, going to Skills",
+           pg.evaluate("!document.getElementById('palette').open && Math.abs(document.getElementById('skills').getBoundingClientRect().top) < 160"))
+    # Skills: a step on plays the next group in, in time; drawn cleanly, and inside the window
+    pg.evaluate(FAST_PLAY); scroll_to(pg, SKILLS_TOP); scroll_to(pg, story_at(1.5)); settle(SHOWN, lambda s: s == [1], 3000); pg.evaluate(REAL_PLAY)
+    play = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--skill-play'))")
+    frames = pg.evaluate(PLAYED, [[[0, pg.evaluate(story_at(2.5))]], play + 400])
+    done = next((f["t"] for f in frames if f["s"][2][-1] == 1), None)
+    expect("a step on in Skills playing the next group in, in time", frames[0]["g"][1] == 1 and (done or 0) >= .85 * play
+           and frames[-1]["g"][2] == 1 and frames[-1]["g"][1] == 0, (done, frames[-1]["g"]))
+    drawn, spill = pg.evaluate(SKILL_TREES), pg.evaluate(STAGE_SPILL, "#skillStage")
+    expect("the group drawn cleanly", not drawn, drawn[:3])
+    form = pg.evaluate("[getComputedStyle(document.querySelector('.skill ul'), '::before').display === 'none', innerWidth < 800 || innerHeight < 540]")
+    expect("the groups in their compact form (round the circle) in a window narrow or short", form[0] == form[1], form)
+    expect("Skills inside the window", not spill, spill)
+    # Back to top, there past the first screen, goes up on a tap
+    shown = pg.evaluate("document.getElementById('toTop').classList.contains('show')")
+    pg.tap("#toTop")
+    up = settle("scrollY", lambda y: y < 2, 6000)
+    expect("Back to top going up", shown and up < 2, up)
+    expect("nothing scrolling sideways", pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0)
+    # last, as sending leaves for the mail app: the form refuses to send empty, then, filled in by the keyboard, sends
+    pg.tap("#contactForm button[type=submit]")
+    empty = pg.get_attribute("#cfName", "aria-invalid")
+    for field, typed in (("#cfName", "Ada"), ("#cfEmail", "ada@example.com"), ("#cfMessage", "Hello")):
+        pg.tap(field); pg.keyboard.type(typed)
+    pg.tap("#contactForm button[type=submit]"); pg.wait_for_timeout(300)
+    mailto = pg.evaluate("document.getElementById('contactForm').dataset.mailto || ''")
+    expect("the form refusing an empty send, then making the email", empty == "true" and mailto.startswith("mailto:"), (empty, mailto[:30]))
+    expect("no errors in the console", not errors, errors[:2])
+    context.close()
+    return wrong
+
+
+def check_phones(pw, browser):
+    """The whole visit on each of PHONES, by touch."""
+    webkit = pw.webkit.launch()
+    for engine, name, window in PHONES:
+        wrong = phone_visit(browser if engine == "chromium" else webkit, dict(pw.devices[name], **({"viewport": window} if window else {})))
+        held = name.replace(" landscape", "") + (" on its side" if "landscape" in name else " held upright") + (
+            ", its toolbars tucked away (%d x %d)" % (window["width"], window["height"]) if window else "")
+        check("on a%s %s (%s), by touch, the whole visit works: the name types itself in, every control 44px, the nav and the palette "
+              "going to a section, a row opening on a tap, About turning over and back, a step on in Skills playing the next group in, "
+              "drawn cleanly, no pinned stage spilling out of the window, Back to top, the form, nothing sideways, no errors"
+              % ("n" if held[0].lower() in "aeiou" else "", held, ENGINES[engine]), not wrong, wrong[:4])
+    webkit.close()
+    return []
+
+
 # ---------------------------------------------------------------- run
 check_files()
 with sync_playwright() as pw:
@@ -1514,7 +1641,7 @@ with sync_playwright() as pw:
     check_nav(pg)
     check_meta(pg)
     if SHOTS:
-        scroll_to(pg, 0); pg.screenshot(path=SHOTS + "/pf-light.png")
+        scroll_to(pg, 0); pg.screenshot(path=SHOTS + "/pf-1280.png")
     links = sorted(set(pg.evaluate("[...document.querySelectorAll('a[href^=\"http\"]')].map(a => a.href)")))
     # every figure on screen: the featured project's results and each row's one result. A figure the page derives
     # (a sum of several README numbers) carries data-derived and is skipped; a number outside any <b> (Almanac's
@@ -1535,10 +1662,12 @@ with sync_playwright() as pw:
     errors += check_motion(browser)
     errors += check_reveal(browser)
     errors += check_scrolling(browser)
-    errors += check_skill_float(browser)
+    errors += check_skill_still(browser)
+    errors += check_skill_place(browser)
     errors += check_typing(browser)
     errors += check_about(browser)
     errors += check_touch(browser)
+    errors += check_phones(pw, browser)
     errors += check_leaving(browser)
     errors += check_fallbacks(browser)
     errors += check_edited_content(browser)

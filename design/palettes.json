@@ -38,31 +38,6 @@
     "border-strong/surface": 4.41,
     "border/bg": 1.48
    }
-  },
-  "light": {
-   "--color-bg": "#F9F6F1",
-   "--color-surface": "#FFFFFF",
-   "--color-border": "#E4DFD7",
-   "--color-border-strong": "#5E5135",
-   "--color-text-primary": "#19150E",
-   "--color-text-muted": "#635D51",
-   "--color-accent": "#7E5D07",
-   "--color-text-on-accent": "#FFFFFF",
-   "--color-danger": "#B33832",
-   "_checks": {
-    "text/bg": 16.87,
-    "text/surface": 18.18,
-    "muted/bg": 6.06,
-    "muted/surface": 6.53,
-    "accent/bg": 5.64,
-    "accent/surface": 6.08,
-    "on-accent/accent": 6.08,
-    "danger/bg": 5.52,
-    "danger/surface": 5.95,
-    "border-strong/bg": 7.2,
-    "border-strong/surface": 7.77,
-    "border/bg": 1.23
-   }
   }
  },
  "Toronto Transit": {

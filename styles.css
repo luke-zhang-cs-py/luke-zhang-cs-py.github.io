@@ -6,7 +6,7 @@
 
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none !important}   /* a component's display never outranks hidden */
-html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar-h) + var(--space-4))}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar-h) + var(--space-4));-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* no text inflation on a phone turned on its side */
 body{margin:0;background:var(--color-bg);color:var(--color-text-primary);font:var(--weight-regular) var(--text-base)/var(--leading-body) var(--font-sans);-webkit-font-smoothing:antialiased}
 p{margin:0}
 /* links: the accent, underlined a little below the text, the line thickening on hover */
@@ -27,9 +27,6 @@ main{overflow-x:clip}
 kbd{font:var(--text-xs) var(--font-mono);border:var(--line) solid var(--color-border-strong);border-radius:var(--radius);padding:0 var(--space-2);color:var(--color-text-muted)}
 .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* the theme cross-fades rather than snapping */
-body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition:background-color var(--duration) var(--ease),border-color var(--duration) var(--ease),color var(--duration) var(--ease)}
-
 /* ---- sections: the same gap above every one. Each opens with its lowercase label and its heading the same distance
    apart; from 800px the label moves into a narrow column on the left, level with the heading, and everything else
    takes the wide column. */
@@ -44,7 +41,7 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 }
 
 /* ---- header */
-.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--color-bg) 86%,transparent);backdrop-filter:blur(12px) saturate(1.2);border-bottom:var(--line) solid var(--color-border)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--color-bg) 86%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border-bottom:var(--line) solid var(--color-border)}
 .bar .wrap{display:flex;align-items:center;gap:var(--space-gap-m);height:var(--bar-h)}
 .brand{color:var(--color-text-primary);text-decoration:none;white-space:nowrap;font-weight:var(--weight-bold);letter-spacing:var(--tracking-tight)}
 .bar nav{display:flex;gap:var(--space-gap-m);flex:1;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - var(--space-6)),transparent)}
@@ -58,8 +55,6 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
   transition:border-color var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
 .icon-btn:hover{border-color:var(--color-text-primary)}
 .icon-btn svg{width:var(--icon-m);height:var(--icon-m)}
-.icon-btn .moon{display:var(--icon-moon)}
-.icon-btn .sun{display:var(--icon-sun)}
 
 /* ---- hero: most of the first screen, on the column's left edge. The status as a terminal prompt with a block
    cursor; the name, the largest type on the page; the title; a short introduction; the two ways on; the figures at its foot. */
@@ -175,8 +170,9 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
    stage has come down its track; the stage pins under the header for --about-scene of scrolling): the photo starts
    half as large again in the middle of the stage (--dx, --dy, from its place) and settles there in the first fifth
    of it; from 15%, for most of the scroll, the words come in one after another round it (--w of --n), each dropping
-   into its place from a little above as it shows, and the button last. */
-@media screen and (min-width:900px){
+   into its place from a little above as it shows, and the button last. Only in a window tall enough to hold it (the
+   photo starts at half as large again, about 530px): a phone on its side gets About as it stacks. */
+@media screen and (min-width:900px) and (min-height:640px){
   .intro.scene{height:calc(var(--stage-h) + var(--about-scene))}
   .scene .intro-stage{position:sticky;top:var(--bar-h);height:var(--stage-h);display:grid;align-items:center}
   .scene .avatar{--move:clamp(0, var(--p, 0) / .2, 1);position:relative;z-index:2;
@@ -214,8 +210,9 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 /* With motion, on a wide screen, a story (main.js adds .playing): its stage pins under the header for a --story-step of
    scrolling per step and shows the one reached; each arriving step comes in by the transition main.js names in its
    data-in, a different one from the step before (fade, slide, rise, iris, wipe, turn, blur, in turn), and the one
-   leaving fades. Steps that aren't showing are only transparent, so screen readers still have every one. */
-@media screen and (min-width:900px){
+   leaving fades. Steps that aren't showing are only transparent, so screen readers still have every one. Only in a
+   window tall enough to hold a step (up to 474px): a phone on its side gets the steps one under another. */
+@media screen and (min-width:900px) and (min-height:640px){
   .story.playing{height:calc(var(--stage-h) + var(--steps) * var(--story-step))}
   .playing .story-stage{position:sticky;top:var(--bar-h);height:var(--stage-h);display:grid;align-items:center}
   .playing .step{grid-area:1/1;opacity:0;pointer-events:none;transition:opacity var(--duration) var(--ease)}
@@ -319,18 +316,18 @@ details.inside summary:hover{color:var(--color-text-primary)}
 .skill li{--low:mod(var(--i),2);position:absolute;left:calc(50% + (var(--i) - (var(--n) - 1) / 2) * var(--s) - var(--bubble) / 2);top:calc(var(--top) + var(--low) * var(--h));
   width:var(--bubble);height:var(--bubble)}
 .skill li::before{left:50%;bottom:50%;height:calc(var(--space-4) + var(--low) * var(--h) + var(--bubble) / 2);border-left-width:var(--line)}
-/* the circle. A word too long for a line of it breaks at its soft hyphen (SKILLS, main.js). As its group crosses the screen it
-   drifts (--float, from main.js: -1 to 1) by its own share of --float-max, a rate from its place, so neighbours
-   drift by different amounts and the low ones never reach the high */
+/* the circle. A word too long for a line of it breaks at its soft hyphen (SKILLS, main.js) */
 .skill li span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 var(--space-1);text-align:center;
-  border:var(--line) solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-text-primary);
-  transform:translateY(calc(var(--float, 0) * (.4 + .15 * mod(var(--i) * 3, 5)) * var(--float-max)))}
+  border:var(--line) solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-text-primary)}
 /* ---- the Skills story (main.js adds .skill-story to the track unless motion is unwelcome). The track is the stage's height
    and a --skill-step of scrolling for each group; the stage pins under the header for all of it and shows one group,
-   the one the scroll has reached, beside the index of them all. The group arriving comes up from below (down from
-   above, the scroll going back): its circle, then its trunk and bar, then its skills, each growing out along its branch,
-   one after another (--grow-step, --reveal-stagger); the one leaving goes the other way, quicker and all at once.
-   On screens only: on paper every group is there, flat. */
+   the one the scroll has reached, beside the index of them all. The scroll picks the group, but the drawing doesn't
+   follow the scroll: main.js plays it there in time, setting each group's --in (0 to 1: how far it has grown in) and
+   --out (0 to 1: how far it has gone), and everything here is drawn from those two, each part eased (smoothstep, the
+   --t*--t*(3-2*--t)). A change: over its first .3, the group leaving rises and fades, all at once; from .2, the one
+   arriving rises into place, then its circle, its trunk, its bar and its skills, one after another, each growing out
+   along its branch. Played backwards, it's the same frames in reverse. On screens only: on paper every group is
+   there, flat. */
 .skill-index{display:none}
 @media screen{
   .skill-story{height:calc(var(--stage-h) + var(--groups) * var(--skill-step))}
@@ -341,18 +338,17 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .skill-story .skill-index .k{margin-right:var(--space-2);font-variant-numeric:tabular-nums}
   .skill-story .skill-index li.on{color:var(--color-text-primary);font-weight:var(--weight-bold)}
   .skill-story .skills{position:relative;display:block;height:100%}
-  .skill-story .skill{position:absolute;left:0;right:0;top:50%;translate:0 -50%;opacity:0;transform:translateY(var(--reveal-shift));
-    transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease)}
-  .skill-story .skill.past{transform:translateY(calc(-1 * var(--reveal-shift)))}
-  .skill-story .hub{opacity:0;transform:scale(.9);transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease)}
-  .skill-story .skill::before{transform:scaleY(0);transform-origin:50% 0;transition:transform var(--duration) var(--ease)}
-  .skill-story .skill ul::before{transform:scaleX(0);transition:transform var(--duration) var(--ease)}
-  .skill-story .skill li{opacity:0;transform:scale(.6);transform-origin:50% calc(-1 * (var(--space-4) + var(--low) * var(--h)));
-    transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease)}
-  .skill-story .skill.on,.skill-story .skill.on .hub,.skill-story .skill.on::before,.skill-story .skill.on ul::before,.skill-story .skill.on li{opacity:1;transform:none;transition-duration:var(--duration-slow)}
-  .skill-story .skill.on::before{transition-delay:var(--grow-step)}
-  .skill-story .skill.on ul::before{transition-delay:calc(2 * var(--grow-step))}
-  .skill-story .skill.on li{transition-delay:calc(3 * var(--grow-step) + var(--i) * var(--reveal-stagger))}
+  .skill-story .skill{position:absolute;left:0;right:0;top:50%;translate:0 -50%;scale:var(--fit, 1);   /* --fit: under 1 only where the stage is too short for it */
+    --e:clamp(0, (var(--in, 0) - .2) / .2, 1); --x:clamp(0, var(--out, 0) / .3, 1);
+    --ee:calc(var(--e) * var(--e) * (3 - 2 * var(--e))); --xx:calc(var(--x) * var(--x) * (3 - 2 * var(--x)));
+    opacity:calc(var(--ee) * (1 - var(--xx)));transform:translateY(calc((1 - var(--ee) - var(--xx)) * var(--reveal-shift)))}
+  .skill-story .hub{--t:clamp(0, (var(--in, 0) - .25) / .2, 1);--tt:calc(var(--t) * var(--t) * (3 - 2 * var(--t)));
+    opacity:var(--tt);transform:scale(calc(.9 + .1 * var(--tt)))}
+  .skill-story .skill::before{--t:clamp(0, (var(--in, 0) - .4) / .12, 1);transform:scaleY(calc(var(--t) * var(--t) * (3 - 2 * var(--t))));transform-origin:50% 0}
+  .skill-story .skill ul::before{--t:clamp(0, (var(--in, 0) - .5) / .12, 1);transform:scaleX(calc(var(--t) * var(--t) * (3 - 2 * var(--t))))}
+  /* the skills one after another, from .6 to the end, each over .15 */
+  .skill-story .skill li{--t:clamp(0, (var(--in, 0) - .6 - .25 * var(--i) / max(var(--n) - 1, 1)) / .15, 1);--tt:calc(var(--t) * var(--t) * (3 - 2 * var(--t)));
+    opacity:var(--tt);transform:scale(calc(.6 + .4 * var(--tt)));transform-origin:50% calc(-1 * (var(--space-4) + var(--low) * var(--h)))}
 }
 /* where the column can't hold the index beside a group's widest form, the index is a row of ticks above the stage,
    the groups done and the one on filled in */
@@ -364,11 +360,26 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .skill-story .skill-index li.past{background:var(--color-text-muted)}
   .skill-story .skill-index li.on{background:var(--color-text-primary)}
 }
-/* on a phone, a group's skills sit round the lower half of its circle instead, each on a short branch from it: the
-   group is little taller than its circle. main.js sets the spread (--from, --step), the reach (--r) and how far the
+/* in a short window (a phone on its side) the ticks sit closer under the header, leaving the group more room */
+@media screen and (max-width:1023px) and (max-height:540px){
+  .skill-story .skill-stage{padding-top:var(--space-3);row-gap:var(--space-3)}
+}
+/* where Skills has its label column, the stage sits a fifth of the screen higher and a fifth of it further left than
+   centred in its column (--skill-lift, --skill-shift), as far as there's room. Higher by a padding at its foot, so what's
+   centred in the rest, the index and the group, rises with it, but never so far that the tallest group (--tallest, which
+   main.js measures) comes within --space-8 of the header; further left by moving the whole stage, its width kept, over
+   the label column (empty beside it, the label being above) and the margin outside the page's column, but never past
+   the gutter at the screen's edge. */
+@media screen and (min-width:800px){
+  .skill-story .skill-stage{--aside:min(var(--skill-shift), max(0px, (100vw - var(--wrap-max)) / 2) + var(--label-col) + var(--col-gap));
+    margin-left:calc(-1 * var(--aside));margin-right:var(--aside);
+    padding-bottom:clamp(0px, 2 * var(--skill-lift), var(--stage-h) - var(--tallest, 0px) - 2 * var(--space-8))}
+}
+/* on a phone, and in a window too short for the bar's form (a phone on its side), a group's skills sit round the lower
+   half of its circle instead, each on a short branch from it: the group is little taller than its circle. main.js sets the spread (--from, --step), the reach (--r) and how far the
    highest skill rises above the circle's top (--lift). The branch runs from the skill's middle to the group's, and the
    two circles' fills hide all of it but the stretch between them. */
-@media (max-width:799px){
+@media (max-width:799px), (max-height:540px){
   .skills{gap:var(--space-8)}
   .skill{height:var(--ring-h)}
   .skill::before,.skill ul::before{display:none}
@@ -389,7 +400,8 @@ details.inside summary:hover{color:var(--color-text-primary)}
 .contact form{flex:1.3 1 20rem;display:grid;gap:var(--space-4)}
 .field{display:grid;gap:var(--space-2)}
 .field label{font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--color-text-muted)}
-.field input,.field textarea{color:var(--color-text-primary);background:var(--color-bg);border:var(--line) solid var(--color-border-strong);border-radius:var(--radius);padding:var(--space-2) var(--space-4);width:100%}
+.field input,.field textarea{color:var(--color-text-primary);background:var(--color-bg);border:var(--line) solid var(--color-border-strong);border-radius:var(--radius);padding:var(--space-2) var(--space-4);width:100%;
+  transition:border-color var(--duration-fast) var(--ease)}
 .field textarea{min-height:120px;resize:vertical}
 .field input:focus,.field textarea:focus{border-color:var(--color-text-primary)}
 .field [aria-invalid="true"]{border-color:var(--color-danger)}
@@ -400,7 +412,7 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
 
 /* ---- the command palette: the one thing that floats, so the one shadow; in the terminal's type throughout */
 .palette{padding:0;border:var(--line) solid var(--color-border-strong);border-radius:var(--radius);background:var(--color-surface);color:var(--color-text-primary);width:min(560px,calc(100vw - var(--space-8)));box-shadow:var(--shadow-float);margin:12vh auto auto;font:var(--text-sm)/var(--leading-body) var(--font-mono)}
-.palette::backdrop{background:var(--color-scrim);backdrop-filter:blur(2px)}
+.palette::backdrop{background:var(--color-scrim);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}   /* -webkit-: Safari before 18 */
 .palette input{width:100%;border:0;border-bottom:var(--line) solid var(--color-border);background:none;color:var(--color-text-primary);font:var(--text-sm) var(--font-mono);padding:var(--space-4)}
 .palette input:focus{outline:none}
 .palette ul{list-style:none;margin:0;padding:var(--space-2) 0;max-height:min(360px,55vh);overflow:auto}
@@ -438,14 +450,16 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
     background-color var(--duration-fast) var(--ease),border-color var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
 .to-top.show{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 
-/* ---- phones: every control at least 44px each way */
-@media (max-width:799px){
+/* ---- phones, and any touch screen (a phone on its side is wider than 799px): every control at least 44px each way */
+@media (max-width:799px), (pointer:coarse){
   .btn,.chip,.bar nav a,.ls-toggle,.ls-links a,.ls-extra a,details.inside summary,.field input,.palette li,.play{min-height:var(--tap)}
   .btn,.chip{justify-content:center;min-width:var(--tap)}
-  .btn:not(.small) + .btn.small{margin-left:0}   /* the buttons wrap here, so no hairline between the two sets */
-  .btn:not(.small) + .btn.small::before{display:none}
   .ls-links a,.ls-extra a,details.inside summary,.bar nav a{display:inline-flex;align-items:center;justify-content:center;min-width:var(--tap)}
   .palette li{align-items:center}
+}
+@media (max-width:799px){
+  .btn:not(.small) + .btn.small{margin-left:0}   /* the buttons wrap here, so no hairline between the two sets */
+  .btn:not(.small) + .btn.small::before{display:none}
 }
 /* no keyboard on a touch screen, so no talk of shortcuts */
 @media (hover:none) and (pointer:coarse){ .hint{display:none} }

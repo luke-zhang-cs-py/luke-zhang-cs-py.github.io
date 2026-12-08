@@ -27,11 +27,11 @@ jobs:
           python -m coverage report
       # Exits 1 on any failed check. One of them fails unless every line, branch and
       # function of the page's own JavaScript ran; --coverage adds the report below.
-      - name: Browser checks (structure, demos, layout, dark mode, links, privacy, JS coverage)
+      - name: Browser checks (structure, demos, layout, phones, dark mode, links, privacy, JS coverage)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # the commits check reads the GitHub API
         run: |
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps chromium webkit   # webkit: Safari's engine, for the iPhones
           python tests/check_site.py --coverage coverage.html
       - name: Keep the JavaScript coverage report
         if: always()

@@ -316,4 +316,4 @@ def test_the_sites_pages_are_stamped_now():
     tool = load("stamp_assets")
     for name in tool.PAGES:
         html = (ROOT / name).read_text(encoding="utf-8")
-        assert html.count("?v=") >= 3 and tool.stamp(html) == html, name
+        assert html.count("?v=") >= 2 and tool.stamp(html) == html, name   # 404.html: its fonts and tokens

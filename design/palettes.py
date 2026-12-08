@@ -4,7 +4,7 @@ Each palette: a soft, low-chroma dominant hue (bg, surfaces, borders, text all t
 plus ONE accent hue, slightly stronger but still muted. No purple/indigo (OKLCH hue 255-330).
 The one exception is the portfolio: since 2026-12-08 its palette is its owner's template of eight golds (GOLD,
 below), on the projects' lightness ladder: the near-black #19150E as the page, the brightest gold #E3B246 for the one
-accent, the off-white #EFEBE2 for the text, and a warm off-white light theme with the deep gold #7E5D07 as its accent. The random
+accent and the off-white #EFEBE2 for the text; and dark only, with no light theme. The random
 draw still runs for it, so every other repo keeps its palette.
 Prints JSON; writes a swatch preview HTML to argv[1] if given.
 """
@@ -99,9 +99,8 @@ def theme(dh, dc, ah, dark):
 # The portfolio's palette (2026-12-08, its owner's template): eight golds on its projects' lightness ladder, from the
 # near-black page to a warm off-white. Dark theme: the darkest as the page, the next as panels, the third as the
 # hairlines between things, the sixth as a control's edge, the seventh, the brightest gold, as the one accent, and the
-# lightest as the text, each as it stands; secondary text a step under the text, in the page's hue. Light theme: a warm
-# off-white page, the darkest as its ink, the fifth, a deep gold, as its accent and the fourth as a control's edge, as
-# they stand. Errors in a red, which no gold is mistaken for.
+# lightest as the text, each as it stands; secondary text a step under the text, in the page's hue. Dark only:
+# there's no light theme. Errors in a red, which no gold is mistaken for.
 GOLD = {"swatches": ["#19150E", "#252016", "#3C3426", "#5E5135", "#7E5D07", "#A5802B", "#E3B246", "#EFEBE2"]}
 
 def rgbof(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
@@ -126,30 +125,20 @@ def oklch_of(rgb):
     B = 0.025_904_037_1 * l + 0.782_771_766_2 * m - 0.808_675_766_0 * s
     return L, math.hypot(A, B), math.degrees(math.atan2(B, A)) % 360
 
-def owner_theme(dark):
-    """The portfolio's tokens: page, surface, text, muted, border, accent, and the three that make them usable (a
-    control's edge at 3:1, text on the accent, an error colour). A swatch used as it stands must pass as it stands."""
+def owner_theme():
+    """The portfolio's tokens, dark (it has no light theme): page, surface, text, muted, border, accent, and the three
+    that make them usable (a control's edge at 3:1, text on the accent, an error colour). A swatch used as it stands
+    must pass as it stands."""
     S = [rgbof(h) for h in GOLD["swatches"]]
     ph = oklch_of(S[0])[2]
-    if dark:
-        bg, surface, border = S[0], S[1], S[2]
-        grounds = [bg, surface]
-        text = need(S[7], grounds, 12.0, "the lightest as text")
-        muted = fit(0.62, 0.02, ph, grounds, 6.0, +0.01)   # a step under the text, so the lede's light-up shows
-        bstrong = need(S[5], grounds, 3.0, "the sixth as a control's edge")
-        accent = need(S[6], grounds, 4.5, "the brightest gold as the accent")
-        on = need(bg, [accent], 4.5, "the page on the gold")
-        danger = fit(0.70, 0.14, 27, grounds, 4.5, +0.01)
-    else:
-        bg = oklch_to_rgb(0.975, 0.008, ph); surface = (255, 255, 255)
-        grounds = [bg, surface]
-        text = need(S[0], grounds, 12.0, "the darkest as ink")
-        muted = fit(0.50, 0.02, ph, grounds, 6.0, -0.01)
-        border = oklch_to_rgb(0.905, 0.012, ph)
-        bstrong = need(S[3], grounds, 3.0, "the fourth as a control's edge")
-        accent = need(S[4], grounds, 4.5, "the deep gold as the accent")
-        on = need(surface, [accent], 4.5, "white on the deep gold")
-        danger = fit(0.52, 0.16, 27, grounds, 4.5, -0.01)
+    bg, surface, border = S[0], S[1], S[2]
+    grounds = [bg, surface]
+    text = need(S[7], grounds, 12.0, "the lightest as text")
+    muted = fit(0.62, 0.02, ph, grounds, 6.0, +0.01)   # a step under the text, so the lede's light-up shows
+    bstrong = need(S[5], grounds, 3.0, "the sixth as a control's edge")
+    accent = need(S[6], grounds, 4.5, "the brightest gold as the accent")
+    on = need(bg, [accent], 4.5, "the page on the gold")
+    danger = fit(0.70, 0.14, 27, grounds, 4.5, +0.01)
     names = ["bg", "surface", "border", "border-strong", "text-primary", "text-muted", "accent", "text-on-accent", "danger"]
     vals = [bg, surface, border, bstrong, text, muted, accent, on, danger]
     out = {"--color-" + n: hexof(v) for n, v in zip(names, vals)}
@@ -173,16 +162,16 @@ for repo, (dname, dh, dc) in zip(REPOS, doms):
                     "dark": theme(dh, dc, ah, True), "light": theme(dh, dc, ah, False)}
 # the portfolio's draw above is spent but not used: its palette is the one its owner chose
 result["portfolio"] = {"dominant": "the owner's eight golds (chosen)", "accent": "its brightest gold (chosen)", "fixed": GOLD,
-                       "dark": owner_theme(True), "light": owner_theme(False)}
+                       "dark": owner_theme()}
 print(json.dumps(result, indent=1))
 
 if len(sys.argv) > 1:
     rows = []
     for repo, p in result.items():
-        for mode in ("dark", "light"):
+        for mode in [m for m in ("dark", "light") if m in p]:   # the portfolio: dark only
             t = p[mode]
             rows.append(f"""<section style="background:{t['--color-bg']};color:{t['--color-text-primary']};padding:24px 32px">
-<p style="font:600 13px 'IBM Plex Mono',monospace;color:{t['--color-text-subtle']};margin:0">{repo} · {mode} · {p['dominant']} + {p['accent']}</p>
+<p style="font:600 13px 'IBM Plex Mono',monospace;color:{t.get('--color-text-subtle', t['--color-text-muted'])};margin:0">{repo} · {mode} · {p['dominant']} + {p['accent']}</p>
 <h2 style="font:800 48px/1 'Bricolage Grotesque',sans-serif;margin:8px 0">{repo}</h2>
 <p style="font:400 16px 'IBM Plex Sans',sans-serif;color:{t['--color-text-muted']};margin:0 0 16px">Muted text on the dominant ground. <a style="color:{t['--color-accent']}">An accent link</a>.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap">""" + "".join(

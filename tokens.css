@@ -1,11 +1,9 @@
 /* tokens.css -- design tokens for luke-zhang-cs-py.github.io. Load before styles.css.
 
-   1. Theme-independent tokens (type, spacing, layout, shape, motion) live on :root.
-   2. Colour tokens live in one block per theme, keyed on a class on <html>. The class is in the markup (dark), and
-      theme.js swaps it before first paint for a visitor whose system is light or who chose a theme.
+   1. Type, spacing, layout, shape and motion tokens live on :root.
+   2. The colour tokens live in one block, dark: the site has no light theme, and follows no system setting.
    3. Components (styles.css) read these tokens only, never a raw value.
-   To add a theme: copy a theme block, rename it .theme-<name>, set every token in it, and add <name> to THEMES in
-   main.js; tests/check_site.py checks the new theme's pairings for WCAG AA. */
+   tests/check_site.py checks every colour pairing for WCAG AA. */
 :root{
   /* ---- type. Space Grotesk for headings and text (drawn from Space Mono, so it shares the terminal's shapes
      without being monospaced); IBM Plex Mono only where the terminal belongs: the status prompt, the command palette,
@@ -64,27 +62,29 @@
   /* ---- motion */
   --ease:cubic-bezier(.2,.7,.2,1);
   --duration-fast:180ms;   /* hovers */
-  --duration:.3s;          /* the theme cross-fade */
+  --duration:.3s;          /* a story's step, a Skills group and Back to top, coming and going */
   --duration-slow:.6s;     /* reveals and the story's stills */
   --reveal-shift:24px; --reveal-stagger:80ms;   /* scroll reveal: how far a piece rises, the gap between pieces */
   --progress-h:3px;        /* the reading-progress bar across the top */
   --parallax-max:72px;     /* the hero's dot grid drifts at half the scroll speed, this far at most */
-  --float-max:10px;        /* how far a skill's circle drifts with the scroll, at most */
   /* the Skills story: the pinned stage (the window below the header), how far the page scrolls for each group, the
-     index's column beside the stage, and the wait between one part of a group growing out and the next */
-  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --story-step:60svh; --skill-step:50svh; --index-w:15rem; --grow-step:120ms;
+     index's column beside the stage, and how long its drawing takes to play from one group to the next (main.js) */
+  --stage-h:calc(100svh - var(--bar-h)); --about-scene:80svh; --story-step:60svh; --skill-step:50svh; --index-w:15rem; --skill-play:2400ms;
+  /* and from 800px, how much higher and further left than centred in its column the Skills stage sits: a fifth of the
+     screen each way, as far as there's room (styles.css) */
+  --skill-lift:20svh; --skill-shift:20vw;
   --hover-intent:200ms;    /* how long the pointer rests on a project row before it opens */
 }
-/* on a phone the Skills circles are smaller, the skills' names in --text-xs: their longest word still on a line of its
-   own, with room to spare; and the branches shorter, so that five go round a circle in a 328px column */
-@media (max-width:799px){ :root{--hub:136px;--bubble:100px;--branch:var(--space-3)} }
+/* on a phone, and in a short window (a phone on its side), the Skills circles are smaller, the skills' names in
+   --text-xs: their longest word still on a line of its own, with room to spare; and the branches shorter, so that five
+   go round a circle in a 328px column */
+@media (max-width:799px), (max-height:540px){ :root{--hub:136px;--bubble:100px;--branch:var(--space-3)} }
 
-/* ---- themes. :where(:root) has no specificity, so it is only the fallback for an <html> carrying no theme class or
-   an unknown one; any .theme-* block wins over it. The colours are design/palettes.json's "portfolio": its owner's
-   template of eight golds. Dark: the near-black #19150E as the page, the next as panels, the third as hairlines, the
-   sixth as a control's edge, the brightest gold as the one accent (links, focus rings and the active nav item, nothing
-   else) and the off-white as the text, each as it stands. Light: a warm off-white page, #19150E as its ink, and the
-   deep gold #7E5D07 as its accent. */
+/* ---- colours. The page is dark, always, whatever the visitor's system prefers: there's no light theme. Both the
+   class in the markup and :where(:root) put these on, so a page without the class is dark too. They are
+   design/palettes.json's "portfolio": its owner's template of eight golds. The near-black #19150E as the page, the
+   next as panels, the third as hairlines, the sixth as a control's edge, the brightest gold as the one accent (links,
+   focus rings and the active nav item, nothing else) and the off-white as the text, each as it stands. */
 :where(:root),.theme-dark{
   color-scheme:dark;
   --color-bg:#19150E;   /* the page: the template's darkest */
@@ -98,20 +98,4 @@
   --color-danger:#E8796E;
   --color-scrim:rgba(10,8,5,.6);    /* behind the palette dialog: the page, darker */
   --shadow-float:0 2px 4px rgba(0,0,0,.35),0 26px 48px -20px rgba(0,0,0,.8);   /* only what floats: the palette */
-  --icon-moon:none; --icon-sun:inline;   /* the toggle shows where it will take you */
-}
-.theme-light{
-  color-scheme:light;
-  --color-bg:#F9F6F1;
-  --color-surface:#FFFFFF;
-  --color-border:#E4DFD7;
-  --color-border-strong:#5E5135;
-  --color-text-primary:#19150E;
-  --color-text-muted:#635D51;
-  --color-accent:#7E5D07;
-  --color-text-on-accent:#FFFFFF;
-  --color-danger:#B33832;
-  --color-scrim:rgba(25,21,14,.45);
-  --shadow-float:0 2px 4px rgba(25,21,14,.08),0 22px 44px -18px rgba(25,21,14,.3);
-  --icon-moon:inline; --icon-sun:none;
 }

@@ -225,10 +225,6 @@ var SKILLS = [
   ['Testing and tooling', ['pytest', 'Playwright', 'GitHub Actions', 'Coverage', 'Web Workers']]
 ];
 
-// The themes the toggle steps through, in order. Each needs a .theme-<name> block in tokens.css;
-// the first is the default, and must match the class written on <html>.
-var THEMES = ['dark', 'light'];
-
 // ======================================================================
 // RENDERING. The layout below turns the content above into the page.
 // ======================================================================
@@ -563,6 +559,12 @@ var THEMES = ['dark', 'light'];
       skillTrees[i].style.setProperty('--from', -wide + 'rad');
       skillTrees[i].style.setProperty('--step', 2 * wide / gaps + 'rad');
     });
+    // the tallest group, so that the stage, raised on a wide screen, never lifts it under the header (styles.css); and
+    // in a window too short for it even so (a phone on its side), how far every group shrinks to fit the stage's room
+    // for it, --space-4 clear above and below
+    var tallest = Math.max.apply(null, skillTrees.map(function (t) { return t.offsetHeight; }));
+    skillTrack.style.setProperty('--tallest', tallest + 'px');
+    skillTrack.style.setProperty('--fit', Math.min(1, ($('skillList').clientHeight - 2 * cssPx('--space-4')) / tallest).toFixed(3));
   }
   hangSkills();
   window.addEventListener('resize', hangSkills);
@@ -579,34 +581,6 @@ var THEMES = ['dark', 'light'];
       play.addEventListener('click', function () { still.remove(); img.hidden = false; play.hidden = true; });
     });
   }
-
-  // ---- theme: a class on <html>. theme.js put on the visitor's saved choice, or their system's setting; until they
-  // pick one, a change to the system's setting is followed here too. The button steps through THEMES in order; each
-  // name needs a matching .theme-<name> block in tokens.css, and the first is the one written into the markup.
-  var themeBtn = $('themeBtn');
-  var systemLight = window.matchMedia('(prefers-color-scheme: light)');
-  var picked = root.hasAttribute('data-picked');
-  function systemTheme() { return systemLight.matches ? 'light' : 'dark'; }
-  // a saved theme that no longer exists falls back to the system's
-  var theme = THEMES.filter(function (t) { return root.classList.contains('theme-' + t); })[0] || systemTheme();
-  function nextTheme() { return THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; }
-  function applyTheme(name) {
-    root.className = root.className.replace(/(^|\s)theme-\S+/g, '').trim() + ' theme-' + name;
-    theme = name;
-    themeBtn.setAttribute('aria-label', 'Switch to ' + nextTheme() + ' theme');
-    // the browser's own toolbar colour follows the page
-    var bg = getComputedStyle(root).getPropertyValue('--color-bg').trim();
-    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = bg; });
-  }
-  function toggleTheme() {
-    var next = nextTheme();
-    picked = true;
-    try { localStorage.setItem('theme', next); } catch (e) { /* not remembered past this visit */ }
-    applyTheme(next);
-  }
-  applyTheme(theme);   // also drops a saved theme that no longer exists
-  themeBtn.addEventListener('click', toggleTheme);
-  systemLight.addEventListener('change', function () { if (!picked) applyTheme(systemTheme()); });
 
   // ---- contact: a front-end-only form that hands a finished email to the visitor's mail app
   var form = $('contactForm'), formStatus = $('formStatus');
@@ -655,7 +629,6 @@ var THEMES = ['dark', 'light'];
   }), PROJECTS.map(function (p) {
     return { label: 'Open the ' + p.title + ' demo', hint: 'live demo', keywords: p.tags.join(' '), run: function () { window.location.href = p.demo; } };
   }), [
-    { label: 'Switch theme', hint: 'command', keywords: 'dark light mode', run: toggleTheme },
     { label: 'Copy my email address', hint: 'command', keywords: 'contact mail', run: function () {
         if (navigator.clipboard) navigator.clipboard.writeText(PROFILE.email).catch(function () {});
         formStatus.dataset.kind = 'ok'; formStatus.textContent = 'Copied ' + PROFILE.email + '.'; } },
@@ -786,28 +759,46 @@ var THEMES = ['dark', 'light'];
     });
   }
 
-  // ---- the Skills story: how far the pinned stage has come down its track, in groups (0 at the top, one more for
-  // each --skill-step scrolled). The group it has reached is shown, marked in the index with the ones before it, and its
-  // skills drift (--float, styles.css) from -1 at the start of its step to 1 at the end, so the stage never sits still
-  // while the page moves. None is shown until the stage's middle has risen into the window (ARRIVE of the way down),
-  // so the first group arrives in view, under the heading (where the nav's Skills link lands), rather than unseen. The classes change only when the
-  // group does, so an arriving group's animation isn't restarted. With reduced motion there's no story: every group is
-  // drawn at once, and still.
+  // ---- the Skills story. The scroll picks the group: how far the pinned stage has come down its track, in groups (one
+  // more for each --skill-step scrolled), none until the stage's middle has risen into the window (ARRIVE of the way
+  // down), so the first group arrives in view, under the heading (where the nav's Skills link lands), rather than
+  // unseen. The index marks it, and the ones before it, at once. The drawing doesn't follow the scroll: it plays its way
+  // to the group picked, in time, a --skill-play for each change. `played` is where it has got to, in groups (-1: none
+  // yet; 2: the third, all there; 2.5: half-way from the third to the fourth), and styles.css draws every group from it
+  // (--in, --out). So a scroll back turns it round wherever it is, and the same animation plays backwards; and a scroll
+  // on past the next group skips the rest of the change playing (and any in between): the drawing jumps to the group
+  // before the one picked, all there, and plays only the last change. With reduced motion there's no story: every
+  // group is drawn at once, and still.
   if (!reducedMotion) {
-    var skillStage = $('skillStage'), marks = [].slice.call($('skillIndex').children), shown = -1, ARRIVE = 0.95;
+    var skillStage = $('skillStage'), marks = [].slice.call($('skillIndex').children), ARRIVE = 0.95;
+    var picked = -1, played = -1, playing = false, playedAt = 0;
+    var drawSkills = function () {
+      skillTrees.forEach(function (tree, i) {
+        tree.style.setProperty('--in', Math.min(Math.max(played - i + 1, 0), 1).toFixed(4));
+        tree.style.setProperty('--out', Math.min(Math.max(played - i, 0), 1).toFixed(4));
+      });
+    };
+    // a frame of the drawing: on toward the group picked by the time since the last, until it's there
+    var playSkills = function () {
+      var now = performance.now(), by = (now - playedAt) / parseFloat(getComputedStyle(root).getPropertyValue('--skill-play'));
+      playedAt = now;
+      played = picked > played ? Math.min(played + by, picked) : Math.max(played - by, picked);
+      drawSkills();
+      playing = played !== picked;
+      if (playing) requestAnimationFrame(playSkills);
+    };
     onFrame.push(function () {
       var travel = Math.max(skillTrack.offsetHeight - skillStage.offsetHeight, 1), at = skillStage.getBoundingClientRect();
       var p = Math.min(Math.max((at.top - skillTrack.getBoundingClientRect().top) / travel, 0), 1) * skillTrees.length;
       var k = at.top + at.height / 2 < window.innerHeight * ARRIVE ? Math.min(Math.floor(p), skillTrees.length - 1) : -1;
-      if (k !== shown) {
-        shown = k;
-        skillTrees.concat(marks).forEach(function (el, i) {
-          var j = i % skillTrees.length;
-          el.classList.toggle('on', j === k);
-          el.classList.toggle('past', j < k);
-        });
+      if (k === picked) return;
+      picked = k;
+      marks.forEach(function (m, i) { m.classList.toggle('on', i === k); m.classList.toggle('past', i < k); });
+      if (Math.abs(picked - played) > 1) { played = picked - Math.sign(picked - played); drawSkills(); }
+      if (!playing) {
+        playing = true; playedAt = performance.now();
+        requestAnimationFrame(playSkills);
       }
-      if (k > -1) skillTrees[k].style.setProperty('--float', (2 * Math.min(p - k, 1) - 1).toFixed(3));
     });
   }
 

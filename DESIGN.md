@@ -54,17 +54,16 @@ lightness ladder (`GOLD` in `design/palettes.py`): `#19150E`, `#252016`, `#3C342
 `#E3B246`, `#EFEBE2`. Dark: the near-black `#19150E` as the page, `#252016` for panels, `#3C3426` for the hairlines
 between things, `#A5802B` for a control's edge, **one** accent, the brightest gold `#E3B246`, on links, focus rings and
 the active nav item only, and the off-white `#EFEBE2` as the text, with a muted tone a step under it for secondary
-text. Its light theme is a warm off-white with `#19150E` as its text, `#5E5135` for a control's edge, and the deep gold
-`#7E5D07` as its accent. Each swatch is used as it stands; every one passes where it's used. Errors are a red, which no
+text. It has no light theme: the page is dark, whatever the visitor's
+system prefers. Each swatch it uses is used as it stands; every one passes where it's used. Errors are a red, which no
 gold is mistaken for. See "The portfolio" below.
 
 The project repos' pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) and switch to light
-with the toggle. The portfolio follows the visitor's system setting until they pick a theme (its markup still says
-dark, for a visit with no JavaScript).
+with the toggle. The portfolio is dark only: it has no toggle, and a light system setting changes nothing.
 
 | Repo | Dominant | Accent | Dark bg | Dark text | Dark accent | Light bg | Light text | Light accent |
 |---|---|---|---|---|---|---|---|---|
-| portfolio | its owner's golds (chosen) | the brightest gold (chosen) | `#19150E` | `#EFEBE2` | `#E3B246` | `#F9F6F1` | `#19150E` | `#7E5D07` |
+| portfolio | its owner's golds (chosen) | the brightest gold (chosen) | `#19150E` | `#EFEBE2` | `#E3B246` | (dark only) | | |
 | Toronto Transit | sage | cornflower | `#131C13` | `#E3EAE3` | `#83B7E4` | `#F1F8F1` | `#202920` | `#3B6E97` |
 | Almanac | slate | fern | `#101B21` | `#E1E9EE` | `#95BF8B` | `#EFF7FC` | `#1E282E` | `#4E7545` |
 | Wallet | olive | rust | `#1B1A0F` | `#E9E8E0` | `#DFA084` | `#F7F6EE` | `#28271D` | `#91583E` |
@@ -80,14 +79,15 @@ dark, for a visit with no JavaScript).
 - The token contract is unchanged: `--color-bg/surface/surface-subtle/border/border-strong/text-primary/text-muted/`
   `text-subtle/accent/accent-hover/accent-subtle/text-on-accent/danger`, in `:where(:root),.theme-dark{}` and
   `.theme-light{}`. The portfolio uses a smaller set: `bg/surface/border/border-strong/text-primary/text-muted/accent/`
-  `text-on-accent/danger`.
+  `text-on-accent/danger`, in its dark block alone.
 - A repo's extra tokens (status tags, tracks, chart series, board colours) are derived from its own dominant and accent
   and stay muted. Use the dominant's hue for neutrals; status colours keep their meaning (green ok, amber warn, red
   danger) at low chroma.
-- **WCAG AA in both themes, no exceptions:** text needs 4.5:1 against every surface it sits on, and borders on
+- **WCAG AA in every theme, no exceptions:** text needs 4.5:1 against every surface it sits on, and borders on
   controls, focus rings and meaningful graphics need 3:1. The generator checks the core set; each repo's theme tests
   check the rest.
-- The localStorage key stays `'theme'` on every page. They all share one origin, so one choice carries across the site.
+- The localStorage key stays `'theme'` on every project's page. They all share one origin, so one choice carries across
+  them. The portfolio, dark only, neither reads nor sets it.
 
 ## Space
 
@@ -132,17 +132,17 @@ for the portfolio alone.
   Enter, or (on a desktop) the pointer resting on a row for 200ms opens it on its screenshot and two more sentences; one
   the pointer opened closes when it leaves unless it was clicked. On a phone each row stacks instead of squeezing.
 - **Details.** Links underlined a little below the text, thickening on hover; focus rings in the accent; controls at
-  least 44px each way on a phone; hovers that change in 180ms, and at once with reduced motion; every project screenshot
+  least 44px each way on a phone or any touch screen (a phone on its side is wider than 799px); hovers that change in 180ms, and at once with reduced motion; every project screenshot
   and still in the same 16:10 frame, hairline and radius.
 - **Motion** follows the scroll and never plays on its own (the cursor's blink aside, and the name typed in once as the
   page loads: at its place a prompt types `cat luke-zhang.txt`, then the name prints a letter at a time; at once with
   reduced motion, or a load at a section): sections ease in once, the
   progress bar fills, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the
   sentence lights up word by word (from the muted tone to the text colour, AA at every step), the About story steps
-  through its focus areas, each arriving its own way, and the Skills story steps a group at a time, each skill drifting a little through
-  its group's step. Reduced motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
+  through its focus areas, each arriving its own way, and the Skills story plays from one group to the next, in time, as the scroll picks
+  them. Reduced motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
 - **About** opens on the photo, a circle (340px across, 160px on a phone; never past its own 360px) at the start of
-  the who-am-I text, which wraps round its curve and on under it. With motion, on a wide screen, it's a scene: the
+  the who-am-I text, which wraps round its curve and on under it. With motion, on a wide screen at least 640px tall, it's a scene: the
   stage pins under the header for `--about-scene` of scrolling, the photo starts half as large again in the middle of
   the window and settles into its place in the first fifth; then, for most of the scroll, the words come in round it
   one after another, each dropping into its place from a little above, the button last. The whole of it turns over, round its upright axis, by "See all my projects" at the foot of the text,
@@ -150,23 +150,30 @@ for the portfolio alone.
   to a row (two on a phone); the GIFs load only once it's first turned, and "Back to me" turns it back. With reduced
   motion there's no scene, it turns at once and the demos wait for one Play button. Then the story of its focus areas: a step each, its name a title centred over a 560px still from
   the project behind it, the things it covers set in the margins either side of the still (under it on a phone) and
-  where they're seen below. With motion, on a wide screen, it pins under the header for `--story-step` of scrolling per
+  where they're seen below. With motion, on a wide screen at least 640px tall, it pins under the header for `--story-step` of scrolling per
   step and shows one at a time, each arriving by a different transition from the step before (fade, slide, rise, iris,
   wipe, turn, blur, in turn); otherwise the steps follow one another. **Skills** are drawn, with nothing to open: each group is a
   176px circle holding its name alone (no count), and its skills hang below it in 112px circles (sized for the
   longest word in mono; a longer one gets a soft hyphen). The branches are hairlines in the strong border tone: a trunk
   from the circle's foot to a bar, then a drop from the bar to each skill. The skills alternate high and low so that
   neighbours can share width without touching (three across, two below them in the gaps), spaced from the column's
-  width. Two groups share a row where the column fits two, otherwise one. On a phone (below 800px) the circles are
+  width. Two groups share a row where the column fits two, otherwise one. On a phone (below 800px), and in a window under 540px tall (a phone
+  on its side), the circles are
   smaller (136px and 100px, the skills' names at 13px, the groups' at 17px), and each group's skills sit round the lower
   half of its circle on short branches instead of hanging from a bar, going up the circle's sides where the column is
-  narrow, so a group is little taller than its circle. With motion, Skills is a story: its stage pins under the
+  narrow, so a group is little taller than its circle. Where even that is taller than the stage has room
+  for, every group shrinks to fit (`--fit`, from main.js). With motion, Skills is a story: its stage pins under the
   header and the scroll steps it through the groups one at a time, half a window (`--skill-step`) for each, the first
   arriving once the stage is well up the window. Beside the stage an index of the groups marks the one on (bold, the
-  text colour); below 1,024px the index is a row of ticks above it, the ones done in the muted tone. A group arrives
-  from below (from above, scrolling back): its circle, then its trunk and bar, then its skills growing out along their
-  branches one after another, 80ms apart; the one leaving goes quicker, all at once. Through its step each skill drifts
-  with the scroll, by its own share of 10px. With reduced motion every group is drawn at once, still.
+  text colour); below 1,024px the index is a row of ticks above it, the ones done in the muted tone. From 800px the stage
+  sits a fifth of the screen higher and a fifth of it further left than centred in its column (`--skill-lift`,
+  `--skill-shift`), as far as there's room: the tallest group never within 32px of the header, the stage never past
+  the gutter at the screen's edge. The scroll only picks the
+  group; the drawing plays there in time, a `--skill-play` (2.4s) for each change: the group leaving rises and fades
+  over the first third, all at once, and the one arriving rises into place, then its circle, its trunk and bar, and its
+  skills growing out along their branches one after another, each part eased. A scroll back plays the same change
+  backwards, turning round wherever it has got to; a scroll on past the next group skips the rest of the change playing,
+  so only the last plays. Within a step the scroll changes nothing in the drawing. With reduced motion every group is drawn at once, still.
   On paper each group is laid flat as its name and a plain list.
 
 ## Components to reuse
@@ -176,7 +183,7 @@ These are the real shared pieces. Reuse them instead of hand-rolling new ones.
 | Piece | Where | Notes |
 |---|---|---|
 | Theme tokens | `tokens.css` (portfolio), `static/css/*.css` + `docs/app/**.css` (apps), `css/app.css` (Chess) | The two blocks above; each page has a `THEMES` list |
-| Theme toggle | `theme.js` + `.icon-btn` with `.sun` / `.moon` (portfolio); each repo's own `theme.js` | Saves to `'theme'`; the markup default is dark (the portfolio follows the system until a pick) |
+| Theme toggle | each repo's own `theme.js` (the portfolio has none: it's dark only) | Saves to `'theme'`; the markup default is dark |
 | Write-up page | `docs/index.html` in seven repos | Same structure in every copy, with each repo's own palette |
 | Type | `design/fonts.css` + `design/fonts/` | Copy alongside the CSS that uses it |
 | Palette source | `design/palettes.py` → `design/palettes.json` | The only place palette values come from |

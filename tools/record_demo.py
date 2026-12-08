@@ -27,10 +27,10 @@ TYPE_FRAMES, TYPE_MS = 8, 160
 CARD_FRAMES, CARD_MS = 3, 450
 ROWS_OPENED = ("#ipo", "#faces")   # the rows of the projects listing the recording opens, in page order
 # Skills is a story: after its heading, its first group arriving under it, the steps the recording glides to (0 is the
-# first group's), half-way through each; every arrival caught growing in, GROW_FRAMES frames GROW_MS apart, then once
-# it has settled (the last skill starts 680 ms in and takes --duration-slow)
+# first group's), half-way through each; every arrival caught as it plays, GROW_FRAMES frames GROW_MS apart (the
+# change's --skill-play, 2.4 s, in all), then once it has settled
 SKILL_STEPS = (1, 2, 3)
-GROW_FRAMES, GROW_MS = 4, 220
+GROW_FRAMES, GROW_MS = 6, 400
 
 
 def parse_args(argv):
@@ -145,7 +145,7 @@ def record(url):
 
 def save(frames, out):
     out.parent.mkdir(exist_ok=True)
-    # each frame its own palette: light mode, dark mode and eight different demo GIFs share none
+    # each frame its own palette: the page and eight different demo GIFs share none
     pal = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for f, _ in frames]
     pal[0].save(out, save_all=True, append_images=pal[1:], duration=[ms for _, ms in frames], loop=0, optimize=True)
     print(f"wrote {out} ({out.stat().st_size // 1024} KB, {len(frames)} frames, {sum(ms for _, ms in frames) / 1000:.1f} s)")
