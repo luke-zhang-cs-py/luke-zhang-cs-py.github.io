@@ -11,12 +11,12 @@ Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> on the site to jump anywhere.
 
 ### ▶ [Open the portfolio →](https://luke-zhang-cs-py.github.io/)
 
-![Scrolling the portfolio, dark throughout: the hero, its prompt typing cat luke-zhang.txt and the name printing a letter at a time, then the title; About, the round photo settling into place as the text flows in around it, then the whole intro turning over to every project running and back; its story a step at a time, each focus area's title over a centred still with its points beside it; Toronto Transit featured at full width with its demo playing; the projects listing, where the IPO bot's row and then face recognition's open on their demos; Skills as a trail map, its dashed pencil trail drawn down to Languages, its circle drawn round and its name typed in, its five skills fanned out round it, then Backend and APIs, Databases and Data and ML drawn in turn as the scroll reaches each, zig-zagging down the page; then contact](docs/demo.gif)
+![Scrolling the portfolio, dark throughout: the hero, its prompt typing cat luke-zhang.txt and the name printing a letter at a time, then the title; About, the round photo settling into place as the text flows in around it, then the whole intro turning over to every project running and back; its story a step at a time, each focus area's title over a centred still with its points beside it; Toronto Transit featured at full width with its demo playing; the projects listing, where the IPO bot's row and then face recognition's open on their demos; Skills as a trail map, its dashed pencil trail drawn down to Languages, a flower, its gold centre filling as its ring is drawn and its name typed in, its five skills all round it, then Backend and APIs, Databases and Data and ML drawn in turn as the scroll reaches each, zig-zagging down the page; then contact](docs/demo.gif)
 
 *Above: the live site, top to bottom. The name types itself in, About's photo settles into place as its
 text flows in around it and the whole intro turns over to every project running and its story steps through each focus
-area, the featured project's demo plays, two rows of the listing open on theirs, and Skills, a trail map, draws each stop
-in as the scroll reaches it. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
+area, the featured project's demo plays, two rows of the listing open on theirs, and Skills, a trail map of gold-centred
+flowers, draws each in as the scroll reaches it. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
 
 If `github.io` is blocked on your network (some university wifi is), open [`index.html`](index.html) locally instead.
 
