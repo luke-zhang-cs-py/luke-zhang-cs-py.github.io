@@ -214,7 +214,7 @@ def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     # the name typed in; the intro; About and each of its steps; the featured project's demo; each row opened on its
     # demo; Skills, then each step of its story; and the end. Each stop is a glide (frames by kind) and its dwell.
     g, rows = rec.GLIDE, len(rec.ROWS_OPENED)
-    assert len(frames) == (rec.TYPE_FRAMES + 1 + g["section"] + 1 + FakePage.STEPS * (g["step"] + 1) + g["section"] + rec.DEMO_FRAMES
+    assert len(frames) == (rec.TYPE_FRAMES + 1 + g["section"] + 1 + rec.CARD_FRAMES + FakePage.STEPS * (g["step"] + 1) + g["section"] + rec.DEMO_FRAMES
                            + rows * (g["step"] + rec.DEMO_FRAMES) + g["section"] + 1
                            + rec.GROW_FRAMES + len(rec.SKILL_STEPS) * (g["step"] + rec.GROW_FRAMES + 1) + g["section"] + 1)
     # every image asked to load before the wait for them
@@ -225,7 +225,9 @@ def test_record_walks_the_page_in_dark_mode_and_waits_for_every_gif(fakes):
     # heading, then each step of its story, half-way through, in order; and every arrival caught growing in
     steps = [e[1] for e in fakes if e[0] == "evaluate" and e[1].startswith("(e => ")]
     assert [s.split("'")[-2] for s in steps] == [".step:nth-child(%d)" % i for i in range(1, FakePage.STEPS + 1)]
-    assert [e[1] for e in fakes if e[0] == "click"] == ["%s .ls-toggle" % r for r in rec.ROWS_OPENED for _ in "oc"]
+    # the card turned and back to load its GIFs, then on camera; the rows opened and closed
+    assert [e[1] for e in fakes if e[0] == "click"] == ["#flipCard"] * 4 + ["%s .ls-toggle" % r for r in rec.ROWS_OPENED for _ in "oc"]
+    assert any(e[0] == "wait_for_function" and ".card-demos img" in e[1] and e[2] == 90000 for e in fakes)
     assert any("#skillsTitle" in e[1] for e in fakes if e[0] == "evaluate")
     story = [float(re.search(r"\* ([\d.]+) / ", e[1]).group(1)) for e in fakes if e[0] == "evaluate" and e[1].startswith("(track => ")]
     assert story == [k + .5 for k in rec.SKILL_STEPS]

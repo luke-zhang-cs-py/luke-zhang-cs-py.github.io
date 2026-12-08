@@ -340,11 +340,39 @@ var THEMES = ['dark', 'light'];
   // sits above). Then a scroll story, one step per focus area with a still from the project behind it. Each step
   // carries its own still (shown above it on phones); on wide screens those hide and one pinned column beside the
   // steps shows the still of the step at the middle of the screen (watched below).
-  $('intro').innerHTML = '<figure class="avatar" id="avatar" aria-label="Photo of ' + esc(PROFILE.name) + '">' + (PROFILE.photo
-      ? '<img src="' + esc(PROFILE.photo) + '" alt="' + esc(PROFILE.name) + '">' : '<span aria-hidden="true">' + esc(PROFILE.initials) + '</span>') + '</figure>' +
+  // The photo is a card: its button below it, or a click on it, turns it over to every project's demo, running.
+  $('intro').innerHTML = '<div class="card-wrap"><figure class="avatar card" id="avatar" aria-label="Photo of ' + esc(PROFILE.name) + '"><div class="card-inner">' +
+      '<div class="card-face card-front">' + (PROFILE.photo
+      ? '<img src="' + esc(PROFILE.photo) + '" alt="' + esc(PROFILE.name) + '">' : '<span aria-hidden="true">' + esc(PROFILE.initials) + '</span>') + '</div>' +
+      '<div class="card-face card-back" inert></div></div></figure>' +
+      '<button class="btn small flip" id="flipCard" type="button" aria-controls="avatar">See my projects running</button></div>' +
     '<div class="intro-text"><div class="who" id="who"><b>' + esc(PROFILE.name) + '</b><span>' + esc(PROFILE.program) + '</span><span>' +
       esc(PROFILE.school) + '</span>' + (PROFILE.status ? '<span class="open">' + esc(PROFILE.status) + '</span>' : '') + '</div>' +
       PROFILE.bio.slice(0, 2).map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>';
+  // The card's back: each project's demo GIF, titled, two to a row; built on the first turn, so the GIFs load only
+  // when asked for. With reduced motion none plays by itself (each <picture> picks a blank still), and one button plays
+  // them all. Whichever face is away is inert, so the keyboard and screen readers have only the one showing.
+  var card = $('avatar'), flipBtn = $('flipCard'), cardFront = card.querySelector('.card-front'), cardBack = card.querySelector('.card-back');
+  function turnCard() {
+    var over = card.classList.toggle('flipped');
+    if (!cardBack.firstChild) {
+      cardBack.innerHTML = '<ul class="card-demos" aria-label="Every project, running">' + PROJECTS.map(function (p) {
+        return '<li><picture><source media="(prefers-reduced-motion: reduce)" srcset="' + STILL + '"><img src="' + esc(p.gif.src) + '" width="' + p.gif.w +
+          '" height="' + p.gif.h + '" alt="' + esc(p.gif.alt) + '"></picture><span>' + esc(p.title) + '</span></li>';
+      }).join('') + '</ul>' + (reducedMotion ? '<button class="btn small card-play" type="button">▶ Play the demos</button>' : '');
+      var play = cardBack.querySelector('.card-play');
+      if (play) play.addEventListener('click', function (e) {
+        e.stopPropagation();   // a press on Play isn't a click to turn the card back
+        cardBack.querySelectorAll('source').forEach(function (s) { s.remove(); });
+        play.remove();
+      });
+    }
+    cardBack.inert = !over;
+    cardFront.inert = over;
+    flipBtn.textContent = over ? 'Back to my photo' : 'See my projects running';
+  }
+  flipBtn.addEventListener('click', turnCard);
+  card.addEventListener('click', turnCard);
   var steps = PROFILE.focus.map(function (f) {
     var p = PROJECTS.filter(function (x) { return x.id === f[2]; })[0];
     return { still: '<figure class="shot"><img src="' + esc(p.still.src) + '" width="' + p.still.w +

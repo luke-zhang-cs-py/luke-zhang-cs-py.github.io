@@ -141,6 +141,23 @@ body,.bar,.progress,.btn,.icon-btn,.chip,.field input,.field textarea{transition
 .avatar{width:min(100%,var(--photo-w));aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center;margin:0;border-radius:var(--radius);
   background:var(--color-surface);font:var(--weight-bold) var(--text-xl) var(--font-sans);color:var(--color-text-primary)}
 .avatar img{display:block;width:100%;height:100%;object-fit:cover}
+/* the photo is a card (main.js) that turns over, round its upright axis in --duration-slow (at once with reduced
+   motion), to every project's demo running, two to a row, each titled at its foot; its button sits under it. The card
+   keeps the photo's size; each face draws its own box, so nothing is clipped as it turns. */
+.card-wrap{display:grid;justify-items:start;gap:var(--space-3)}
+/* beside the text, the button hangs under the card, in the gap below the pair, so the photo stays level with the text */
+@media (min-width:900px){ .card-wrap{position:relative} .card-wrap .flip{position:absolute;top:calc(100% + var(--space-3));left:0} }
+.card{display:block;overflow:visible;background:none;perspective:1400px;cursor:pointer}
+.card-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform var(--duration-slow) var(--ease)}
+.card.flipped .card-inner{transform:rotateY(180deg)}
+.card-face{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border-radius:var(--radius);background:var(--color-surface);backface-visibility:hidden}
+.card-back{transform:rotateY(180deg)}
+.card-demos{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:var(--line);width:100%;height:100%;margin:0;padding:0;list-style:none;background:var(--color-border)}
+.card-demos li{position:relative;min-height:0;overflow:hidden;background:var(--color-surface)}
+.card-demos img{position:absolute;inset:0}   /* each fills its tile, so the rows share the card's height evenly */
+.card-demos span{position:absolute;left:var(--space-1);bottom:var(--space-1);max-width:calc(100% - var(--space-2));padding:0 var(--space-1);
+  font:var(--text-xs)/var(--leading-snug) var(--font-sans);color:var(--color-text-primary);background:color-mix(in srgb,var(--color-bg) 85%,transparent);border-radius:var(--radius)}
+.card-play{position:absolute;inset:0;width:max-content;height:max-content;margin:auto}
 .who{display:grid;line-height:var(--leading-snug);margin:0 0 var(--space-6)}
 .who b{font-size:var(--text-xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);margin:0 0 var(--space-2)}
 .who span{color:var(--color-text-muted)}
@@ -381,7 +398,7 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   .cursor{animation:none}   /* the cursor, still */
 }
 @media print{
-  .bar,.shot,.cta,.links,.ls-links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.hint,.typed{display:none}
+  .bar,.shot,.cta,.links,.ls-links,.filters,.contact form,.progress,.to-top,.hero-grid,.story-media,.step-media,.intro .avatar,.flip,.hint,.typed{display:none}
   .intro{display:block}
   .hero{min-height:0}
   .project{break-inside:avoid}

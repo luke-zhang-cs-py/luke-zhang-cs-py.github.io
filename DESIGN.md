@@ -139,7 +139,10 @@ for the portfolio alone.
   its pinned still step by step, and the Skills story steps a group at a time, each skill drifting a little through
   its group's step. Reduced motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
 - **About** opens with the photo (340px wide, 270px on a phone; never past its own 360px) right beside the who-am-I
-  text, the pair centred in the column; the scroll story of focus areas and stills follows, the stills taking two
+  text, the pair centred in the column. The photo is a card: its button below it ("See my projects running"), or a
+  click on it, turns it over round its upright axis to every project's demo GIF running, two to a row, each titled at
+  its foot (the GIFs load only once it's first turned); again, and it's the photo. With reduced motion it turns at
+  once and the demos wait for one Play button. Then the scroll story of focus areas and stills follows, the stills taking two
   thirds of the width beside the steps. **Skills** are drawn, with nothing to open: each group is a
   176px circle holding its name alone (no count), and its skills hang below it in 112px circles (sized for the
   longest word in mono; a longer one gets a soft hyphen). The branches are hairlines in the strong border tone: a trunk

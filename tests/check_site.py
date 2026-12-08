@@ -1154,6 +1154,61 @@ def check_skill_float(browser):
     return close_page(pg)
 
 
+# The About card, as it stands: how far it has turned (cos of its turn: 1 the photo, -1 the back, in between mid-turn),
+# whether it's turned, its button's label, which faces are inert, and each tile on its back: its title, whether its
+# GIF has loaded (and is the GIF, not the blank still), and whether it lies within the card; and how many columns.
+CARD = """(c => { const inner = getComputedStyle(c.querySelector('.card-inner')).transform, r = c.getBoundingClientRect();
+  const tiles = [...c.querySelectorAll('.card-demos li')].map(li => { const i = li.querySelector('img'), b = li.getBoundingClientRect();
+    return [li.querySelector('span').textContent, i.complete && i.naturalWidth > 1 && i.currentSrc.endsWith('.gif'),
+            b.left >= r.left - 1 && b.right <= r.right + 1 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1]; });
+  return {turn: inner === 'none' ? 1 : new DOMMatrix(inner).m11, over: c.classList.contains('flipped'), label: document.getElementById('flipCard').textContent,
+          inert: [c.querySelector('.card-front').inert, c.querySelector('.card-back').inert], tiles, columns: new Set([...c.querySelectorAll('.card-demos li')].map(li => Math.round(li.getBoundingClientRect().left))).size,
+          width: Math.round(r.width), play: !!c.querySelector('.card-play')}; })(document.getElementById('avatar'))"""
+
+
+def check_card(browser):
+    """The About photo is a card that turns over to every project's demo running: by its button, back by a click on the
+    card, over again from the keyboard; with reduced motion at once, the demos waiting for Play; and on a phone."""
+    titles = None
+    pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
+    pg.wait_for_timeout(400)
+    pg.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))")
+    pg.evaluate("document.getElementById('intro').scrollIntoView({block: 'center', behavior: 'instant'})"); pg.wait_for_timeout(700)
+    titles = pg.evaluate("PROJECTS.map(p => p.title)")
+    before = pg.evaluate(CARD)
+    pg.click("#flipCard"); pg.wait_for_timeout(250); mid = pg.evaluate(CARD)
+    pg.wait_for_timeout(3000); over = pg.evaluate(CARD)
+    check("the About photo is a card: nothing on its back loads until it's turned; its button turns it over, round its upright "
+          "axis, to every project's demo running, titled, two to a row within the card, the button then offering the photo back, "
+          "the face away inert",
+          before["tiles"] == [] and before["label"] == "See my projects running" and before["inert"] == [False, True] and -1 < mid["turn"] < 1
+          and abs(over["turn"] + 1) < .01 and over["over"] and over["label"] == "Back to my photo" and over["inert"] == [True, False]
+          and [t[0] for t in over["tiles"]] == titles and all(t[1] and t[2] for t in over["tiles"]) and over["columns"] == 2 and not over["play"],
+          (before, mid["turn"], over))
+    pg.click("#avatar"); pg.wait_for_timeout(800); back = pg.evaluate(CARD)
+    pg.focus("#flipCard"); pg.keyboard.press("Enter"); pg.wait_for_timeout(800); again = pg.evaluate(CARD)
+    check("a click on the card turns it back to the photo, and Enter on its button turns it over again",
+          abs(back["turn"] - 1) < .01 and not back["over"] and back["label"] == "See my projects running" and back["inert"] == [False, True]
+          and abs(again["turn"] + 1) < .01 and again["over"], (back, again["turn"]))
+    errors = close_page(pg)
+    rm = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark", reduced_motion="reduce")
+    rm.wait_for_timeout(300)
+    rm.click("#flipCard"); rm.wait_for_timeout(50); still = rm.evaluate(CARD)
+    rm.click(".card-play"); rm.wait_for_timeout(3000); playing = rm.evaluate(CARD)
+    check("reduced motion: the card turns at once, its demos waiting for Play; Play starts every one and leaves the card turned",
+          abs(still["turn"] + 1) < .01 and still["play"] and not any(t[1] for t in still["tiles"])
+          and all(t[1] for t in playing["tiles"]) and playing["over"] and not playing["play"], (still, playing))
+    errors += close_page(rm)
+    ph = open_page(browser, viewport={"width": 390, "height": 844}, color_scheme="dark")
+    ph.wait_for_timeout(300)
+    ph.evaluate("document.querySelectorAll('.reveal').forEach(e => e.classList.add('in'))")
+    ph.click("#flipCard"); ph.wait_for_timeout(3000); phone = ph.evaluate(CARD)
+    check("at 390 px the card (270 px) turns over to all eight demos, two to a row, every one within it",
+          phone["width"] == 270 and phone["over"] and len(phone["tiles"]) == len(titles) and all(t[1] and t[2] for t in phone["tiles"])
+          and phone["columns"] == 2, phone)
+    return errors + close_page(ph)
+
+
 # Every frame from the page's start (an init script, so the first is caught): what the prompt has typed (null once
 # it's gone), whether the name is still being typed in, how much of it is shown (--shown, px), and whether a clip is
 # actually on it.
@@ -1399,6 +1454,7 @@ with sync_playwright() as pw:
     errors += check_scrolling(browser)
     errors += check_skill_float(browser)
     errors += check_typing(browser)
+    errors += check_card(browser)
     errors += check_touch(browser)
     errors += check_leaving(browser)
     errors += check_fallbacks(browser)
