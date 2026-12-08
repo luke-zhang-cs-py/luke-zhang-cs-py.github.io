@@ -133,20 +133,25 @@ for the portfolio alone.
 - **Motion** follows the scroll and never plays on its own (the cursor's blink aside): sections ease in once, the
   progress bar fills, the hero's dot grid drifts at half speed (72px at most) and its headline fades to 60%, the
   sentence lights up word by word (from the muted tone to the text colour, AA at every step), the About story swaps
-  its pinned still step by step, and each skill's circle drifts a little as its group crosses the screen. Reduced
-  motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
+  its pinned still step by step, and the Skills story steps a group at a time, each skill drifting a little through
+  its group's step. Reduced motion turns every one of those off. Nothing is hidden until the script that will reveal it is running.
 - **About** opens with the photo (shown no larger than its own 360px) right beside the who-am-I text, the pair centred
-  in the column; the scroll story of focus areas and stills follows. **Skills** are drawn, with nothing to
-  open: each group is a 176px circle holding its name alone (no count), in the manual's one size, and its skills hang
-  below it in 112px circles (sized for the longest word; a longer one gets a soft hyphen). The branches are hairlines in
-  the strong border tone: a trunk from the circle's foot to a bar, then a drop from the bar to each skill. The skills
+  in the column; the scroll story of focus areas and stills follows. **Skills** are drawn, with nothing to open: each
+  group is a 176px circle holding its name alone (no count), in the manual's one size, and its skills hang below it in
+  112px circles (sized for the longest word; a longer one gets a soft hyphen). The branches are hairlines in the
+  strong border tone: a trunk from the circle's foot to a bar, then a drop from the bar to each skill. The skills
   alternate high and low so that neighbours can share width without touching (three across, two below them in the
   gaps), spaced from the column's width. Two groups share a row where the column fits two, otherwise one. On a phone
   (below 800px) the drawing takes the column's whole width, as a figure would, past the section's indent; the circles
   are smaller (136px and 100px, the skills' names at 13px), and each group's skills sit round the lower half of its
-  circle on short branches instead of hanging from a bar, going up the circle's sides where the column is narrow. As a
-  group crosses the screen each skill drifts with the scroll, by its own share of 10px, against the scroll at the foot
-  of the screen and with it at the top. On paper each group is laid flat as its name and a plain list.
+  circle on short branches instead of hanging from a bar, going up the circle's sides where the column is narrow. With
+  motion, Skills is a story: its stage pins under the header and the scroll steps it through the groups one at a time,
+  half a window (`--skill-step`) for each, the first arriving once the stage is well up the window. Beside the stage
+  an index of the groups marks the one on (bold, the text colour); below 1,024px the index is a row of ticks above it,
+  the ones done in the muted tone. A group arrives from below (from above, scrolling back): its circle, then its trunk
+  and bar, then its skills growing out along their branches one after another, 80ms apart; the one leaving goes
+  quicker, all at once. Through its step each skill drifts with the scroll, by its own share of 10px. With reduced
+  motion every group is drawn at once, still. On paper each group is laid flat as its name and a plain list.
 
 ## Components to reuse
 

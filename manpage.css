@@ -42,6 +42,6 @@ body{font-size:var(--text-base)}
 /* on a phone the indent is narrower, so the text keeps its room */
 @media (max-width:799px){
   :root{--man-indent:calc(var(--text-base) * 1.8)}   /* 3 characters */
-  .section > .skills{margin-left:0}   /* the skills' drawing, like a figure, the whole width: five go round a circle */
+  .section > .skill-track{margin-left:0}   /* the skills' story, like a figure, the whole width: five go round a circle */
   .man-head,.man-foot{font-size:var(--text-sm)}
 }

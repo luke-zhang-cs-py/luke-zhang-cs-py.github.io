@@ -408,6 +408,17 @@ var THEMES = ['dark', 'light'];
     return '<li class="skill" style="--n:' + s[1].length + '"><div class="hub"><h3>' + esc(s[0]) + '</h3></div>' +
       '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + esc(t) + '</span></li>'; }).join('') + '</ul></li>';
   }).join('');
+  // the story's index: each group's number and name (hidden from screen readers, which read the groups themselves)
+  $('skillIndex').innerHTML = SKILLS.map(function (s, i) {
+    return '<li><span class="k">' + String(i + 1).padStart(2, '0') + '</span> <span>' + esc(s[0]) + '</span></li>';
+  }).join('');
+  // with motion, Skills is a story (below, with the rest of what follows the scroll): its stage pins under the header
+  // and the scroll steps it through the groups. Set before the groups are spaced, since the stage gives them their width.
+  var skillTrack = $('skillTrack');
+  if (!reducedMotion) {
+    skillTrack.classList.add('skill-story');
+    skillTrack.style.setProperty('--groups', SKILLS.length);
+  }
   // Both of a group's forms are spaced from its column's width, and the stylesheet draws the one for the screen (the
   // circles' sizes come from it too, so they're read each time: a resize can cross from one to the other).
   // Hanging from a bar: the skills go evenly across, every other one lower, so that neighbours can share width without
@@ -638,13 +649,28 @@ var THEMES = ['dark', 'light'];
     });
   }
 
-  // ---- skills: as a group crosses the screen its skills drift, each by its own share of --float-max (styles.css).
-  // --float runs from -1, the group's middle at the foot of the screen, through 0 at the middle, to 1 at the top, so
-  // they lag a little behind the scroll. Still with reduced motion. All the groups are measured, then all are set.
+  // ---- the Skills story: how far the pinned stage has come down its track, in groups (0 at the top, one more for
+  // each --skill-step scrolled). The group it has reached is shown, marked in the index with the ones before it, and its
+  // skills drift (--float, styles.css) from -1 at the start of its step to 1 at the end, so the stage never sits still
+  // while the page moves. None is shown until the stage's middle has risen into the window (ARRIVE of the way down),
+  // so the first group arrives in view, under the heading (where the nav's Skills link lands), rather than unseen. The classes change only when the
+  // group does, so an arriving group's animation isn't restarted. With reduced motion there's no story: every group is
+  // drawn at once, and still.
   if (!reducedMotion) {
+    var skillStage = $('skillStage'), marks = [].slice.call($('skillIndex').children), shown = -1, ARRIVE = 0.95;
     onFrame.push(function () {
-      skillTrees.map(function (tree) { var r = tree.getBoundingClientRect(); return (window.innerHeight / 2 - r.top - r.height / 2) / (window.innerHeight / 2); })
-        .forEach(function (p, i) { skillTrees[i].style.setProperty('--float', Math.min(Math.max(p, -1), 1).toFixed(3)); });
+      var travel = Math.max(skillTrack.offsetHeight - skillStage.offsetHeight, 1), at = skillStage.getBoundingClientRect();
+      var p = Math.min(Math.max((at.top - skillTrack.getBoundingClientRect().top) / travel, 0), 1) * skillTrees.length;
+      var k = at.top + at.height / 2 < window.innerHeight * ARRIVE ? Math.min(Math.floor(p), skillTrees.length - 1) : -1;
+      if (k !== shown) {
+        shown = k;
+        skillTrees.concat(marks).forEach(function (el, i) {
+          var j = i % skillTrees.length;
+          el.classList.toggle('on', j === k);
+          el.classList.toggle('past', j < k);
+        });
+      }
+      if (k > -1) skillTrees[k].style.setProperty('--float', (2 * Math.min(p - k, 1) - 1).toFixed(3));
     });
   }
 

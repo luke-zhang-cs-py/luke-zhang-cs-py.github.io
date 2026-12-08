@@ -242,6 +242,45 @@ details.inside summary:hover{color:var(--color-text-primary)}
 .skill li span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 var(--space-1);text-align:center;
   border:var(--line) solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-text-primary);
   transform:translateY(calc(var(--float, 0) * (.4 + .15 * mod(var(--i) * 3, 5)) * var(--float-max)))}
+/* ---- the Skills story (main.js adds .skill-story to the track unless motion is unwelcome). The track is the stage's height
+   and a --skill-step of scrolling for each group; the stage pins under the header for all of it and shows one group,
+   the one the scroll has reached, beside the index of them all. The group arriving comes up from below (down from
+   above, the scroll going back): its circle, then its trunk and bar, then its skills, each growing out along its branch,
+   one after another (--grow-step, --reveal-stagger); the one leaving goes the other way, quicker and all at once.
+   On screens only: on paper every group is there, flat. */
+.skill-index{display:none}
+@media screen{
+  .skill-story{height:calc(var(--stage-h) + var(--groups) * var(--skill-step))}
+  .skill-story .skill-stage{position:sticky;top:var(--bar-h);height:var(--stage-h);display:grid;grid-template-columns:var(--index-w) minmax(0,1fr);
+    gap:var(--space-12);align-items:center}
+  .skill-story .skill-index{display:block;margin:0;padding:0;list-style:none}
+  .skill-story .skill-index li{padding:var(--space-1) 0;font-size:var(--text-sm);color:var(--color-text-muted);transition:color var(--duration) var(--ease)}
+  .skill-story .skill-index .k{margin-right:var(--space-2);font-variant-numeric:tabular-nums}
+  .skill-story .skill-index li.on{color:var(--color-text-primary);font-weight:var(--weight-bold)}
+  .skill-story .skills{position:relative;display:block;height:100%}
+  .skill-story .skill{position:absolute;left:0;right:0;top:50%;translate:0 -50%;opacity:0;transform:translateY(var(--reveal-shift));
+    transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease)}
+  .skill-story .skill.past{transform:translateY(calc(-1 * var(--reveal-shift)))}
+  .skill-story .hub{opacity:0;transform:scale(.9);transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease)}
+  .skill-story .skill::before{transform:scaleY(0);transform-origin:50% 0;transition:transform var(--duration) var(--ease)}
+  .skill-story .skill ul::before{transform:scaleX(0);transition:transform var(--duration) var(--ease)}
+  .skill-story .skill li{opacity:0;transform:scale(.6);transform-origin:50% calc(-1 * (var(--space-4) + var(--low) * var(--h)));
+    transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease)}
+  .skill-story .skill.on,.skill-story .skill.on .hub,.skill-story .skill.on::before,.skill-story .skill.on ul::before,.skill-story .skill.on li{opacity:1;transform:none;transition-duration:var(--duration-slow)}
+  .skill-story .skill.on::before{transition-delay:var(--grow-step)}
+  .skill-story .skill.on ul::before{transition-delay:calc(2 * var(--grow-step))}
+  .skill-story .skill.on li{transition-delay:calc(3 * var(--grow-step) + var(--i) * var(--reveal-stagger))}
+}
+/* where the column can't hold the index beside a group's widest form, the index is a row of ticks above the stage,
+   the groups done and the one on filled in */
+@media screen and (max-width:1023px){
+  .skill-story .skill-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:var(--space-6);padding:var(--space-6) 0 0}
+  .skill-story .skill-index{display:flex;gap:var(--space-1)}
+  .skill-story .skill-index li{flex:1;height:var(--line-thick);padding:0;background:var(--color-border);transition:background-color var(--duration) var(--ease)}
+  .skill-story .skill-index li span{display:none}
+  .skill-story .skill-index li.past{background:var(--color-text-muted)}
+  .skill-story .skill-index li.on{background:var(--color-text-primary)}
+}
 /* on a phone, a group's skills sit round the lower half of its circle instead, each on a short branch from it: the
    group is little taller than its circle. main.js sets the spread (--from, --step), the reach (--r) and how far the
    highest skill rises above the circle's top (--lift). The branch runs from the skill's middle to the group's, and the
@@ -256,6 +295,7 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .skill li{--a:calc(var(--from) + var(--i) * var(--step));left:calc(50% + sin(var(--a)) * var(--r) - var(--bubble) / 2);
     top:calc(var(--lift) + var(--hub) / 2 + cos(var(--a)) * var(--r) - var(--bubble) / 2)}
   .skill li::before{top:50%;bottom:auto;width:var(--r);height:0;border-left-width:0;border-top-width:var(--line);transform-origin:0 0;transform:rotate(calc(-90deg - var(--a)))}
+  .skill-story .skill li{transform-origin:calc(50% - sin(var(--a)) * var(--r)) calc(50% - cos(var(--a)) * var(--r))}   /* out of the group's circle */
 }
 
 /* ---- contact: the ways to reach me, and a form that hands the message to your mail app */
