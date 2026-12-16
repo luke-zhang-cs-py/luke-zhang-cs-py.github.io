@@ -32,8 +32,8 @@
 }
 </script>
 <link rel="stylesheet" href="design/fonts.css?v=423bef1d9e">
-<link rel="stylesheet" href="tokens.css?v=4045f7687c">
-<link rel="stylesheet" href="styles.css?v=2c46c1ec8d">
+<link rel="stylesheet" href="tokens.css?v=ef9a6f040a">
+<link rel="stylesheet" href="styles.css?v=30d874951f">
 </head>
 <body>
 <div class="progress" id="progress" aria-hidden="true"></div>
@@ -103,8 +103,8 @@
     <section class="section" id="skills" aria-labelledby="skillsTitle" data-reveal>
       <p class="label">skills</p>
       <h2 class="title" id="skillsTitle">Technical skills</h2>
-      <!-- (main.js) a trail map: each group a circle with its five skills attached round it, the groups down the page
-           joined by one winding trail; with motion, each stop drawn in as the scroll reaches it -->
+      <!-- (main.js) a trail map of flowers seen from the side: each group a flower on a stem rising from one winding
+           trail, its five skills named at its petals' tips; with motion, each blooms as the scroll reaches it -->
       <div class="skill-map" id="skillMap">
         <svg class="trail" id="skillTrail" aria-hidden="true" focusable="false"></svg>
         <ul class="skills" id="skillList"></ul>
@@ -149,12 +149,12 @@
   <footer><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to go · <kbd>Esc</kbd> to close</footer>
 </dialog>
 
-<!-- the white pencil crayon Skills is drawn in: its grain (design/grain.png, drawn once, tiled), which styles.css masks
-     the circles and branches with, and this pattern of it for the trail's stroke -->
+<!-- the white pencil crayon Skills is drawn in: its grain (design/grain.png, drawn once, tiled), as a pattern for every
+     stroke of the flowers and the trail -->
 <svg class="crayon" width="0" height="0" aria-hidden="true" focusable="false">
   <pattern id="crayon" patternUnits="userSpaceOnUse" width="64" height="64"><image href="design/grain.png" width="64" height="64"/></pattern>
 </svg>
-<script src="main.js?v=31f4582e96"></script>
+<script src="main.js?v=8899829ce7"></script>
 <noscript><p style="text-align:center;padding:24px">The project list is built by a script. Every project is also on <a href="https://github.com/luke-zhang-cs-py">GitHub</a>.</p></noscript>
 </body>
 </html>

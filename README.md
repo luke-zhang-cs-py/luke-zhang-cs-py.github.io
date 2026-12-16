@@ -11,12 +11,12 @@ Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> on the site to jump anywhere.
 
 ### ▶ [Open the portfolio →](https://luke-zhang-cs-py.github.io/)
 
-![Scrolling the portfolio, dark throughout: the hero, its prompt typing cat luke-zhang.txt and the name printing a letter at a time, then the title; About, the round photo settling into place as the text flows in around it, then the whole intro turning over to every project running and back; its story a step at a time, each focus area's title over a centred still with its points beside it; Toronto Transit featured at full width with its demo playing; the projects listing, where the IPO bot's row and then face recognition's open on their demos; Skills as a trail map, its dashed pencil trail drawn down to Languages, a flower, its gold centre filling as its ring is drawn and its name typed in, its five skills all round it, then Backend and APIs, Databases and Data and ML drawn in turn as the scroll reaches each, zig-zagging down the page; then contact](docs/demo.gif)
+![Scrolling the portfolio, dark throughout: the hero, its prompt typing cat luke-zhang.txt and the name printing a letter at a time, then the title; About, the round photo settling into place as the text flows in around it, then the whole intro turning over to every project running and back; its story a step at a time, each focus area's title over a centred still with its points beside it; Toronto Transit featured at full width with its demo playing; the projects listing, where the IPO bot's row and then face recognition's open on their demos; Skills as a trail map of flowers seen from the side, its dashed pencil trail drawn down to Languages, a tulip, its stem growing as its name types in, then its bloom opening outwards all at once, its five skills named at the petals' tips, then Backend and APIs, Databases and Data and ML, each a different flower in its own shade of gold, blooming in turn as the scroll reaches each, zig-zagging down the page; then contact](docs/demo.gif)
 
 *Above: the live site, top to bottom. The name types itself in, About's photo settles into place as its
 text flows in around it and the whole intro turns over to every project running and its story steps through each focus
-area, the featured project's demo plays, two rows of the listing open on theirs, and Skills, a trail map of gold-centred
-flowers, draws each in as the scroll reaches it. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
+area, the featured project's demo plays, two rows of the listing open on theirs, and Skills, a trail map of flowers seen from the
+side, blooms each as the scroll reaches it. Recorded from the published page by [`tools/record_demo.py`](tools/record_demo.py).*
 
 If `github.io` is blocked on your network (some university wifi is), open [`index.html`](index.html) locally instead.
 
@@ -92,26 +92,27 @@ python tools/stamp_assets.py      # after changing a stylesheet or script: re-st
   into the URL, and Back to top appearing past the first screen;
 - the featured case study, the category filter, the skill groups' drawing, the command palette by keyboard
   and mouse, and the contact form;
-- Skills as a trail map: the groups down the page joined by one winding trail, each a flower, its five skills round a
-  gold centre (abreast in a zig-zag on a wide screen, the trail between the petals; on one line on a narrow one), nothing drawn until it's
-  reached; then each stop drawn as the scroll comes to it, in time, not with the scroll (its trail first, then the stop,
-  its circle and then its skills one after another, the last as `--skill-play` ends), the stops above staying drawn;
-  each stop arriving its own way, never two in a row alike; every circle, branch and the trail drawn in a white pencil
-  crayon, each circle drawn round before its name types itself in it a letter at a time; the heading typing itself in
+- Skills as a trail map of flowers seen from the side: the groups down the page joined by one winding trail, each a
+  different flower in its own shade of the gold on a stem rising from it, the group's name on the stem and a skill named
+  at each of its five petals' tips (abreast in a zig-zag on a wide screen; on one line on a narrow one, the trail down a
+  lane beside them), nothing drawn until it's reached; then each stop drawn as the scroll comes to it, in time, not with
+  the scroll (its trail first, then its stem growing as its name types in, then its bloom opening, all five petals at
+  once, then its five skills' names typing in together, the last as `--skill-play` ends), the stops above staying
+  drawn; every stem, leaf, cup, petal outline and the trail drawn in a white pencil crayon; the heading typing itself in
   as Skills arrives; a step back playing the same change backwards, a scroll back mid-change turning it round where it
   is, a scroll on past the next stop skipping the rest of the change playing, and the scroll between stops changing
-  nothing in the drawing; every stop drawn cleanly at every width, the trail through no circle; with reduced motion
-  the whole map at once;
+  nothing in the drawing; every flower drawn cleanly at every width, no name touching another or on a petal, the trail
+  over nothing; with reduced motion the whole map at once;
 - the whole visit on phones, by touch: Chromium as Chrome on a Pixel 7 and WebKit, Safari's engine, as Safari on an
   iPhone 13, each held upright and on its side, and an iPhone 15 Pro Max on its side with Safari's toolbars tucked away
   (932 x 430): the name typing itself in, every control 44 px, the nav and the palette going to a section, a row opening
   on a tap, About turning over and back, a step on down Skills' map drawing the next stop in, cleanly, no pinned stage
   spilling out of the window (About pins only in a window at least 640 px tall, and Skills, in a short one, takes its
   compact form and shrinks to fit), Back to top, the form, nothing scrolling sideways, and no errors;
-- each skill group's drawing at every width: its circle (its name alone) and its skills' circles round, none touching,
-  every line of text inside its circle, and the branches joined up from the group to each skill; two groups to a row
-  only where both fit; on a phone, each group's skills round the lower half of its circle and no group over 320px
-  tall;
+- each skill group's flower at every width: five petals fanned out with a skill named at each tip, every name inside
+  the map and its own box, no two names touching and none on a petal, and the trail from each foot to the next over
+  nothing; the flowers in a zig-zag only where the column is wide enough, otherwise on one line with the trail down a
+  lane beside them;
 - no IntersectionObserver, no scroll-driven animations (the script drives the hero and the progress
   bar instead), a clipboard that refuses, and content edited down (no photo, a link or a figure missing);
 - WCAG AA contrast for every piece of text;

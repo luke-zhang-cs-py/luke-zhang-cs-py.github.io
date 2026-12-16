@@ -298,88 +298,75 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .featured .body{grid-template-columns:minmax(0,1fr)}
 }
 
-/* ---- skills: a trail map. Each group a flower: its name in a gold centre, its five skills small circles round it on
-   short branches (all the way round, abreast; fanned out on the side away from the trail, on a narrow column); the groups down the page joined by one winding trail, dashed
-   like a path on a map: all of it drawn in a white pencil crayon. main.js lays it out from the map's width: each stop's
-   middle (--x, --y), its skills' reach (--r) and spread (--from, --step), and the map's height (--map-h). */
+/* ---- skills: a trail map of flowers seen from the side. Each group a flower of its own kind (main.js, FLOWERS) on a
+   stem rising from the trail: its name on the stem under the bloom, its five skills named at the tips of its five
+   petals, fanned out; the groups down the page joined by one winding trail, dashed like a path on a map. The stems,
+   leaves, cups, the petals' outlines and the trail are a white pencil crayon; the petals are filled with the flower's
+   shade of the gold. main.js lays it out from the map's width: each stop's foot (--x, --y), each name's place (--lx,
+   --ly, and data-side), the map's height (--map-h), and the drawing, in the trail's SVG. */
 .skill-map{position:relative;height:var(--map-h, auto)}
 .trail{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .skills{position:relative;height:100%;margin:0;padding:0;list-style:none}
-.skill{position:absolute;left:calc(var(--x) - var(--hub) / 2);top:calc(var(--y) - var(--hub) / 2);width:var(--hub);height:var(--hub);isolation:isolate}
-.hub{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:var(--space-4);text-align:center;border-radius:50%;background:var(--color-accent)}   /* a flower's gold centre */
-.hub h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight);color:var(--color-text-on-accent)}
-/* the crayon: --draw (0 to 1) is how much of a part is drawn and --typed how much of a name is typed, all of it but where
-   the drawing plays (below); --hk and --sk, how far a group's circle and each skill have got there, and --tr each stretch
-   of trail. Registered, so each is a number (the checks read them) and starts at 1. */
-@property --draw{syntax:'<number>';inherits:true;initial-value:1}
+.skill{position:absolute;left:var(--x);top:var(--y);width:0;height:0}
+/* the group's name, on the stem just under the bloom, the stem hidden behind it */
+.tag{position:absolute;left:0;top:calc(var(--tag-y) - var(--stem));transform:translateX(-50%);width:max-content;max-width:var(--tag-w);
+  padding:0 var(--space-2);text-align:center;background:var(--color-bg)}
+.tag h3{font-size:var(--text-lg);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
+/* --typed (0 to 1) is how much of a name is typed, --st how much of a stem is drawn and --op how far a bloom has opened,
+   all the way but where the drawing plays (below); --tr each stretch of trail. Registered, so each is a number (the
+   checks read them) and starts at 1. */
 @property --typed{syntax:'<number>';inherits:true;initial-value:1}
-@property --hk{syntax:'<number>';inherits:true;initial-value:1}
-@property --sk{syntax:'<number>';inherits:true;initial-value:1}
+@property --st{syntax:'<number>';inherits:true;initial-value:1}
+@property --op{syntax:'<number>';inherits:true;initial-value:1}
 @property --tr{syntax:'<number>';inherits:true;initial-value:1}
-/* the crayon's grain: design/grain.png, inline (a mask's image is fetched by CORS, which a page opened from a file
-   can't do; tests/check_site.py holds the two the same) */
-:root{--grain:url("data:image/png;base64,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")}
 .crayon{position:absolute;width:0;height:0;overflow:hidden}   /* its pattern only: not display:none, which some browsers won't paint from */
-/* each circle's outline a ring of its own over its fill, in the crayon (the off-white, its grain cut by
-   --grain: a texture drawn once and tiled, not a filter worked out again every frame), drawn round from the
-   top as --draw goes 0 to 1 */
-.hub::after,.skill li > span::after{content:"";position:absolute;inset:0;border-radius:50%;border:var(--pencil-w) solid var(--color-text-primary);pointer-events:none;
-  -webkit-mask:conic-gradient(#000 calc(var(--draw) * 360deg), transparent 0),var(--grain);-webkit-mask-composite:source-in;
-  mask:conic-gradient(#000 calc(var(--draw) * 360deg), transparent 0),var(--grain);mask-composite:intersect}
 /* a name typed in: each letter shown once the typing has reached it */
 .type i{font-style:normal;opacity:clamp(0, (var(--typed) * var(--len) - var(--c)) * 1000, 1)}
-/* each skill round its group's circle, --i along the spread: at --a from straight down, clockwise, --r from the middle */
+/* each skill named at its petal's tip (main.js, --lx and --ly): the upright petal's above its tip; the inner two's
+   sitting on theirs and the outer two's hanging from theirs, each reading away from the stem. A word too long for a
+   line breaks at its soft hyphen (SKILLS, main.js) */
 .skill ul{margin:0;padding:0;list-style:none;font:var(--text-sm)/var(--leading-snug) var(--font-mono)}
-.skill li{--a:calc(var(--from) + var(--i) * var(--step));position:absolute;left:calc(50% + sin(var(--a)) * var(--r) - var(--bubble) / 2);
-  top:calc(50% + cos(var(--a)) * var(--r) - var(--bubble) / 2);width:var(--bubble);height:var(--bubble)}
-/* its branch, a line of the crayon from the skill's middle to the group's; the two circles' fills hide all of it but the
-   stretch between them */
-.skill li::before{content:"";position:absolute;left:50%;top:50%;width:var(--r);height:0;border-top:var(--pencil-w) solid var(--color-text-primary);
-  -webkit-mask:var(--grain);mask:var(--grain);transform-origin:0 0;transform:rotate(calc(-90deg - var(--a)))}
-/* the circle. A word too long for a line of it breaks at its soft hyphen (SKILLS, main.js) */
-.skill li > span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 var(--space-1);text-align:center;
-  border-radius:50%;background:var(--color-surface);color:var(--color-text-primary)}
+.skill li{position:absolute;width:var(--tip-w);color:var(--color-text-primary)}
+.skill li[data-side="top"]{left:calc(var(--lx) - var(--tip-w) / 2);bottom:calc(-1 * var(--ly));text-align:center}
+.skill li[data-side="in-left"]{right:calc(-1 * var(--lx));bottom:calc(-1 * var(--ly));text-align:right}
+.skill li[data-side="in-right"]{left:var(--lx);bottom:calc(-1 * var(--ly))}
+.skill li[data-side="out-left"]{right:calc(-1 * var(--lx));top:var(--ly);text-align:right}
+.skill li[data-side="out-right"]{left:var(--lx);top:var(--ly)}
+/* the drawing: every line of it the crayon (the grain's pattern, index.html: a texture drawn once and tiled, not a
+   filter worked out again every frame); the leaf and the cup filled with the page, so they sit in front; each petal its
+   flower's shade (main.js), turned to its place in the fan */
+.stem,.leaf,.calyx,.petal{stroke:url(#crayon);stroke-width:var(--pencil-w);stroke-linejoin:round;stroke-linecap:round}
+.stem{fill:none;stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--st))}
+.leaf,.calyx{fill:var(--color-bg)}
+.petal{transform:rotate(var(--a))}
 /* the trail: each stretch a dashed line of the crayon, seen through its mask's stroke, drawn along it as --tr goes 0 to 1 */
 .trail-path{fill:none;stroke:url(#crayon);stroke-width:var(--pencil-w);stroke-dasharray:6 9;stroke-linecap:round}   /* the grain, in white (index.html) */
 .reveal-path{fill:none;stroke:#fff;stroke-width:18;stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--tr))}
-/* on a phone the circles are smaller (tokens.css), the names too */
+/* on a phone the flowers are smaller (tokens.css), the names too */
 @media (max-width:799px){
-  .hub{padding:var(--space-3)}
-  .hub h3{font-size:var(--text-base)}
+  .tag h3{font-size:var(--text-base)}
   .skill ul{font-size:var(--text-xs)}
 }
 /* With motion (main.js adds .playing to the map), each stop is drawn as the scroll reaches it, in time, not with the
-   scroll: main.js plays the drawing there, setting each stop's --in (0 to 1: how far it has come in) and its stretch of
-   trail's, from which everything here is drawn, each stroke eased (smoothstep, the --q*--q*(3-2*--q)). A change: over
-   its first .3 the trail is drawn on to the stop; from .3 the stop comes its own way (data-in, from main.js: rise, slide,
-   iris, zoom, wipe, turn or blur, in turn); then its circle is drawn round and its name typed into it; then its skills one
-   after another, each its branch, its circle and its name. The stops reached stay drawn. Played backwards, it's the same
-   frames in reverse: the names untyped, the strokes rubbed back. On screens only: on paper every group is there, flat. */
+   scroll: main.js plays the drawing there, setting each stop's --in (0 to 1: how far it has come in) on its names, its
+   flower and its stretch of trail, from which everything here is drawn, each stroke eased (smoothstep, the
+   --q*--q*(3-2*--q)). A change: over its first .3 the trail is drawn on to the stop; then the stem grows up from it,
+   its leaf comes and its name types itself in on the stem; then the bloom opens outwards, all five petals at once, from a
+   closed bud; and last its five skills' names type in at their tips, all together. The stops reached stay drawn.
+   Played backwards, it's the same frames in reverse: the names untyped, the bloom closing, the strokes rubbed back. On
+   screens only: on paper every group is there, flat. */
 @media screen{
   .skill-map.playing .seg{--tr:clamp(0, var(--in, 0) / .3, 1)}
-  .skill-map.playing .skill{--e:clamp(0, (var(--in, 0) - .3) / .15, 1);--ee:calc(var(--e) * var(--e) * (3 - 2 * var(--e)));--v:calc(1 - var(--ee));
-    --reach:calc(var(--r) + var(--bubble));opacity:var(--ee);transform:translateY(calc(var(--v) * var(--reveal-shift)))}   /* rise */
-  .skill-map.playing .skill[data-in="slide"]{transform:translateX(calc(var(--v) * 3 * var(--reveal-shift)))}
-  .skill-map.playing .skill[data-in="iris"]{transform:none;clip-path:circle(calc(var(--ee) * var(--reach)) at 50% 50%)}
-  .skill-map.playing .skill[data-in="zoom"]{transform:scale(calc(1 - .2 * var(--v)))}
-  .skill-map.playing .skill[data-in="wipe"]{transform:none;clip-path:inset(calc(-1 * var(--reach)) calc(var(--v) * (var(--hub) + 2 * var(--reach)) - var(--reach)) calc(-1 * var(--reach)) calc(-1 * var(--reach)))}
-  .skill-map.playing .skill[data-in="turn"]{transform:perspective(1600px) rotateY(calc(var(--v) * -50deg))}
-  .skill-map.playing .skill[data-in="blur"]{transform:none;filter:blur(calc(var(--v) * 12px))}
-  /* the group's circle drawn round, then its name typed in it */
-  .skill-map.playing .hub{--hk:clamp(0, (var(--in, 0) - .3) / .3, 1);   /* the gold flooding in as its ring is drawn, before its name */
-    background:color-mix(in oklch,var(--color-accent) calc(clamp(0, (var(--hk) - .1) / .35, 1) * 100%),var(--color-bg))}
-  .skill-map.playing .hub::after{--q:clamp(0, var(--hk) / .6, 1);--draw:calc(var(--q) * var(--q) * (3 - 2 * var(--q)))}
-  .skill-map.playing .hub h3{--typed:clamp(0, (var(--hk) - .45) / .55, 1)}
-  /* the skills one after another, from .6 to the end, each over .18 (--sk): its branch drawn out from the group's
-     circle, its circle filled and drawn round, its name typed in it */
-  .skill-map.playing .skill li{--sk:clamp(0, (var(--in, 0) - .6 - .22 * var(--i) / max(var(--n) - 1, 1)) / .18, 1)}
-  .skill-map.playing .skill li::before{--q:clamp(0, var(--sk) / .3, 1);
-    transform:rotate(calc(-90deg - var(--a))) translateX(calc((1 - var(--q)) * var(--r))) scaleX(calc(var(--q) * var(--q) * (3 - 2 * var(--q))))}
-  .skill-map.playing .skill li > span{opacity:clamp(0, var(--sk) * 1000, 1);   /* not there at all till its drawing starts: no fringe of a ring or fill yet to come */
-    background:color-mix(in oklab,var(--color-surface) calc(clamp(0, (var(--sk) - .2) / .4, 1) * 100%),transparent);
-    --typed:clamp(0, (var(--sk) - .45) / .55, 1)}
-  .skill-map.playing .skill li > span::after{--q:clamp(0, (var(--sk) - .2) / .5, 1);--draw:calc(var(--q) * var(--q) * (3 - 2 * var(--q)))}
+  .skill-map.playing .skill,.skill-map.playing .plant{opacity:clamp(0, (var(--in, 0) - .3) / .1, 1)}
+  .skill-map.playing .stem{--q:clamp(0, (var(--in, 0) - .3) / .2, 1);--st:calc(var(--q) * var(--q) * (3 - 2 * var(--q)))}
+  .skill-map.playing .leaf{opacity:clamp(0, (var(--in, 0) - .4) / .1, 1)}
+  .skill-map.playing .tag h3{--typed:clamp(0, (var(--in, 0) - .4) / .16, 1)}
+  /* the bloom: every petal turning out from upright and growing, together, as --op goes 0 to 1 */
+  .skill-map.playing .bloom{--q:clamp(0, (var(--in, 0) - .55) / .25, 1);--op:calc(var(--q) * var(--q) * (3 - 2 * var(--q)));
+    opacity:clamp(0, (var(--in, 0) - .5) * 20, 1)}   /* the bud, once the stem has grown up to it */
+  .skill-map.playing .petal{transform:rotate(calc(var(--a) * (.1 + .9 * var(--op)))) scale(calc(.25 + .75 * var(--op)))}
+  .skill-map.playing .calyx{opacity:clamp(0, (var(--in, 0) - .55) * 20, 1)}
+  .skill-map.playing .skill li{--typed:clamp(0, (var(--in, 0) - .8) / .2, 1)}
   /* as Skills arrives, its label and heading type themselves in (each letter hidden only until its moment, then simply
      there: no fill after, which a float's rounding could leave short) */
   .reveal-on #skills > .label.in .type i,.reveal-on #skills > .title.in .type i{animation:type-in 1ms linear calc(200ms + var(--c) * 45ms) backwards}
@@ -480,8 +467,6 @@ body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;ga
   .trail{display:none}
   .skills{display:block;height:auto}
   .skill{position:static;width:auto;height:auto;padding:var(--space-4) 0 0;break-inside:avoid}
-  .skill li::before,.hub::after,.skill li > span::after{display:none}
-  .hub,.skill li,.skill li > span{position:static;width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;transform:none;text-align:left}
-  .hub{display:block}
+  .tag,.skill li{position:static;width:auto;max-width:none;padding:0;background:none;transform:none;text-align:left}
   .skill ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6)}
 }

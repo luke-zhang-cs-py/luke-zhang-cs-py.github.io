@@ -24,6 +24,7 @@ PAGE = (ROOT / "index.html").as_uri()
 OWN_SCRIPTS = {(ROOT / f).as_uri(): f for f in ("main.js",)}
 SECTIONS = ["about", "projects", "skills", "contact"]
 SKILL_BLOCKS = 8
+FAN = [-76, -38, 0, 38, 76]   # each flower's petals, in degrees from upright (main.js)
 # the palette's fixed points (design/palettes.py, its owner's template of eight golds), each used as it stands: the
 # darkest as the page, the brightest gold as the accent, and the off-white as the text
 PAGE_BG, DARK_ACCENT, DARK_TEXT = "#19150E", "#E3B246", "#EFEBE2"
@@ -229,11 +230,14 @@ def check_files():
     check("privacy: the resume's phone number is nowhere in the site",
           not found and leaks_phone("call (555) 555-" + "0123"), "%d phone-shaped strings" % len(found))
     check("the favicon, link-preview image and 404 page exist", all((ROOT / f).is_file() for f in ("favicon.svg", "og.png", "404.html")))
-    # the crayon's grain is in the stylesheet inline (a mask's image comes by CORS, which a page opened from a file can't
-    # fetch), and as a file for the trail's pattern: one image, never two drifting apart
-    inline = re.search(r"--grain:url\(\"data:image/png;base64,([A-Za-z0-9+/=]+)\"\)", (ROOT / "styles.css").read_text(encoding="utf-8"))
-    check("the crayon's grain inline in styles.css is design/grain.png, byte for byte",
-          inline and base64.b64decode(inline.group(1)) == (ROOT / "design" / "grain.png").read_bytes())
+    # the crayon's grain: one tile, design/grain.png, that the pattern every stroke of Skills is drawn with repeats (an
+    # SVG pattern's image loads from a page opened as a file, where a CSS mask's, fetched by CORS, wouldn't); and no
+    # copy of it anywhere else to drift apart from it
+    grain = Image.open(ROOT / "design" / "grain.png")
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    check("the crayon's grain is design/grain.png, one 64 px tile, the pattern every stroke of Skills is drawn with, and the only copy",
+          grain.size == (64, 64) and '<image href="design/grain.png" width="64" height="64"/>' in page
+          and "data:image/png" not in (ROOT / "styles.css").read_text(encoding="utf-8"), grain.size)
     size = Image.open(ROOT / "og.png").size
     check("the link-preview image is 1200 x 630, as its tags say", size == (1200, 630), size)
     # every stylesheet and script a page loads under a name that changes when it does, so a reload fetches the new one
@@ -287,9 +291,10 @@ def check_components(pg):
     check("the filter shows only a category's projects, and says how many", cv == ["faces"] and "1 of %d" % DEMOS in count and len(visible()) == DEMOS, (cv, count))
     check("the pressed filter is announced as pressed", pg.get_attribute('.chip[data-filter="All"]', "aria-pressed") == "true")
 
-    # per group: its name's size, its circle's size and its skills', and whether its circle holds its name alone
-    groups = pg.evaluate("""[...document.querySelectorAll('.skill')].map(t => [getComputedStyle(t.querySelector('h3')).fontSize,
-        t.querySelector('.hub').offsetWidth, [...new Set([...t.querySelectorAll('li > span')].map(e => e.offsetWidth))], t.querySelector('.hub').children.length])""")
+    # per group: its name's size, how wide its skills' names are, whether its name holds its heading alone, and its petals
+    groups = pg.evaluate("""[...document.querySelectorAll('.skill')].map((t, i) => [getComputedStyle(t.querySelector('h3')).fontSize,
+        [...new Set([...t.querySelectorAll('li')].map(e => e.offsetWidth))], t.querySelector('.tag').children.length,
+        document.querySelectorAll('#skillTrail .plant')[i].querySelectorAll('.petal').length])""")
     # Skills, a trail map: nothing drawn until it's reached; then per stop, its middle half-way down the window, the
     # stops drawn (fully opaque) and the drawing; and the map's form
     before = pg.evaluate(SHOWN)
@@ -300,13 +305,13 @@ def check_components(pg):
         scroll_to(pg, stop_at(k)); pg.wait_for_timeout(100)
         steps.append([pg.evaluate(SHOWN), pg.evaluate(SKILL_TREES)])
     form = pg.evaluate(MAP_FORM)
-    check("Skills is a trail map: nothing drawn until it's reached, then each stop drawn as the scroll comes to it, in order, those above "
-          "staying; the stops down the page in a zig-zag, each a flower, a group's name alone in a large gold centre with its five skills in "
-          "small circles all the way round it on short branches, the trail running from each centre to the next between the petals; "
-          "nothing touching, spilling out of its circle, or crossed by the trail",
-          all(g == ["22px", 176, [112], 1] for g in groups) and before == [] and form == ["zig", [5] * SKILL_BLOCKS, ["-1,1"] * SKILL_BLOCKS]
+    check("Skills is a trail map of flowers seen from the side: nothing drawn until it's reached, then each drawn as the scroll comes "
+          "to it, in order, those above staying; the flowers down the page in a zig-zag, each on a stem rising from the trail, the group's "
+          "name on the stem under the bloom, its five petals fanned out with a skill named at each tip, the trail coming in low to each "
+          "stem; no two names touching, no name on a petal or outside the map, nothing crossed by the trail",
+          all(g == ["22px", [128], 1, 5] for g in groups) and before == [] and form == ["zig", [5] * SKILL_BLOCKS, ["-1,1"] * SKILL_BLOCKS]
           and all(st[0] == list(range(k + 1)) and not st[1] for k, st in enumerate(steps)), (groups[:1], before, form, steps[:2]))
-    # the animation, played in time, the scroll held still between moves: back on the third group (drawn at once), then
+    # the animation, played in time, the scroll held still between moves: back on the third flower (drawn at once), then
     # on to the fourth's step; back to the third's; on to the fourth's again and, half-way through the change, back; and
     # on again and, under a third of the way through, on to the fifth's. Each sampled every frame (PLAYED).
     scroll_to(pg, stop_at(2)); pg.wait_for_timeout(300); pg.evaluate(REAL_PLAY)
@@ -317,73 +322,73 @@ def check_components(pg):
     turn = pg.evaluate(PLAYED, [[[0, to(3)], [play / 2, to(2)]], 1.5 * play + 400])
     skip = pg.evaluate(PLAYED, [[[0, to(3)], [.3 * play, to(4)]], 1.3 * play + 400])
     eps = 1e-3
-    full = lambda f, k: f["g"][k] == 1 and f["h"][k] == 1 and all(v == 1 for v in f["s"][k])
-    drawn = lambda f, k: f["g"][k] > .9 and f["h"][k] == 1 and all(v == 1 for v in f["s"][k])   # all there (perhaps just leaving)
-    state = lambda f: [f["g"][2], f["g"][3], f["tr"][3], f["h"][3]] + f["s"][3]   # the third, and the fourth's trail and parts
+    full = lambda f, k: f["g"][k] == 1 and f["st"][k] == 1 and f["op"][k] == 1 and all(v == 1 for v in f["s"][k])
+    drawn = lambda f, k: f["g"][k] > .9 and f["st"][k] == 1 and f["op"][k] == 1 and all(v == 1 for v in f["s"][k])   # all there (perhaps just leaving)
+    state = lambda f: [f["g"][2], f["g"][3], f["tr"][3], f["st"][3], f["op"][3]] + f["s"][3]   # the third, and the fourth's trail and parts
     rising = lambda fr, sign: all(sign * (b - a) >= -eps for x, y in zip(fr, fr[1:]) for a, b in zip(state(x)[1:], state(y)[1:]))
     stays = lambda fr: all(f["g"][2] == 1 for f in fr)   # the stop above, drawn throughout
-    # far enough apart for a skip: more than the steepest part (the trunk and the bar, over .12, eased) can move between two frames
-    # (the time allowed runs from one frame's reading starting to the next one's being done: the page's drawing goes on
-    # while a frame is being read)
+    # far enough apart for a skip: more than the steepest part (the names, over .2) can move between two frames (the time
+    # allowed runs from one frame's reading starting to the next one's being done: the page's drawing goes on while a
+    # frame is being read)
     jumps = lambda fr: [(x["t"], y["t"]) for x, y in zip(fr, fr[1:]) if max(abs(a - b) for a, b in zip(state(x), state(y))) > .1 + 14 * (y["e"] - x["t"]) / play]
-    growing = lambda f: f["tr"][3] == 1 and f["h"][3] >= f["s"][3][0] > f["s"][3][-1] and all(a >= b for a, b in zip(f["s"][3], f["s"][3][1:]))
-    done = lambda fr, k: next((f["t"] for f in fr if f["s"][k][-1] == 1), None)   # when the group's last skill is all there
-    # the trail drawn on to the stop before any of it shows
-    trail_first = lambda fr: any(0 < f["tr"][3] < 1 for f in fr) and all(f["tr"][3] == 1 for f in fr if f["g"][3] > 0 or f["h"][3] > 0)
-    check("a step on plays the change in time, not with the scroll, which holds still: the trail drawn on to the next stop, then it "
-          "comes in, its circle first and then its skills one after another, the last only as --skill-play (%g s) ends; the stop above "
-          "staying drawn" % (play / 1000),
-          full(fwd[0], 2) and fwd[0]["g"][3] == 0 and fwd[0]["tr"][3] == 0 and trail_first(fwd) and any(growing(f) for f in fwd)
+    # the parts in their order: no stem before the trail is in, no bloom before the stem is up, no names before it's open
+    in_order = lambda fr: (all(f["tr"][3] == 1 for f in fr if f["st"][3] > 0) and all(f["st"][3] == 1 for f in fr if f["op"][3] > 0)
+                           and all(f["op"][3] == 1 for f in fr if f["s"][3][0] > 0))
+    # all at once: every petal the same share of its turn, every name as far typed
+    together = lambda f, k: (lambda r: max(r) - min(r) < .02)([a / b for a, b in zip(f["a"][k], FAN) if b]) and len(set(f["s"][k])) == 1
+    done = lambda fr, k: next((f["t"] for f in fr if all(v == 1 for v in f["s"][k])), None)   # when the flower's names are all there
+    check("a step on plays the change in time, not with the scroll, which holds still: the trail drawn on to the next stop, then its "
+          "stem grows, then its bloom opens outwards, all five petals at once, then its five skills' names type in together, the last "
+          "letters only as --skill-play (%g s) ends; the stop above staying drawn" % (play / 1000),
+          full(fwd[0], 2) and fwd[0]["g"][3] == 0 and fwd[0]["tr"][3] == 0 and any(0 < f["tr"][3] < 1 for f in fwd) and in_order(fwd)
+          and any(0 < f["op"][3] < 1 for f in fwd) and all(together(f, 3) for f in fwd)
           and (done(fwd, 3) or 0) >= .85 * play and full(fwd[-1], 3) and stays(fwd) and rising(fwd, 1) and not jumps(fwd),
-          (len(fwd), done(fwd, 3), [f for f in fwd if growing(f)][:1], fwd[-1], jumps(fwd)[:3]))
+          (len(fwd), done(fwd, 3), [f for f in fwd if not together(f, 3)][:1], fwd[-1], jumps(fwd)[:3]))
     gap = max(y["t"] - x["t"] for x, y in zip(fwd, fwd[1:]))
     nearest = [min(max(abs(a - b) for a, b in zip(state(f), state(g))) for g in fwd) for f in back]
-    check("a step back plays the same change backwards, each frame one the step on passed through: the stop's skills go back in, "
-          "the last first, then its circle, and last the trail to it, the stop above staying drawn",
-          full(back[0], 3) and full(back[-1], 2) and back[-1]["g"][3] == 0 and back[-1]["tr"][3] == 0 and any(f["s"][3][-1] == 0 < f["s"][3][0] for f in back)
-          and rising(back, -1) and stays(back) and max(nearest) < .1 + 8 * gap / play and not jumps(back),
+    check("a step back plays the same change backwards, each frame one the step on passed through: the names go first, then the bloom "
+          "closes, the stem goes back down, and last the trail to it, the stop above staying drawn",
+          full(back[0], 3) and full(back[-1], 2) and back[-1]["g"][3] == 0 and back[-1]["tr"][3] == 0 and in_order(back)
+          and any(0 < f["op"][3] < 1 for f in back) and rising(back, -1) and stays(back) and max(nearest) < .1 + 8 * gap / play and not jumps(back),
           (len(back), max(nearest), gap, back[-1], jumps(back)[:3]))
     j = next(i for i, f in enumerate(turn) if f["moved"] == 2)
     home = next((f["t"] for f in turn if f["moved"] == 2 and f["tr"][3] == 0), None)   # the trail rubbed back to the stop above
     check("scrolled back half-way through a change, the drawing turns round where it is and plays back, with no jump, never having "
           "finished the change",
-          0 < turn[j]["h"][3] < 1 and turn[j]["s"][3][-1] < 1 and not any(drawn(f, 3) for f in turn) and stays(turn)
+          0 < turn[j]["st"][3] and turn[j]["op"][3] < 1 and not any(drawn(f, 3) for f in turn) and stays(turn)
           and (home or 0) >= .85 * play and full(turn[-1], 2) and turn[-1]["g"][3] == 0 and not jumps(turn),
           (state(turn[j]), home, turn[-1], jumps(turn)[:3]))
     j = next(i for i, f in enumerate(skip) if f["moved"] == 2)
     there = next((i for i in range(j, min(j + 6, len(skip))) if drawn(skip[i], 3)), None)
     check("scrolling on past the next group skips the rest of the change playing: the group it was drawing is there at once, in full, "
           "and only the change on to the next plays, in time",
-          all(v == 0 for v in skip[j]["s"][3]) and skip[j]["h"][3] < 1 and there is not None
+          all(v == 0 for v in skip[j]["s"][3]) and skip[j]["op"][3] < 1 and there is not None
           and (done(skip, 4) or 0) - skip[j]["t"] >= .85 * play and full(skip[-1], 4) and full(skip[-1], 3),
           (state(skip[j]), there, done(skip, 4), skip[-1]))
-    # the arriving group's circle drawn round before its name types in it, a letter at a time, never one taken back
+    # the arriving group's name typed in on its stem as the stem grows, a letter at a time, before the bloom opens
     letters = len(pg.evaluate("[...document.querySelectorAll('.skill')[3].querySelectorAll('h3 .type i')].map(i => i.textContent)"))
-    ring = [f["d"][3] for f in fwd]; typed = [f["n"][3] for f in fwd]
-    first = next((i for i, n in enumerate(typed) if n), len(typed))
-    check("the arriving group's circle is drawn round, then its name types itself in it a letter at a time, none taken back, and the "
-          "same for each of its skills",
-          any(0 < r < 1 for r in ring[:first]) and any(0 < n < letters for n in typed) and all(b >= a for a, b in zip(typed, typed[1:]))
-          and typed[-1] == letters and ring[-1] == 1 and pg.evaluate("[...document.querySelectorAll('.skill')[3].querySelectorAll('li > span .type i')].every(i => getComputedStyle(i).opacity === '1')"),
-          (letters, ring[:first][-3:], typed[first:first + 6], typed[-1]))
-    # the crayon: every circle a ring in the text's off-white over a fill with no border of its own, drawn round by its
-    # mask and grainy by the grain's (design/grain.png); every branch a line masked by the grain; the trail stroked in it
-    crayon = pg.evaluate("""(() => { const t = document.querySelectorAll('.skill')[3], c = (e, w) => getComputedStyle(e, w);
-        const rings = [t.querySelector('.hub'), ...t.querySelectorAll('li > span')];
-        const grain = m => /conic-gradient/.test(m) + ' ' + /data:image[/]png;base64/.test(m);
+    typed = [f["n"][3] for f in fwd]
+    check("the arriving group's name types itself in on its stem a letter at a time, none taken back, all there before its bloom has "
+          "opened; and its five skills' names type in together, every letter there at the end",
+          any(0 < n < letters for n in typed) and all(b >= a for a, b in zip(typed, typed[1:])) and typed[-1] == letters
+          and all(f["n"][3] == letters for f in fwd if f["op"][3] > .2) and any(0 < f["s"][3][0] < 1 for f in fwd)
+          and pg.evaluate("[...document.querySelectorAll('.skill')[3].querySelectorAll(':scope > ul .type i')].every(i => getComputedStyle(i).opacity === '1')"),
+          (letters, typed[::6], typed[-1]))
+    # the crayon: every stroke of a flower (its stem, leaf, cup and each petal's outline) and the trail drawn with the
+    # pattern of the grain (design/grain.png), at the crayon's width; the petals filled
+    crayon = pg.evaluate("""(() => { const g = document.querySelectorAll('#skillTrail .plant')[3], c = e => getComputedStyle(e);
         return [!!document.querySelector('svg pattern#crayon image[href="design/grain.png"]'),
-          [...new Set(rings.map(e => [grain(c(e, '::after').maskImage), c(e, '::after').borderTopColor, c(e, '::after').borderTopWidth, c(e).borderTopStyle].join(' ')))],
-          [...new Set([...t.querySelectorAll('li')].map(li => grain(c(li, '::before').maskImage)))], c(document.querySelector('.trail-path')).stroke]; })()""")
-    check("Skills is drawn in a white pencil crayon: every circle a grainy ring in the off-white, every branch and "
-          "the trail grainy lines of it",
-          crayon == [True, ['true true rgb(239, 235, 226) 2px none'], ['false true'], 'url(\"#crayon\")'], crayon)
-    # its way in: no two groups in a row the same, and the arriving one, part-way in, moved, clipped or blurred
-    ways = pg.evaluate("[...document.querySelectorAll('.skill')].map(t => t.dataset.in)")
-    part = [f["k"][3] for f in fwd if 0 < f["g"][3] < 1]
-    check("each group arrives its own way (%s, in turn), never two in a row alike: the arriving one moved, clipped or blurred "
-          "until it's in" % ", ".join(dict.fromkeys(ways)),
-          len(set(ways)) >= 6 and all(a != b for a, b in zip(ways, ways[1:])) and part and any(k != fwd[-1]["k"][3] for k in part),
-          (ways, part[:2], fwd[-1]["k"][3]))
+          [...new Set([...g.querySelectorAll('.stem, .leaf, .calyx, .petal')].map(e => c(e).stroke + ' ' + c(e).strokeWidth))],
+          [...g.querySelectorAll('.petal')].every(p => c(p).fill !== 'none'), c(document.querySelector('.trail-path')).stroke]; })()""")
+    check("Skills is drawn in a white pencil crayon: every stem, leaf, cup and petal's outline, and the trail, a grainy stroke of it; "
+          "the petals filled", crayon == [True, ['url("#crayon") 2px'], True, 'url("#crayon")'], crayon)
+    # one flower a group: its kind, and each of its petals' colour (OKLCH lightness, chroma and hue)
+    kinds = pg.evaluate("[...document.querySelectorAll('.skill')].map(t => t.dataset.kind)")
+    shades = pg.evaluate("""[...document.querySelectorAll('#skillTrail .plant')].map(g => [...g.querySelectorAll('.petal')].map(p => p.style.fill.match(/[\\d.]+/g).map(Number)))""")
+    gold = all(.7 <= L <= .92 and .08 <= C <= .16 and 55 <= H <= 110 for f in shades for L, C, H in f)
+    check("each group is a different flower (%s), each in its own shade of the gold, no two alike, its middle petal the lightest" % ", ".join(kinds),
+          len(set(kinds)) == SKILL_BLOCKS and len({tuple(f[2]) for f in shades}) == SKILL_BLOCKS and gold
+          and all(f[2][0] == max(p[0] for p in f) for f in shades), (kinds, [f[2] for f in shades]))
 
     # the pointer off the page's content first: left where the filter's clicks put it, it rests on a row of the
     # listing as the palette's jump scrolls past, the row opens (the listing's hover), and Skills moves down
@@ -759,7 +764,7 @@ def check_theme(browser):
 
 
 # DESIGN.md's rules, read off every element of the rendered page: the list of what breaks them. One radius for
-# everything that draws a box, but for the photo and the skills' circles, which are round (50%, as wide as they are tall); a shadow only on the dialog; the site's two families and no banned ones; the terminal's
+# everything that draws a box, but for the photo, which is round (50%, as wide as it is tall); a shadow only on the dialog; the site's two families and no banned ones; the terminal's
 # type only in its places (passed in); the headline on the column's left edge.
 DESIGN_RULES = r"""(places) => {
   const bad = [], banned = /\b(inter|roboto|open sans|arial|system-ui|-apple-system|segoe ui|helvetica)\b/i;
@@ -767,7 +772,7 @@ DESIGN_RULES = r"""(places) => {
   for (const el of document.querySelectorAll('body, body *')) {
     const s = getComputedStyle(el), name = el.tagName + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '');
     const radii = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomLeftRadius, s.borderBottomRightRadius].flatMap(v => v.split(' ').map(parseFloat));
-    const round = el.matches('.hub, .skill li > span, .avatar') && s.borderTopLeftRadius === '50%' && radii.every(r => r === 50) && el.offsetWidth === el.offsetHeight;
+    const round = el.matches('.avatar') && s.borderTopLeftRadius === '50%' && radii.every(r => r === 50) && el.offsetWidth === el.offsetHeight;
     if (!round && radii.some(r => r && r !== radius)) bad.push('radius ' + radii.join('/') + ' on ' + name);
     if (s.boxShadow !== 'none' && !el.matches('dialog')) bad.push('shadow on ' + name);
     if (banned.test(s.fontFamily)) bad.push('banned font on ' + name + ': ' + s.fontFamily);
@@ -801,66 +806,68 @@ SHOWN = "[...document.querySelectorAll('.skill')].flatMap((t, i) => +getComputed
 FAST_PLAY = "document.documentElement.style.setProperty('--skill-play', '1ms')"
 REAL_PLAY = "document.documentElement.style.removeProperty('--skill-play')"
 # The Skills story played, sampled in the page every frame for ms (so a slow moment here can't miss one), scrolling to
-# each [at ms, to] of moves as its time comes: per frame, the time, how many moves made, and per group: its opacity, how
-# far its circle (--hk) and each of its skills (--sk) have got, how much of its circle's ring is drawn (--draw), how many
-# letters of its name are shown, and its way in (its transform, clip-path and filter); and how far each stretch of the
-# trail, to each stop, is drawn (--tr); and when the frame's reading was done (e)
-PLAYED = """([moves, ms]) => new Promise(done => { const t = [...document.querySelectorAll('.skill')], out = [], t0 = performance.now(); let next = 0;
+# each [at ms, to] of moves as its time comes: per frame, the time, how many moves made, and per flower: its opacity, how
+# much of its stem is drawn (--st), how far its bloom has opened (--op), each petal's turn from upright (degrees), how
+# many letters of its name are shown, and how far each of its skills' names is typed (--typed); and how far each
+# stretch of the trail, to each stop, is drawn (--tr); and when the frame's reading was done (e)
+PLAYED = """([moves, ms]) => new Promise(done => { const t = [...document.querySelectorAll('.skill')], pl = [...document.querySelectorAll('#skillTrail .plant')], out = [], t0 = performance.now(); let next = 0;
+  const num = (e, p) => +getComputedStyle(e).getPropertyValue(p);
   (function sample() { const now = performance.now() - t0;
     while (next < moves.length && now >= moves[next][0]) scrollTo({top: moves[next++][1], behavior: 'instant'});
-    const f = {t: now, moved: next, g: t.map(e => +getComputedStyle(e).opacity), h: t.map(e => +getComputedStyle(e.querySelector('.hub')).getPropertyValue('--hk')),
-              s: t.map(e => [...e.querySelectorAll('li')].map(li => +getComputedStyle(li).getPropertyValue('--sk'))),
-              d: t.map(e => +getComputedStyle(e.querySelector('.hub'), '::after').getPropertyValue('--draw')),
+    const f = {t: now, moved: next, g: t.map(e => +getComputedStyle(e).opacity),
+              st: pl.map(e => num(e.querySelector('.stem'), '--st')), op: pl.map(e => num(e.querySelector('.bloom'), '--op')),
+              a: pl.map(e => [...e.querySelectorAll('.petal')].map(p => { const m = new DOMMatrix(getComputedStyle(p).transform); return Math.round(Math.atan2(m.b, m.a) * 1800 / Math.PI) / 10; })),
               n: t.map(e => [...e.querySelectorAll('h3 .type i')].filter(i => getComputedStyle(i).opacity === '1').length),
-              k: t.map(e => (s => [s.transform, s.clipPath, s.filter].join(' | '))(getComputedStyle(e))),
-              tr: [...document.querySelectorAll('#skillTrail .seg')].map(g => +getComputedStyle(g).getPropertyValue('--tr'))};
+              s: t.map(e => [...e.querySelectorAll('li')].map(li => num(li, '--typed'))),
+              tr: [...document.querySelectorAll('#skillTrail .seg')].map(g => num(g, '--tr'))};
     f.e = performance.now() - t0; out.push(f);   // and when it was done: reading all that takes a while, the page's clock running on
     if (now < ms) requestAnimationFrame(sample); else done(out); })(); })"""
 
 
-# Each stop of the map drawn, its drawing, as the list of what's wrong with it: every circle round and inside the map;
-# no two circles within 4px (of one stop or two); every line of text at least 2px inside its circle (text measures a
-# little differently from one system to the next: a name 1.5px clear on Windows reached the edge on CI's Linux); its
-# skills round its circle, each the same reach from its middle and the same angle on from the one before, each branch
-# from where its skill rests into the group's circle (read off its pseudo-element); and the trail: each stretch to a
-# stop drawn, from the stop before (or the map's top) to its middle, and through no skill's circle.
-SKILL_TREES = r"""(() => { const bad = [], every = [], px = parseFloat, pe = (e, p) => getComputedStyle(e, p), col = document.getElementById('skillMap').getBoundingClientRect();
-  const stops = [...document.querySelectorAll('.skill')], drawn = stops.filter(t => +getComputedStyle(t).opacity === 1), mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  for (const t of drawn) {
-    const name = t.querySelector('h3 .type').textContent, hub = t.querySelector('.hub'), lis = [...t.querySelectorAll('li')];
-    const circles = [hub, ...t.querySelectorAll('li > span')].map(e => { const r = e.getBoundingClientRect();
-      return {e, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, round: Math.abs(r.width - r.height) < .5}; });
-    circles.forEach((c, i) => {
-      if (!c.round) bad.push(name + ': not round, ' + c.e.textContent);
-      if (c.x - c.r < col.left - 1 || c.x + c.r > col.right + 1) bad.push(name + ': outside the map, ' + c.e.textContent);
-      circles.slice(i + 1).forEach(d => { if (Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r < 4) bad.push(name + ': touching, ' + c.e.textContent + ' / ' + d.e.textContent); });
-      const range = document.createRange(); range.selectNodeContents(c.e.querySelector('.type') || c.e);   // the letters seen, not the name kept for screen readers
-      if ([...range.getClientRects()].some(b => [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].some(([x, y]) => Math.hypot(x - c.x, y - c.y) > c.r - 2)))
-        bad.push(name + ': text outside its circle, ' + c.e.textContent);
-    });
-    every.push(...circles.map(c => [name, c]));
-    const h = circles[0], sk = circles.slice(1), rest = lis.map(mid), reach = rest.map(([x, y]) => Math.hypot(x - h.x, y - h.y));
-    const ang = rest.map(([x, y]) => Math.atan2(x - h.x, y - h.y)), turns = ang.slice(1).map((a, i) => ((a - ang[i] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-    if (sk.length !== 5 || Math.max(...reach) - Math.min(...reach) > 1 || Math.max(...turns) - Math.min(...turns) > .01)
-      bad.push(name + ': not five skills evenly round the circle');
-    lis.forEach((li, i) => { const d = pe(li, '::before'), m = new DOMMatrix(d.transform), end = [rest[i][0] + m.a * px(d.width), rest[i][1] + m.b * px(d.width)];
-      if (Math.hypot(end[0] - h.x, end[1] - h.y) > 1 || Math.hypot(rest[i][0] - sk[i].x, rest[i][1] - sk[i].y) >= sk[i].r) bad.push(name + ': a branch does not join its skill to the group, ' + sk[i].e.textContent); });
+# Each flower drawn, its drawing, as the list of what's wrong with it: five petals fanned out (FAN) about the bloom at
+# its stem's top, each skill named by its petal's tip (its nearest letter within 24px of it); every line of every name,
+# the group's on its stem and its skills', inside the map and inside its own box, no two within 4px of each other (of
+# one flower or two), and none on a petal; and the trail: each stretch to a flower drawn, from the foot of the one before
+# (or the map's top) to its own foot, and over no name and no petal.
+SKILL_TREES = r"""(() => { const bad = [], col = document.getElementById('skillMap').getBoundingClientRect();
+  const stops = [...document.querySelectorAll('.skill')], plants = [...document.querySelectorAll('#skillTrail .plant')];
+  const drawn = stops.flatMap((t, i) => +getComputedStyle(t).opacity === 1 ? [i] : []);
+  const foot = t => { const r = t.getBoundingClientRect(); return [r.left, r.top]; };
+  const lines = e => { const g = document.createRange(); g.selectNodeContents(e.querySelector('.type')); return [...g.getClientRects()]; };   // the letters seen, not the name kept for screen readers
+  const petals = drawn.flatMap(i => [...plants[i].querySelectorAll('.petal')]);
+  const onPetal = (x, y) => petals.some(p => { const q = new DOMPoint(x, y).matrixTransform(p.getScreenCTM().inverse()); return p.isPointInFill(q) || p.isPointInStroke(q); });
+  const P = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--petal')), texts = [];
+  for (const i of drawn) {
+    const t = stops[i], name = t.querySelector('h3 .type').textContent, ps = [...plants[i].querySelectorAll('.petal')], lis = [...t.querySelectorAll('li')];
+    const turn = ps.map(p => { const m = new DOMMatrix(getComputedStyle(p).transform); return Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI); });
+    if (lis.length !== 5 || turn.join() !== '-76,-38,0,38,76') bad.push(name + ': not five petals fanned out, each with a skill: ' + turn.join());
+    lis.forEach((li, j) => { const tip = new DOMPoint(0, -P).matrixTransform(ps[j].getScreenCTM()), boxes = lines(li), own = li.getBoundingClientRect();
+      const near = Math.min(...boxes.map(b => Math.hypot(Math.max(b.left - tip.x, 0, tip.x - b.right), Math.max(b.top - tip.y, 0, tip.y - b.bottom))));
+      if (!(near <= 24)) bad.push(name + ': ' + li.textContent + ' not by its petal\'s tip (' + Math.round(near) + 'px)');
+      if (boxes.some(b => b.left < own.left - 1 || b.right > own.right + 1)) bad.push(name + ': ' + li.textContent + ' spills out of its box');
+      boxes.forEach(b => texts.push([name, li.textContent, b])); });
+    lines(t.querySelector('.tag')).forEach(b => texts.push([name, name, b]));
   }
-  every.forEach(([g, c], i) => every.slice(i + 1).forEach(([k, d]) => {
-    if (g !== k && Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r < 4) bad.push(g + ' / ' + k + ': touching, ' + c.e.textContent + ' / ' + d.e.textContent); }));
-  const svg = document.getElementById('skillTrail'), skills = every.filter(([, c]) => !c.e.matches('.hub')).map(([, c]) => c);   // the trail's units the map's px, from its corner
-  [...svg.querySelectorAll('.trail-path')].forEach((p, i) => { if (!drawn.includes(stops[i])) return;
+  texts.forEach(([g, n, b], k) => {
+    if (b.left < col.left - 1 || b.right > col.right + 1) bad.push(g + ': ' + n + ' outside the map');
+    const mx = (b.left + b.right) / 2, my = (b.top + b.bottom) / 2;
+    if ([[b.left + 1, b.top + 1], [b.right - 1, b.top + 1], [b.left + 1, b.bottom - 1], [b.right - 1, b.bottom - 1], [mx, my], [mx, b.top + 1], [mx, b.bottom - 1]].some(([x, y]) => onPetal(x, y)))
+      bad.push(g + ': ' + n + ' on a petal');
+    texts.slice(k + 1).forEach(([h, m, c]) => { if (n !== m && b.left < c.right + 4 && c.left < b.right + 4 && b.top < c.bottom + 4 && c.top < b.bottom + 4) bad.push(g + ' / ' + h + ': touching, ' + n + ' / ' + m); });
+  });
+  [...document.querySelectorAll('#skillTrail .trail-path')].forEach((p, i) => { if (!drawn.includes(i)) return;   // the trail's units the map's px, from its corner
     const at = s => (q => ({x: col.left + q.x, y: col.top + q.y}))(p.getPointAtLength(s)), L = p.getTotalLength(), name = stops[i].querySelector('h3 .type').textContent;
-    const [hx, hy] = mid(stops[i].querySelector('.hub')), from = i ? mid(stops[i - 1].querySelector('.hub')) : [at(0).x, col.top];
-    if (Math.hypot(at(L).x - hx, at(L).y - hy) > 1 || Math.hypot(at(0).x - from[0], at(0).y - from[1]) > 1) bad.push(name + ': the trail does not run to it from the stop before');
-    for (let s = 0; s <= L; s += 3) { const q = at(s), c = skills.find(c => Math.hypot(q.x - c.x, q.y - c.y) < c.r + 2);
-      if (c) { bad.push(name + ': the trail runs through ' + c.e.textContent); break; } } });
+    const [fx, fy] = foot(stops[i]), from = i ? foot(stops[i - 1]) : [at(0).x, col.top];
+    if (Math.hypot(at(L).x - fx, at(L).y - fy) > 1 || Math.hypot(at(0).x - from[0], at(0).y - from[1]) > 1) bad.push(name + ': the trail does not run to its foot from the one before');
+    for (let s = 0; s <= L; s += 3) { const q = at(s), hit = texts.find(([, , b]) => q.x > b.left - 3 && q.x < b.right + 3 && q.y > b.top - 3 && q.y < b.bottom + 3);
+      if (hit) { bad.push(name + ': the trail runs over ' + hit[1]); break; }
+      if (onPetal(q.x, q.y)) { bad.push(name + ': the trail runs over a petal'); break; } } });
   return bad; })()"""
-# The map's form, from where main.js laid the stops out (not where a stop yet to come in is moved to): 'zig' (the stops
-# abreast in turn, each a flower) or 'line' (all on one line, each fanning its skills to its right); each stop's number of skills; and which side of its circle each stop's skills are on (-1 left, 1 right, straight
-# up or down not counted).
-MAP_FORM = """(() => { const stops = [...document.querySelectorAll('.skill')].map(t => { const h = t.querySelector('.hub').getBoundingClientRect(), cx = h.left + h.width / 2;
-    return [Math.round(parseFloat(t.style.getPropertyValue('--x'))), [...t.querySelectorAll('li > span')].map(s => { const r = s.getBoundingClientRect(); return Math.sign(Math.round(r.left + r.width / 2 - cx)); })]; });
+# The map's form, from where main.js laid the stops out: 'zig' (the flowers abreast in turn) or 'line' (all on one line);
+# each flower's number of skills; and which side of its stem each flower's skills' names are on (-1 left, 1 right, the
+# upright petal's, straight above, not counted).
+MAP_FORM = """(() => { const stops = [...document.querySelectorAll('.skill')].map(t => { const cx = t.getBoundingClientRect().left;
+    return [Math.round(parseFloat(t.style.getPropertyValue('--x'))), [...t.querySelectorAll(':scope > ul .type')].map(s => { const r = s.getBoundingClientRect(); return Math.sign(Math.round(r.left + r.width / 2 - cx)); })]; });
   const xs = stops.map(s => s[0]);
   return [new Set(xs).size === 1 ? 'line' : xs[0] !== xs[1] && xs.every((x, i) => i < 2 || x === xs[i - 2]) ? 'zig' : 'other',
           stops.map(s => s[1].length), stops.map(s => [...new Set(s[1].filter(v => v))].sort().join())]; })()"""
@@ -893,10 +900,10 @@ def check_layout(browser):
             scroll_to(m, stop_at(k)); m.wait_for_timeout(100)
             ends.append(m.evaluate(SHOWN) == list(range(k + 1))); drawn += m.evaluate(SKILL_TREES)
         m.evaluate(REAL_PLAY); scroll_to(m, 0)
-        check("at %d px Skills' trail map runs straight down, every stop on the one trail with its five skills fanned to its right, the "
-              "trail clear of them; each stop drawn as it's reached, those above staying, cleanly: nothing touching, no text outside its "
-              "circle, the branches joined up, the trail through no circle" % w,
-              form == ["line", [5] * SKILL_BLOCKS, ["1"] * SKILL_BLOCKS] and all(ends) and not drawn, (form, ends, drawn[:4]))
+        check("at %d px Skills' flowers stand on one trail running straight down, each with its five petals fanned out and a skill "
+              "named at each tip, the trail down a lane beside them and in along the ground; each drawn as it's reached, those above "
+              "staying, cleanly: no two names touching, none on a petal, the trail over nothing" % w,
+              form == ["line", [5] * SKILL_BLOCKS, ["-1,1"] * SKILL_BLOCKS] and all(ends) and not drawn, (form, ends, drawn[:4]))
         visible = m.locator(".bar nav a:visible").count()
         # each link's text inside its own box, and the links apart (a min-width once let them shrink onto each other)
         spill = m.evaluate("""[...document.querySelectorAll('.bar nav a')].map((a, i, all) => { const r = a.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(a);
@@ -944,7 +951,7 @@ def check_layout(browser):
           0.9 <= hero[0] <= 1.01 and hero[1] and hero[2] == 0 and hero[3] == [["See projects", "#projects"], ["Get in touch", "#contact"]], hero)
     p = open_page(browser, viewport={"width": 1280, "height": 900})
     broken = p.evaluate(DESIGN_RULES, MONO_PLACES)
-    check("DESIGN.md holds: one radius on everything that draws a box (the photo and the skills' circles round), a shadow only on the dialog, Space Grotesk with Plex Mono "
+    check("DESIGN.md holds: one radius on everything that draws a box (the photo round), a shadow only on the dialog, Space Grotesk with Plex Mono "
           "only where the terminal belongs, no banned fonts, and the headline left-aligned", not broken, broken[:4])
     # the rhythm: the same gap above every section, each label in a narrow left column level with its heading, every
     # heading on one edge in the wide column, all within one column of 1,100 px
@@ -961,15 +968,14 @@ def check_layout(browser):
     check("print leaves out the header, the progress bar, Back to top, screenshots, buttons, the photo and the listing's links, and holds nothing back for a reveal",
           p.evaluate("['.bar', '.progress', '.to-top', '.shot', '.links', '#avatar', '.ls-links'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
           and p.evaluate(HELD_BACK) == [], p.evaluate(HELD_BACK)[:4])
-    # per group: its name, then its skills in the flow of the page, none in a circle or on a branch
-    printed = p.evaluate("""[...document.querySelectorAll('.skill')].map(t => { const hub = t.querySelector('.hub'), c = e => getComputedStyle(e);
-        return [c(hub).position, c(hub).borderTopStyle, t.querySelector('h3').getBoundingClientRect().bottom <= t.querySelector('li').getBoundingClientRect().top,
-            [...t.querySelectorAll('li, li > span')].every(e => c(e).position === 'static' && c(e).borderTopStyle === 'none' && c(e).transform === 'none'),
-            [[hub, '::after'], ...[...t.querySelectorAll('li')].map(li => [li, '::before']), ...[...t.querySelectorAll('li > span')].map(s => [s, '::after'])]
-              .every(([e, w]) => getComputedStyle(e, w).display === 'none') && getComputedStyle(document.getElementById('skillTrail')).display === 'none']; })""")
+    # per group: its name, then its skills in the flow of the page, no flower drawn and no trail
+    printed = p.evaluate("""[...document.querySelectorAll('.skill')].map(t => { const c = e => getComputedStyle(e);
+        return [c(t.querySelector('.tag')).position, t.querySelector('h3').getBoundingClientRect().bottom <= t.querySelector('li').getBoundingClientRect().top,
+            [...t.querySelectorAll('li')].every(e => c(e).position === 'static' && c(e).transform === 'none'),
+            c(document.getElementById('skillTrail')).display === 'none']; })""")
     p.emulate_media(media="screen")
-    check("printing lays each skill group flat: its name, then its skills as a plain list, no circles, no branches and no trail",
-          printed == [["static", "none", True, True, True]] * SKILL_BLOCKS, printed[:2])
+    check("printing lays each skill group flat: its name, then its skills as a plain list, no flowers and no trail",
+          printed == [["static", True, True, True]] * SKILL_BLOCKS, printed[:2])
     return errors + close_page(p)
 
 
@@ -1007,7 +1013,7 @@ def check_motion(browser):
     story = rm.evaluate("""[document.getElementById('skillMap').classList.contains('playing'),
         [...document.querySelectorAll('#skillTrail .seg')].every(g => +getComputedStyle(g).getPropertyValue('--tr') === 1)]""")
     shown, drawn = rm.evaluate(SHOWN), rm.evaluate(SKILL_TREES)
-    check("reduced motion: Skills' trail map is there whole at once, every stop and all the trail drawn, nothing waiting for the scroll, and cleanly",
+    check("reduced motion: Skills' trail map is there whole at once, every flower in bloom and all the trail drawn, nothing waiting for the scroll, and cleanly",
           story == [False, True] and shown == list(range(SKILL_BLOCKS)) and not drawn, (story, shown, drawn[:3]))
     return close_page(rm)
 
@@ -1092,11 +1098,10 @@ def check_scrolling(browser):
         const c = getComputedStyle(probe).color; probe.remove(); const bad = [];
         for (const el of document.querySelectorAll('body, body *')) { if (!el.getClientRects().length) continue; const s = getComputedStyle(el), name = el.className || el.tagName;
           if (s.color === c && !el.matches('a:not(.btn)')) bad.push('text: ' + name);
-          if (s.backgroundColor === c && !el.matches('.btn.primary, .skip, .hub')) bad.push('background: ' + name);   // .hub: Skills' gold flower centres
+          if (s.backgroundColor === c && !el.matches('.btn.primary, .skip')) bad.push('background: ' + name);
           if ([s.borderTopColor, s.borderBottomColor].includes(c) && parseFloat(s.borderTopWidth) && !el.matches('.btn.primary')) bad.push('border: ' + name); }
         return [bad, c, getComputedStyle(document.querySelector('.bar nav a[aria-current]') || document.body).color]; })()""")
-    check("the accent is only on links (the current nav item among them), the buttons that are links, and the gold centres of Skills' "
-          "flowers", not accent_seen[0], accent_seen[0][:4])
+    check("the accent is only on links (the current nav item among them) and the buttons that are links", not accent_seen[0], accent_seen[0][:4])
 
     hero = lambda: pg.evaluate("""[Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.hero-grid')).transform).m42 * 10) / 10,
         Math.round(getComputedStyle(document.getElementById('heroName')).opacity * 100) / 100]""")
@@ -1213,16 +1218,16 @@ def check_skill_still(browser):
     """The drawing plays in time, not with the scroll: between one stop and the next, the scroll changes nothing in it."""
     pg = open_page(browser, viewport={"width": 1280, "height": 900}, color_scheme="dark")
     pg.wait_for_timeout(400)
-    # the third stop's circle and each of its skills: where it is on the map, its size, and how far it's drawn
-    place = lambda: pg.evaluate("""(t => [t.querySelector('.hub'), ...t.querySelectorAll('li > span')].map(e => (r => [r.left - t.offsetParent.getBoundingClientRect().left,
-        r.top - t.offsetParent.getBoundingClientRect().top, r.width].map(v => Math.round(v * 10) / 10)
-        .concat(+getComputedStyle(e).getPropertyValue(e.matches('.hub') ? '--hk' : '--sk')))(e.getBoundingClientRect())))(document.querySelectorAll('.skill')[2])""")
+    # the third flower's name and each of its skills' names: where each is on the map and its width; and how far its bloom
+    # has opened
+    place = lambda: pg.evaluate("""(t => [t.querySelector('.tag'), ...t.querySelectorAll('li')].map(e => (r => [r.left - t.offsetParent.getBoundingClientRect().left,
+        r.top - t.offsetParent.getBoundingClientRect().top, r.width].map(v => Math.round(v * 10) / 10))(e.getBoundingClientRect()))
+        .concat([+getComputedStyle(document.querySelectorAll('#skillTrail .bloom')[2]).getPropertyValue('--op')]))(document.querySelectorAll('.skill')[2])""")
     pg.evaluate(FAST_PLAY); scroll_to(pg, SKILLS_TOP); scroll_to(pg, stop_at(2)); pg.wait_for_timeout(300); start = place()
     scroll_to(pg, stop_at(2) + " + 60"); mid = place()
     scroll_to(pg, stop_at(2) + " + 120"); end = place()
-    check("between one stop and the next the scroll changes nothing in the drawing: the stop's circle and every skill just where they "
-          "are on the map, all drawn",
-          start == mid == end and all(c[3] == 1 for c in start), (start[:2], end[:2]))
+    check("between one stop and the next the scroll changes nothing in the drawing: the flower's names just where they are on the map, "
+          "its bloom open", start == mid == end and start[-1] == 1, (start[:2], end[:2]))
     return close_page(pg)
 
 

@@ -115,13 +115,15 @@ for the portfolio alone.
   headings, the hero's sentence), 30-40 (section headings, the title under the name, the figures) and 52-112 (the name, the largest text on the page).
   Body text at 1.6 line height, 68 characters at most. Large headings sit tighter (-0.022em, the name -0.045em).
 - **Colour.** The gold accent is only on links, focus rings and the active nav item (a filled primary button is a
-  link). Everything else is the off-white, the muted tone and the hairline; the reading-progress bar is the muted tone.
+  link). Everything else is the off-white, the muted tone and the hairline, but for the Skills flowers' petals, each in a
+  shade of the gold of its own; the reading-progress bar is the muted tone.
 - **Space and rhythm.** A 4px scale (`--space-1` to `--space-32`). One 1,100px column every section aligns to, the same
   gap above every section (96-128px), and from 800px each section's lowercase label in a narrow left column level with
   its heading; below 800px one column, the label the same distance above its heading in every section.
 - **Shape.** One radius, 6px, on everything that draws a box (buttons, chips, fields, kbd, the palette, screenshots,
-  the photo, focus rings); a box inside another takes 6px less the padding between them. The one exception is the Skills drawing, whose circles are round. Hairlines between things,
-  a shadow only on the palette.
+  the photo, focus rings); a box inside another takes 6px less the padding between them. The one exception is the photo,
+  which is round, and the Skills drawing, which is drawn rather than boxed. Hairlines between things, a shadow only on the
+  palette.
 - **Hero.** Most of the first screen on a laptop: the status as a terminal prompt with a blinking block cursor (still
   with reduced motion; a wrapped status hangs after its `$ `), the name (typed in as the page loads, below), "Machine
   Learning and AI Engineer" light under
@@ -152,28 +154,32 @@ for the portfolio alone.
   the project behind it, the things it covers set in the margins either side of the still (under it on a phone) and
   where they're seen below. With motion, on a wide screen at least 640px tall, it pins under the header for `--story-step` of scrolling per
   step and shows one at a time, each arriving by a different transition from the step before (fade, slide, rise, iris,
-  wipe, turn, blur, in turn); otherwise the steps follow one another. **Skills** are a trail map, with nothing to open: each group a
-  flower, its name alone (no count) in a 176px gold centre (the accent, the one place it fills anything but a button:
-  the text on it in the page's ink), its five skills in 112px circles round it (sized for the longest word in mono; a
-  longer one gets a soft hyphen) on short branches; the groups down the page joined by one winding trail, dashed like a path on a map. Everything in it is drawn
-  in a white pencil crayon (the text's off-white, a 2px stroke made grainy by `design/grain.png`, a texture drawn once
-  and tiled, never a filter worked out every frame), the one place the site isn't hairlines and the strong border
-  tone: the circles are rings of it over their fills, the branches and the trail lines of it. main.js lays the map out
-  from its width: where two flowers fit abreast with room between them they zig-zag, each with its five skills all the
-  way round, 72 degrees apart, turned so two of the gaps between them face the stops before and after, and the trail
-  runs from centre to centre through those gaps, a slight S in it; where they don't (below about 700px of column, so on every phone) the stops
-  sit on one trail running straight down, each fanning its skills to its right (70 degrees either side of level), the
-  trail bowing out to the left between them, so it passes clear of every circle. On a phone (below 800px) the circles
-  are smaller (136px and 100px, the skills' names at 13px, the groups' at 17px). With motion, the scroll picks how far
-  down the map the drawing goes (the stops whose middles have risen above 85% of the window, so each starts as it comes
-  into view), and the drawing plays there in time, a `--skill-play` (1.4s) for each stop: its stretch of trail drawn on to it, then the stop coming in
-  its own way (rise, slide, iris, zoom, wipe, turn or blur, in turn, so never two in a row alike), its circle drawn
-  round and its name typed into it a letter at a time, and its skills one after another, each its branch, its circle
-  and its name, each stroke eased. The stops reached stay drawn. As Skills arrives its label and heading type themselves
+  wipe, turn, blur, in turn); otherwise the steps follow one another. **Skills** are a trail map of flowers seen from the side, with nothing to
+  open. Each group is a flower of its own kind (tulip, lily, daisy, poppy, cosmos, lotus, bell and carnation, in turn)
+  on a stem rising from the trail: its name alone (no count) on the stem just under the bloom, the stem hidden behind
+  it, and its five skills named at the tips of its five petals, fanned out 76 and 38 degrees either side of upright (the
+  upright petal's name above its tip, the inner two's sitting on theirs, the outer two's hanging from theirs, each
+  reading away from the stem; a word too long for a line in mono gets a soft hyphen). Each flower's petals are its own
+  shade of the gold, a little off the accent and no two alike (OKLCH, in `FLOWERS` in main.js), the middle petal, facing
+  out, the lightest; the accent itself fills nothing here. The groups down the page are joined by one winding trail,
+  dashed like a path on a map. Every line of it is drawn in a white pencil crayon (the text's off-white, a 2px stroke
+  made grainy by `design/grain.png`, a texture drawn once and tiled, never a filter worked out every frame), the one
+  place the site isn't hairlines and the strong border tone: each stem and its leaf, the cup the petals rise from, each
+  petal's outline over its fill, and the trail. main.js lays the map out from its width: where the two lines of stems
+  can stand far enough apart (a column of about 740px or more) the flowers zig-zag, the trail running from each foot down
+  under it and gliding in low to the next, under its names and petals; where they can't (so on every phone) they stand
+  on one line, and the trail runs down a lane on their left and along the ground into each foot. Either way it comes
+  down to the first from the map's top in that lane. On a phone (below 800px) the flowers are smaller (48px petals on
+  a 120px stem, the skills' names at 13px, the groups' at 17px). With motion, the scroll picks how far down the map the
+  drawing goes (the stops whose feet have risen above 85% of the window, so each starts as it comes into view), and the
+  drawing plays there in time, a `--skill-play` (1.4s) for each stop: its stretch of trail drawn on to it; then the stem
+  grows up from it, its leaf comes and its name types itself in on the stem a letter at a time; then the bloom opens
+  outwards, all five petals at once, from a closed bud; and last its five skills' names type in at their tips,
+  together, each stroke eased. The stops reached stay drawn. As Skills arrives its label and heading type themselves
   in. A scroll back plays the same change backwards, turning round wherever it has got to; a scroll on past the next
   stop skips the rest of the change playing, so only the last plays; between stops the scroll changes nothing in the
-  drawing. With reduced motion the whole map is drawn at once, still. On paper each group is laid flat as its name and
-  a plain list, with no trail.
+  drawing. With reduced motion the whole map is drawn at once, in bloom, still. On paper each group is laid flat as
+  its name and a plain list, with no flowers and no trail.
 
 ## Craft rules (2026-12-16)
 

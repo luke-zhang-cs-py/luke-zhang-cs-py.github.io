@@ -516,74 +516,126 @@ var SKILLS = [
   });
   applyFilter('All');
 
-  // ---- skills, a trail map: each group a circle with its name, its five skills small circles attached round it, the
-  // groups down the page joined by one trail, all drawn in a white pencil crayon (styles.css; laid out below). Every name in
-  // Skills types itself in, a letter at a time: each letter an <i> (--c, its place; the name's length, --len, on the
-  // wrapper) that styles.css shows once the typing reaches it, the name whole beside it for screen readers. With motion, each group arrives its own way, the next of SKILL_IN (styles.css), so no two
-  // in a row arrive alike.
+  // ---- skills, a trail map of flowers seen from the side: each group a flower of its own kind and its own shade of the
+  // gold (FLOWERS), on a stem rising from the trail, its name on the stem under the bloom, its five skills named at the
+  // tips of its five petals. The stems, leaves, cups, the petals' outlines and the trail are a white pencil crayon
+  // (styles.css); the petals are filled with the flower's shade. Every name in Skills types itself in, a letter at a
+  // time: each letter an <i> (--c, its place; the name's length, --len, on the wrapper) that styles.css shows once the
+  // typing reaches it, the name whole beside it for screen readers.
   function typed(text) {
     var letters = Array.from(text);
     return '<span class="type" aria-hidden="true" style="--len:' + letters.length + '">' +
       letters.map(function (ch, i) { return '<i style="--c:' + i + '">' + esc(ch) + '</i>'; }).join('') + '</span>' +
       '<span class="visually-hidden">' + esc(text) + '</span>';
   }
-  var SKILL_IN = ['rise', 'slide', 'iris', 'zoom', 'wipe', 'turn', 'blur'];
+  // One kind of flower a group: its name, its shade of the gold (OKLCH lightness, chroma and hue: each a little off the
+  // accent, no two alike), its petal's width at the widest (either side, a share of its length), and the petal, drawn
+  // pointing straight up from the bloom's middle, x in those widths and y in lengths (scaled in petalPath).
+  var FLOWERS = [
+    ['tulip', [0.80, 0.13, 84], 0.36, 'M0 0 C1.15 -.25 1.05 -.9 .35 -1 Q0 -.94 -.35 -1 C-1.05 -.9 -1.15 -.25 0 0Z'],
+    ['lily', [0.85, 0.11, 96], 0.26, 'M0 0 C1 -.32 .62 -.78 0 -1 C-.62 -.78 -1 -.32 0 0Z'],
+    ['daisy', [0.77, 0.13, 70], 0.13, 'M-1 0 L-1 -.88 Q-1 -1 0 -1 Q1 -1 1 -.88 L1 0Z'],
+    ['poppy', [0.82, 0.10, 102], 0.44, 'M0 0 C1.3 -.3 1.2 -.9 .5 -1 Q.2 -.92 0 -.98 Q-.2 -.92 -.5 -1 C-1.2 -.9 -1.3 -.3 0 0Z'],
+    ['cosmos', [0.78, 0.12, 62], 0.34, 'M0 0 L.9 -.86 L.6 -1 L.3 -.9 L0 -1 L-.3 -.9 L-.6 -1 L-.9 -.86Z'],
+    ['lotus', [0.87, 0.09, 90], 0.38, 'M0 0 C1.2 -.36 .85 -.8 0 -1 C-.85 -.8 -1.2 -.36 0 0Z'],
+    ['bell', [0.79, 0.14, 77], 0.36, 'M0 0 C.25 -.35 1.25 -.55 .9 -.88 C.6 -1.05 -.6 -1.05 -.9 -.88 C-1.25 -.55 -.25 -.35 0 0Z'],
+    ['carnation', [0.83, 0.12, 88], 0.40, 'M0 0 C1.1 -.4 1 -.8 1 -.88 L.66 -.98 L.33 -.9 L0 -1 L-.33 -.9 L-.66 -.98 L-1 -.88 C-1 -.8 -1.1 -.4 0 0Z']
+  ];
+  // the petals' angles from upright: a fan, the middle one straight up; and each petal's lightness against the
+  // flower's shade, the middle one, facing out, the lightest, the side ones, seen edge-on, the darkest
+  var FAN = [-76, -38, 0, 38, 76], DEPTH = [-0.05, -0.02, 0.02, -0.02, -0.05];
+  function petalPath(f, length) {
+    return f[3].replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, function (m, x, y) {
+      return (Math.round(x * f[2] * length * 10) / 10) + ' ' + (Math.round(y * length * 10) / 10);
+    });
+  }
   $('skillList').innerHTML = SKILLS.map(function (s, k) {
-    return '<li class="skill" data-in="' + SKILL_IN[k % SKILL_IN.length] + '" style="--n:' + s[1].length + '"><div class="hub"><h3>' + typed(s[0]) + '</h3></div>' +
+    return '<li class="skill" data-kind="' + FLOWERS[k][0] + '" style="--n:' + s[1].length + '"><div class="tag"><h3>' + typed(s[0]) + '</h3></div>' +
       '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + typed(t) + '</span></li>'; }).join('') + '</ul></li>';
   }).join('');
   // the section's label and heading, typed in as they arrive (styles.css)
   [document.querySelector('#skills > .label'), $('skillsTitle')].forEach(function (el) { el.innerHTML = typed(el.textContent); });
-  // The map, laid out from its width (and again on a resize, which can cross into a phone's smaller circles). Where
-  // the column holds two flowers abreast with room between them, they zig-zag, each a flower: its five skills all the
-  // way round its gold centre, 72 degrees apart, turned so that two of the gaps between them face the stops before and
-  // after it; the trail runs from one centre to the next through those gaps, with a slight S in it, the rows a step
-  // apart that gives it the gaps' slope (36 degrees). Where it doesn't, the stops sit on one trail running straight
-  // down, each fanning its skills to its right, 70 degrees either side of level, 35 apart, so the trail passes clear
-  // above and below them, and it bows out to the left between stops, away from them all. Either way the skills reach
-  // (--r) a branch's length beyond the circle, or as far as keeps them clear of each other. Set: each stop's middle
-  // (--x, --y), its reach, its spread (--from, the first skill's angle from straight down, clockwise, and --step), the
-  // map's height (--map-h), and the trail's stretches, from the map's top to the first stop and on from each to the next.
   var skillMap = $('skillMap'), skillTrail = $('skillTrail'), skillTrees = [].slice.call(document.querySelectorAll('.skill'));
+  // the drawing, in the trail's SVG: a stretch of trail to each stop (drawn on through its mask), then the flowers, each
+  // its own viewport at its foot (placed by its x and y, not moved by a transform), its bloom another at the stem's top
   skillTrail.innerHTML = skillTrees.map(function (t, i) {
     return '<g class="seg"><mask id="trail' + i + '" maskUnits="userSpaceOnUse" x="0" y="0"><path class="reveal-path" pathLength="1"></path></mask>' +
       '<path class="trail-path" mask="url(#trail' + i + ')"></path></g>';
+  }).join('') + skillTrees.map(function (t, k) {
+    var shade = FLOWERS[k][1];
+    return '<svg class="plant" overflow="visible"><path class="stem" pathLength="1"></path><path class="leaf"></path><svg class="bloom" overflow="visible">' +
+      FAN.map(function (a, i) {
+        return '<path class="petal" style="--a:' + a + 'deg;fill:oklch(' + (shade[0] + DEPTH[i]).toFixed(2) + ' ' + shade[1] + ' ' + shade[2] + ')"></path>';
+      }).join('') + '<path class="calyx"></path></svg></svg>';
   }).join('');
-  var segs = [].slice.call(skillTrail.querySelectorAll('.seg')), stopY = [];
+  var segs = [].slice.call(skillTrail.querySelectorAll('.seg')), plants = [].slice.call(skillTrail.querySelectorAll('.plant')), stopY = [];
   function cssPx(name) { return parseFloat(getComputedStyle(root).getPropertyValue(name)); }
+  // The map, laid out from its width (and again on a resize, which can cross into a phone's smaller flowers). Each
+  // flower stands on the trail: its stem's foot is the stop (--x, --y), the bloom --stem above it, the petals --petal
+  // long. Each skill is named at its petal's tip, --tip-gap beyond it: the upright petal's name above its tip; the two
+  // inner petals' names sitting on their tips, beside it, clear of the upright one's; the two outer petals' names
+  // hanging from theirs. Where the column holds two flowers abreast with room between them, they zig-zag down it, the
+  // trail running from each foot to the next with a slight S in it; where it doesn't, they stand on one line, and the
+  // trail runs down a lane on their left, along the ground into each foot. Either way it comes down to the first from
+  // the map's top in that lane, so it passes under every name and every petal. Set: each stop's foot, its names' places
+  // (--lx, --ly and which side, data-side), the map's height (--map-h), and the drawing: stems, leaves, petals, cups,
+  // and the trail's stretches.
   function layoutMap() {
-    var w = skillMap.clientWidth, hub = cssPx('--hub'), bubble = cssPx('--bubble'), clear = cssPx('--space-3'), gap = cssPx('--space-10');
-    var inner = hub / 2, base = inner + cssPx('--branch') + bubble / 2, apart = (bubble + clear) / 2, deg = Math.PI / 180;
-    var r = Math.max(base, apart / Math.sin(36 * deg)), outer = r + bubble / 2;
-    var zig = w >= 2 * (outer + r);   // two flowers abreast, their centres at least two reaches apart
-    if (!zig) { r = Math.max(base, apart / Math.sin(17.5 * deg)); outer = r + bubble / 2; }
-    var x = zig ? Math.max(outer, Math.min(w * 0.3, w / 2 - r)) : (w - inner - outer) / 2 + inner, slope = Math.tan(36 * deg);
-    var high = zig ? outer : r * Math.sin(70 * deg) + bubble / 2;   // how far a stop reaches up, and down
-    var step = zig ? Math.max((w - 2 * x) * slope, outer + clear / 2) : 2 * high + clear, lead = cssPx('--space-8');
-    var xs = skillTrees.map(function (t, i) { return zig && i % 2 ? w - x : x; });
+    var w = skillMap.clientWidth, S = cssPx('--stem'), P = cssPx('--petal'), tipW = cssPx('--tip-w'), gap = cssPx('--tip-gap');
+    var deg = Math.PI / 180, clear = cssPx('--space-4'), lead = cssPx('--space-8');
+    var tips = FAN.map(function (a) { return [Math.sin(a * deg) * P, -S - Math.cos(a * deg) * P]; });
+    var innerX = Math.max(Math.abs(tips[1][0]) + gap, tipW / 2 + gap), outerX = Math.abs(tips[0][0]) + gap;
+    var half = Math.max(innerX, outerX) + tipW;   // how far a flower's names reach either side of its stem
+    var nameH = Math.max.apply(null, skillTrees.map(function (t) { return t.querySelectorAll('li')[2].offsetHeight; }));
+    var high = S + P + gap + nameH;   // how far it reaches up from its foot
+    var lane = cssPx('--space-2'), left = lane + clear + half;   // the trail's lane, and the nearest a stem can stand to it
+    var zig = w - 2 * left >= half;   // abreast: the two lines of stems far enough apart for the zig-zag to read
+    var xs = skillTrees.map(function (t, i) { return zig && i % 2 ? w - left : left; });
+    var step = zig ? Math.round(0.8 * high) : high + 2 * clear;
     stopY = skillTrees.map(function (t, i) { return lead + high + i * step; });
     skillTrees.forEach(function (t, i) {
-      var set = { '--x': xs[i] + 'px', '--y': stopY[i] + 'px', '--r': r + 'px',
-        '--from': (zig ? (i % 2 ? -162 : 162) : 160) + 'deg', '--step': (zig ? (i % 2 ? -72 : 72) : -35) + 'deg' };
-      Object.keys(set).forEach(function (k) { t.style.setProperty(k, set[k]); });
+      t.style.setProperty('--x', xs[i] + 'px'); t.style.setProperty('--y', stopY[i] + 'px');
+      [].forEach.call(t.querySelectorAll('li'), function (li, j) {
+        var side = j < 2 ? -1 : 1, place = j === 2 ? [0, tips[2][1] - gap, 'top']
+          : [side * (j % 4 ? innerX : outerX), tips[j][1], (j % 4 ? 'in' : 'out') + (side < 0 ? '-left' : '-right')];
+        li.style.setProperty('--lx', place[0] + 'px'); li.style.setProperty('--ly', place[1] + 'px'); li.dataset.side = place[2];
+      });
     });
-    var height = stopY[stopY.length - 1] + high + lead, bow = cssPx('--space-8');   // (the trail's units are px: no viewBox, which a rounded width would scale off true)
+    var height = stopY[stopY.length - 1] + lead;   // (the trail's units are px: no viewBox, which a rounded width would scale off true)
     skillMap.style.setProperty('--map-h', height + 'px');
+    var bend = cssPx('--space-6'), paths = segs.map(function (seg, i) {
+      // the first down the lane from the map's top, round a bend and along the ground into the foot; on a line, the
+      // rest the same way from the foot before: along the ground to the lane, down it, and back along the ground;
+      // abreast, from the foot before down under it, then gliding in to this one low, under its name and petals and
+      // over the next one's
+      var x1 = xs[i], y1 = stopY[i], x0 = i ? xs[i - 1] : lane, y0 = i ? stopY[i - 1] : 0, dx = x1 - x0;
+      var into = ['L', lane, y1 - bend, 'C', lane, y1, lane + bend, y1, x1, y1];
+      return !i ? ['M', lane, 0].concat(into)
+        : zig ? ['M', x0, y0, 'C', x0 + 0.05 * dx, y1 - 0.2 * high, x1 - 0.43 * dx, y1 - 0.17 * high, x1, y1]
+        : ['M', x0, y0, 'C', lane + bend, y0, lane, y0, lane, y0 + bend].concat(into);
+    });
     segs.forEach(function (seg, i) {
-      // abreast: from the centre before (the first from the map's top, as far along it as gives the same slope)
-      // straight to this one through the flowers' gaps, a slight S in it, --space-6 either side; on a line: bowing
-      // out to the left
-      var x1 = xs[i], y1 = stopY[i], y0 = i ? stopY[i - 1] : 0, x0 = i ? xs[i - 1] : zig ? x1 + y1 / slope : x1;
-      var ux = (x1 - x0) / 3, uy = (y1 - y0) / 3, s = cssPx('--space-6') / Math.hypot(ux, uy), nx = -uy * s, ny = ux * s;
-      var d = zig ? [x0, y0, 'C', x0 + ux + nx, y0 + uy + ny, x1 - ux - nx, y1 - uy - ny, x1, y1]
-        : [x0, y0, 'C', x0 - bow, y0 + (y1 - y0) / 3, x1 - bow, y0 + 2 * (y1 - y0) / 3, x1, y1];
-      seg.querySelector('.trail-path').setAttribute('d', 'M ' + d.join(' '));
-      seg.querySelector('.reveal-path').setAttribute('d', 'M ' + d.join(' '));
+      seg.querySelector('.trail-path').setAttribute('d', paths[i].join(' '));
+      seg.querySelector('.reveal-path').setAttribute('d', paths[i].join(' '));
       seg.querySelector('mask').setAttribute('width', w); seg.querySelector('mask').setAttribute('height', height);
+    });
+    // each flower at its foot: the stem, a slight S in it; a leaf low on it, on the side away from where the trail
+    // comes in; the bloom at its top, each petal its kind's, and the cup the petals rise from
+    plants.forEach(function (g, k) {
+      var r = function (n) { return Math.round(n * 10) / 10; }, side = paths[k][paths[k].length - 4] < xs[k] ? 1 : -1;
+      var L = 0.3 * S, y = -0.22 * S, c = 0.17 * P;
+      g.setAttribute('x', xs[k]); g.setAttribute('y', stopY[k]);
+      g.querySelector('.stem').setAttribute('d', 'M0 0 C' + r(0.07 * S) + ' ' + r(-0.35 * S) + ' ' + r(-0.07 * S) + ' ' + r(-0.7 * S) + ' 0 ' + r(-S));
+      g.querySelector('.leaf').setAttribute('d', 'M0 ' + r(y) + ' C' + [0.25 * L, y - 0.25 * L, 0.75 * L, y - 0.2 * L, L, y - 0.35 * L].map(function (v, j) { return r(j % 2 ? v : side * v); }).join(' ') +
+        ' C' + [0.7 * L, y + 0.05 * L, 0.3 * L, y + 0.1 * L, 0, y].map(function (v, j) { return r(j % 2 ? v : side * v); }).join(' ') + 'Z');
+      g.querySelector('.bloom').setAttribute('y', r(-S));
+      [].forEach.call(g.querySelectorAll('.petal'), function (p) { p.setAttribute('d', petalPath(FLOWERS[k], P)); });
+      g.querySelector('.calyx').setAttribute('d', 'M' + r(-c) + ' 0 Q' + r(-c) + ' ' + r(c) + ' 0 ' + r(1.15 * c) + ' Q' + r(c) + ' ' + r(c) + ' ' + r(c) + ' 0 Q0 ' + r(0.35 * c) + ' ' + r(-c) + ' 0Z');
     });
   }
   layoutMap();
   window.addEventListener('resize', layoutMap);
+  document.fonts.ready.then(layoutMap);   // the names' heights, once their own type is in
 
   // ---- demo GIFs: <picture> already chose a blank still for visitors who ask for less
   // motion; Play takes that choice away, so the GIF loads.
@@ -777,7 +829,7 @@ var SKILLS = [
 
   // ---- the trail map, with motion: the scroll picks how far down it the drawing goes (the stops whose middles have
   // risen above PICK of the window), and the drawing plays its way there in time, not with the scroll, a
-  // --skill-play for each stop: its stretch of trail drawn on to it, then the stop. `played` is where it has got to, in
+  // --skill-play for each stop: its stretch of trail drawn on to it, then the flower. `played` is where it has got to, in
   // stops (-1: none yet; 2: the third drawn and all above it; 2.5: half-way on to the fourth), and styles.css draws
   // every stop and stretch from it (--in). So a scroll back turns it round wherever it is, and the same animation plays
   // backwards; and a scroll on past the next stop skips the rest of the change playing (and any in between): the
@@ -789,7 +841,7 @@ var SKILLS = [
     var drawSkills = function () {
       skillTrees.forEach(function (tree, i) {
         var at = Math.min(Math.max(played - i + 1, 0), 1).toFixed(4);
-        tree.style.setProperty('--in', at); segs[i].style.setProperty('--in', at);
+        tree.style.setProperty('--in', at); segs[i].style.setProperty('--in', at); plants[i].style.setProperty('--in', at);
       });
     };
     // a frame of the drawing: on toward the stop picked by the time since the last, until it's there
