@@ -1050,8 +1050,8 @@ def check_reveal(browser):
     return close_page(pg)
 
 
-# Each word of the intro: 'lit' (text-primary), 'dim' (text-muted) or 'mid'. The word's colour is a color-mix(in oklch,
-# ...), which the browser writes out as oklch(), so every colour is read back as sRGB through a 1x1 canvas.
+# Each word of the intro: 'lit' (text-primary), 'dim' (text-muted) or 'mid'. The word's colour is a color-mix(in oklab,
+# ...), which the browser writes out as oklab(), so every colour is read back as sRGB through a 1x1 canvas.
 LEDE_WORDS = """(() => { const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   const rgb = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data.slice(0, 3)]; };
   const probe = t => { const i = document.createElement('i'); i.style.color = 'var(--color-text-' + t + ')'; document.body.append(i);

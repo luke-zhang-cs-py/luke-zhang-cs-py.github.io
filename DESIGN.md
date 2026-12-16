@@ -183,7 +183,7 @@ These apply to every page in the portfolio and the project repos, and to anythin
 |---|---|
 | Nested corners | A box inside a rounded box takes the outer radius minus the padding between them (never below 0). |
 | Borders | The ink at an alpha, `rgb(r g b / a)`, not a solid hex, so a hairline reads the same on the page, a panel or a picture. Where a palette names a border swatch, use the alpha that lands on it over the page (`design/palettes.py` works it out for the portfolio). |
-| Palettes | Built in OKLCH (`design/palettes.py` does), and every mix in CSS is `color-mix(in oklch, …)`: HSL's lightness isn't what the eye sees. |
+| Palettes | Built in OKLCH (`design/palettes.py` does): HSL's lightness isn't what the eye sees. A mix in CSS is `color-mix(in oklch, …)` where a colour with a real hue is in it (the gold), and `color-mix(in oklab, …)` between near-greys or with `transparent`. OKLab is the same perceptual space with no hue to lose, while Chromium gives a near-grey mixed in OKLCH no hue, which draws as hue 0, a pink tint. |
 | Gradients | A colour-to-colour gradient interpolates `in oklch`, e.g. `linear-gradient(90deg in oklch, blue, orange)`, so its middle stays vivid. A mask's fade from black to transparent has no colour to keep, so it doesn't need it. |
 | Icons | The stroke matches the weight of the text beside it: a 24-unit icon drawn at 16px next to 15px medium text keeps `stroke-width="2"`, 1.3px on screen. |
 | Carousels | Soften the edges with `mask: linear-gradient(90deg, transparent, black 15% 85%, transparent)`. |
