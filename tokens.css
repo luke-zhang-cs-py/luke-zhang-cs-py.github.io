@@ -80,14 +80,16 @@
 /* ---- colours. The page is dark, always, whatever the visitor's system prefers: there's no light theme. Both the
    class in the markup and :where(:root) put these on, so a page without the class is dark too. They are
    design/palettes.json's "portfolio": its owner's template of eight golds. The near-black #19150E as the page, the
-   next as panels, the third as hairlines, the sixth as a control's edge, the brightest gold as the one accent (links,
-   focus rings and the active nav item, nothing else) and the off-white as the text, each as it stands. */
+   next as panels, the brightest gold as the one accent (links, focus rings and the active nav item, nothing else) and
+   the off-white as the text, each as it stands. The two borders are a light gold at an alpha (DESIGN.md, Craft rules)
+   that lands on the third swatch (hairlines) and the sixth (a control's edge) over the page, so they stay hairlines
+   over a panel or a picture too. */
 :where(:root),.theme-dark{
   color-scheme:dark;
   --color-bg:#19150E;   /* the page: the template's darkest */
   --color-surface:#252016;   /* panels: the command palette, Back to top, screenshot frames */
-  --color-border:#3C3426;   /* hairlines between things */
-  --color-border-strong:#A5802B;   /* a control's edge: 3:1 against bg and surface */
+  --color-border:rgb(237 209 159 / 0.165);   /* hairlines between things: #3C3426 over the page */
+  --color-border-strong:rgb(225 174 55 / 0.7);   /* a control's edge: #A5802B over the page; 3:1 over bg and surface */
   --color-text-primary:#EFEBE2;   /* the template's off-white */
   --color-text-muted:#A59D91;   /* secondary text, a step under it */
   --color-accent:#E3B246;   /* the brightest gold */

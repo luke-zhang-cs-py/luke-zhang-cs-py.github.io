@@ -125,10 +125,20 @@ def oklch_of(rgb):
     B = 0.025_904_037_1 * l + 0.782_771_766_2 * m - 0.808_675_766_0 * s
     return L, math.hypot(A, B), math.degrees(math.atan2(B, A)) % 360
 
+def alpha_over(target, ground, a):
+    """The colour that, laid over ground at alpha a, lands on target. Borders are drawn this way (DESIGN.md, Craft
+    rules): the hairline reads as its swatch over the page, and as a hairline over anything else."""
+    base = tuple(round(g + (t - g) / a) for t, g in zip(target, ground))
+    assert all(0 <= c <= 255 for c in base), "alpha %s can't land on %s" % (a, hexof(target))
+    return base
+
+def composite(base, ground, a): return tuple(round(g + a * (b - g)) for b, g in zip(base, ground))
+def rgba(base, a): return "rgb(%d %d %d / %s)" % (base + ("%g" % a,))
+
 def owner_theme():
     """The portfolio's tokens, dark (it has no light theme): page, surface, text, muted, border, accent, and the three
     that make them usable (a control's edge at 3:1, text on the accent, an error colour). A swatch used as it stands
-    must pass as it stands."""
+    must pass as it stands. The two borders are alphas that land on their swatches over the page."""
     S = [rgbof(h) for h in GOLD["swatches"]]
     ph = oklch_of(S[0])[2]
     bg, surface, border = S[0], S[1], S[2]
@@ -139,15 +149,20 @@ def owner_theme():
     accent = need(S[6], grounds, 4.5, "the brightest gold as the accent")
     on = need(bg, [accent], 4.5, "the page on the gold")
     danger = fit(0.70, 0.14, 27, grounds, 4.5, +0.01)
+    hair_a, edge_a = 0.165, 0.7
+    hair, edge = alpha_over(border, bg, hair_a), alpha_over(bstrong, bg, edge_a)
+    assert composite(hair, bg, hair_a) == border and composite(edge, bg, edge_a) == bstrong
+    edge_on_surface = need(composite(edge, surface, edge_a), [surface], 3.0, "a control's edge over a panel")
     names = ["bg", "surface", "border", "border-strong", "text-primary", "text-muted", "accent", "text-on-accent", "danger"]
     vals = [bg, surface, border, bstrong, text, muted, accent, on, danger]
     out = {"--color-" + n: hexof(v) for n, v in zip(names, vals)}
+    out["--color-border"], out["--color-border-strong"] = rgba(hair, hair_a), rgba(edge, edge_a)
     out["_checks"] = {"text/bg": round(contrast(text, bg), 2), "text/surface": round(contrast(text, surface), 2),
                       "muted/bg": round(contrast(muted, bg), 2), "muted/surface": round(contrast(muted, surface), 2),
                       "accent/bg": round(contrast(accent, bg), 2), "accent/surface": round(contrast(accent, surface), 2),
                       "on-accent/accent": round(contrast(on, accent), 2), "danger/bg": round(contrast(danger, bg), 2),
                       "danger/surface": round(contrast(danger, surface), 2), "border-strong/bg": round(contrast(bstrong, bg), 2),
-                      "border-strong/surface": round(contrast(bstrong, surface), 2), "border/bg": round(contrast(border, bg), 2)}
+                      "border-strong/surface": round(contrast(edge_on_surface, surface), 2), "border/bg": round(contrast(border, bg), 2)}
     return out
 
 rng = random.Random(int(hashlib.sha256(b"luke-zhang-cs-py palettes v1").hexdigest(), 16))

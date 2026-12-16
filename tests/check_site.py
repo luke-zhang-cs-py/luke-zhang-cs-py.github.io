@@ -512,9 +512,11 @@ BLANK_GIF = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAA
 def contrast_failures(pg, scope="body"):
     """WCAG AA: every piece of visible text (inside scope) against the colour actually behind it."""
     return pg.evaluate(r"""(scope) => {
-      // rgb()/rgba() give 0-255 channels; color(srgb ...), which Chrome uses for color-mix(), gives 0-1
-      const parse = c => { const n = c.match(/[\d.]+/g).map(Number); const unit = c.startsWith('color(') ? 1 : 255;
-                           return { rgb: n.slice(0, 3).map(v => v / unit), a: n.length > 3 ? n[3] : 1 }; };
+      // any computed colour (rgb(), color(srgb ...), or oklch() from a color-mix(in oklch, ...)) read back as sRGB
+      // through a 1x1 canvas, so the check doesn't depend on how the browser writes it out
+      const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const parse = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1);
+                           const d = cx.getImageData(0, 0, 1, 1).data; return { rgb: [d[0] / 255, d[1] / 255, d[2] / 255], a: d[3] / 255 }; };
       const lum = c => { const [r, g, b] = parse(c).rgb.map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
                          return .2126 * r + .7152 * g + .0722 * b; };
       const behind = el => { for (let e = el; e; e = e.parentElement) { const bg = getComputedStyle(e).backgroundColor;
@@ -557,13 +559,18 @@ def token_contrast(pg):
     """The pairings that fall short, as 'fg/bg ratio'."""
     return pg.evaluate(r"""([text, ui]) => {
       const probe = document.createElement('i'); document.body.append(probe);
-      const rgb = token => { probe.style.color = 'var(--color-' + token + ')';
-                             return getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map(v => v / 255); };
+      const css = token => { probe.style.color = 'var(--color-' + token + ')'; return getComputedStyle(probe).color; };
+      // the colours painted onto a 1x1 canvas, each over the one before, and read back: a translucent foreground (the
+      // borders are a gold at an alpha) is judged as it shows over its ground, and any way of writing a colour reads
+      const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const paint = (...cs) => { cx.clearRect(0, 0, 1, 1);
+                                 for (const c of cs) { cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); }
+                                 return [...cx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map(v => v / 255); };
       const lum = c => { const [r, g, b] = c.map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
                          return .2126 * r + .7152 * g + .0722 * b; };
       const short = [];
       for (const [pairs, need] of [[text, 4.5], [ui, 3]]) for (const [f, b] of pairs) {
-        const [L1, L2] = [lum(rgb(f)), lum(rgb(b))].sort((x, y) => y - x);
+        const [L1, L2] = [lum(paint(css(b), css(f))), lum(paint(css(b)))].sort((x, y) => y - x);
         const r = (L1 + .05) / (L2 + .05);
         if (r < need) short.push(f + '/' + b + ' ' + r.toFixed(2));
       }
@@ -1043,9 +1050,10 @@ def check_reveal(browser):
     return close_page(pg)
 
 
-# Each word of the intro: 'lit' (text-primary), 'dim' (text-muted) or 'mid'. Chrome gives color-mix() as
-# color(srgb ...) with 0-1 channels, so both forms are read.
-LEDE_WORDS = """(() => { const rgb = c => { const n = c.match(/[\\d.]+/g).map(Number); return c.startsWith('color(') ? n.slice(0, 3).map(v => Math.round(v * 255)) : n.slice(0, 3); };
+# Each word of the intro: 'lit' (text-primary), 'dim' (text-muted) or 'mid'. The word's colour is a color-mix(in oklch,
+# ...), which the browser writes out as oklch(), so every colour is read back as sRGB through a 1x1 canvas.
+LEDE_WORDS = """(() => { const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgb = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data.slice(0, 3)]; };
   const probe = t => { const i = document.createElement('i'); i.style.color = 'var(--color-text-' + t + ')'; document.body.append(i);
                        const c = rgb(getComputedStyle(i).color); i.remove(); return c; };
   const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 1), dim = probe('muted'), lit = probe('primary');

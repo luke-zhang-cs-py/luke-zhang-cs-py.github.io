@@ -17,8 +17,8 @@
   "dark": {
    "--color-bg": "#19150E",
    "--color-surface": "#252016",
-   "--color-border": "#3C3426",
-   "--color-border-strong": "#A5802B",
+   "--color-border": "rgb(237 209 159 / 0.165)",
+   "--color-border-strong": "rgb(225 174 55 / 0.7)",
    "--color-text-primary": "#EFEBE2",
    "--color-text-muted": "#A59D91",
    "--color-accent": "#E3B246",
@@ -35,7 +35,7 @@
     "danger/bg": 6.4,
     "danger/surface": 5.7,
     "border-strong/bg": 4.95,
-    "border-strong/surface": 4.41,
+    "border-strong/surface": 4.6,
     "border/bg": 1.48
    }
   }

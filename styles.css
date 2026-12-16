@@ -41,7 +41,7 @@ kbd{font:var(--text-xs) var(--font-mono);border:var(--line) solid var(--color-bo
 }
 
 /* ---- header */
-.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--color-bg) 86%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border-bottom:var(--line) solid var(--color-border)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in oklch,var(--color-bg) 86%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border-bottom:var(--line) solid var(--color-border)}
 .bar .wrap{display:flex;align-items:center;gap:var(--space-gap-m);height:var(--bar-h)}
 .brand{color:var(--color-text-primary);text-decoration:none;white-space:nowrap;font-weight:var(--weight-bold);letter-spacing:var(--tracking-tight)}
 .bar nav{display:flex;gap:var(--space-gap-m);flex:1;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - var(--space-6)),transparent)}
@@ -59,7 +59,7 @@ kbd{font:var(--text-xs) var(--font-mono);border:var(--line) solid var(--color-bo
 /* ---- hero: most of the first screen, on the column's left edge. The status as a terminal prompt with a block
    cursor; the name, the largest type on the page; the title; a short introduction; the two ways on; the figures at its foot. */
 .hero{position:relative;isolation:isolate;min-height:calc(100svh - var(--bar-h));display:flex;flex-direction:column;justify-content:space-between;
-  gap:var(--space-8);padding:clamp(var(--space-6),6vh,var(--space-24)) 0 0}
+  gap:var(--space-8);padding:clamp(var(--space-6),6svh,var(--space-24)) 0 0}
 /* a hanging indent: a wrapped status lines up after the "$ ", as in a terminal */
 .prompt{font:var(--text-sm)/var(--leading-body) var(--font-mono);margin:0 0 var(--space-6);padding-left:2ch;text-indent:-2ch;max-width:var(--measure)}
 .prompt .ps1,.prompt .cmd{color:var(--color-text-muted)}
@@ -80,7 +80,7 @@ kbd{font:var(--text-xs) var(--font-mono);border:var(--line) solid var(--color-bo
 .lede{font-size:var(--text-lg);line-height:var(--leading-snug);color:var(--color-text-muted);max-width:56ch;margin:0 0 var(--space-8)}
 /* the sentence, lit word by word as it rises (main.js splits it into .word spans and sets --lit, how many are lit):
    each word blends from the muted tone to the text colour, both AA on the page, so every step stays readable */
-.lede .word{color:color-mix(in srgb,var(--color-text-primary) calc(clamp(0,var(--lit,0) - var(--i),1) * 100%),var(--color-text-muted))}
+.lede .word{color:color-mix(in oklch,var(--color-text-primary) calc(clamp(0,var(--lit,0) - var(--i),1) * 100%),var(--color-text-muted))}
 .cta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3)}
 .hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-5) 0 0}
 /* the hero's backdrop: a faint dot grid across the window, fading out downwards. It drifts down at half the scroll
@@ -88,7 +88,7 @@ kbd{font:var(--text-xs) var(--font-mono);border:var(--line) solid var(--color-bo
    the header. Scroll-driven animations where the browser has them; main.js sets --hero-shift and --hero-fade
    instead where it doesn't. Reduced motion: neither moves. */
 .hero-grid{position:absolute;z-index:-1;top:calc(-1 * (var(--bar-h) + var(--parallax-max)));bottom:0;left:calc(50% - 50vw);width:100vw;
-  pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--color-border) 70%,transparent) 1.5px,transparent 2px) 0 0/var(--space-6) var(--space-6);
+  pointer-events:none;background:radial-gradient(circle,color-mix(in oklch,var(--color-border) 70%,transparent) 1.5px,transparent 2px) 0 0/var(--space-6) var(--space-6);
   mask-image:linear-gradient(#000 30%,transparent 95%);transform:translateY(var(--hero-shift,0px))}
 .hero h1{opacity:var(--hero-fade,1)}
 @media (prefers-reduced-motion:no-preference){
@@ -110,7 +110,7 @@ kbd{font:var(--text-xs) var(--font-mono);border:var(--line) solid var(--color-bo
   transition:background-color var(--duration-fast) var(--ease),border-color var(--duration-fast) var(--ease),color var(--duration-fast) var(--ease)}
 .btn:hover{border-color:var(--color-text-primary)}
 .btn.primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-text-on-accent)}
-.btn.primary:hover{background:color-mix(in srgb,var(--color-accent) 85%,var(--color-text-primary));border-color:transparent}
+.btn.primary:hover{background:color-mix(in oklch,var(--color-accent) 85%,var(--color-text-primary));border-color:transparent}
 .btn svg{width:var(--icon-s);height:var(--icon-s);flex:none}
 /* the smaller buttons after the hero's two: the ways to reach me, set off by a hairline before the first */
 .btn.small{font-size:var(--text-sm);padding:var(--space-2) var(--space-4)}
@@ -135,7 +135,7 @@ kbd{font:var(--text-xs) var(--font-mono);border:var(--line) solid var(--color-bo
 .intro-text{max-width:calc(var(--photo-w) + var(--space-4) + var(--measure))}
 .intro-text p{max-width:none}
 .wrap-tail{display:none}
-@media (min-width:900px){ .wrap-tail{display:block;float:left;clear:left;width:calc(var(--photo-w) + var(--space-4));height:100vh;margin-bottom:-100vh} }
+@media (min-width:900px){ .wrap-tail{display:block;float:left;clear:left;width:calc(var(--photo-w) + var(--space-4));height:100dvh;margin-bottom:-100dvh} }
 .intro p strong,.step p strong,.story-coda strong{color:var(--color-text-primary)}
 .intro-text::after{content:"";display:block;clear:both}   /* the photo's float held inside the text */
 .avatar{float:left;width:min(100%,var(--photo-w));aspect-ratio:1;margin:0 var(--space-pair) var(--space-4) 0;overflow:hidden;display:grid;place-items:center;
@@ -368,7 +368,7 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .skill-map.playing .skill[data-in="blur"]{transform:none;filter:blur(calc(var(--v) * 12px))}
   /* the group's circle drawn round, then its name typed in it */
   .skill-map.playing .hub{--hk:clamp(0, (var(--in, 0) - .3) / .3, 1);   /* the gold flooding in as its ring is drawn, before its name */
-    background:color-mix(in srgb,var(--color-accent) calc(clamp(0, (var(--hk) - .1) / .35, 1) * 100%),var(--color-bg))}
+    background:color-mix(in oklch,var(--color-accent) calc(clamp(0, (var(--hk) - .1) / .35, 1) * 100%),var(--color-bg))}
   .skill-map.playing .hub::after{--q:clamp(0, var(--hk) / .6, 1);--draw:calc(var(--q) * var(--q) * (3 - 2 * var(--q)))}
   .skill-map.playing .hub h3{--typed:clamp(0, (var(--hk) - .45) / .55, 1)}
   /* the skills one after another, from .6 to the end, each over .18 (--sk): its branch drawn out from the group's
@@ -377,7 +377,7 @@ details.inside summary:hover{color:var(--color-text-primary)}
   .skill-map.playing .skill li::before{--q:clamp(0, var(--sk) / .3, 1);
     transform:rotate(calc(-90deg - var(--a))) translateX(calc((1 - var(--q)) * var(--r))) scaleX(calc(var(--q) * var(--q) * (3 - 2 * var(--q))))}
   .skill-map.playing .skill li > span{opacity:clamp(0, var(--sk) * 1000, 1);   /* not there at all till its drawing starts: no fringe of a ring or fill yet to come */
-    background:color-mix(in srgb,var(--color-surface) calc(clamp(0, (var(--sk) - .2) / .4, 1) * 100%),transparent);
+    background:color-mix(in oklch,var(--color-surface) calc(clamp(0, (var(--sk) - .2) / .4, 1) * 100%),transparent);
     --typed:clamp(0, (var(--sk) - .45) / .55, 1)}
   .skill-map.playing .skill li > span::after{--q:clamp(0, (var(--sk) - .2) / .5, 1);--draw:calc(var(--q) * var(--q) * (3 - 2 * var(--q)))}
   /* as Skills arrives, its label and heading type themselves in (each letter hidden only until its moment, then simply
@@ -403,14 +403,14 @@ body > footer{padding:var(--space-foot-top) 0 var(--space-foot-bottom);margin-to
 body > footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-4)}
 
 /* ---- the command palette: the one thing that floats, so the one shadow; in the terminal's type throughout */
-.palette{padding:0;border:var(--line) solid var(--color-border-strong);border-radius:var(--radius);background:var(--color-surface);color:var(--color-text-primary);width:min(560px,calc(100vw - var(--space-8)));box-shadow:var(--shadow-float);margin:12vh auto auto;font:var(--text-sm)/var(--leading-body) var(--font-mono)}
+.palette{padding:0;border:var(--line) solid var(--color-border-strong);border-radius:var(--radius);background:var(--color-surface);color:var(--color-text-primary);width:min(560px,calc(100vw - var(--space-8)));box-shadow:var(--shadow-float);margin:12dvh auto auto;font:var(--text-sm)/var(--leading-body) var(--font-mono)}
 .palette::backdrop{background:var(--color-scrim);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}   /* -webkit-: Safari before 18 */
 .palette input{width:100%;border:0;border-bottom:var(--line) solid var(--color-border);background:none;color:var(--color-text-primary);font:var(--text-sm) var(--font-mono);padding:var(--space-4)}
 .palette input:focus{outline:none}
-.palette ul{list-style:none;margin:0;padding:var(--space-2) 0;max-height:min(360px,55vh);overflow:auto}
+.palette ul{list-style:none;margin:0;padding:var(--space-2) 0;max-height:min(360px,55dvh);overflow:auto}
 .palette li{display:flex;justify-content:space-between;gap:var(--space-4);padding:var(--space-2) var(--space-4);cursor:pointer}
 .palette li span{font-size:var(--text-xs);color:var(--color-text-muted)}
-.palette li[aria-selected="true"]{background:color-mix(in srgb,var(--color-text-primary) 10%,var(--color-surface))}
+.palette li[aria-selected="true"]{background:color-mix(in oklch,var(--color-text-primary) 10%,var(--color-surface))}
 .palette .empty{padding:var(--space-4);color:var(--color-text-muted)}
 .palette footer{padding:var(--space-2) var(--space-4);border-top:var(--line) solid var(--color-border)}
 

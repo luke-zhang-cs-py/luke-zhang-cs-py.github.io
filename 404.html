@@ -7,17 +7,31 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#19150E">
+<script>
+  // Renamed projects. GitHub redirects a renamed repo but not its Pages site, so old links
+  // land on this page; send them to the new name, keeping the rest of the path.
+  (function () {
+    var moved = { "/Health-Symtomps-checking/": "/WaitWatch-NI/" };
+    var path = location.pathname;
+    for (var from in moved) {
+      if (path === from.slice(0, -1) || path.indexOf(from) === 0) {
+        location.replace(moved[from] + path.slice(from.length) + location.search + location.hash);
+        return;
+      }
+    }
+  })();
+</script>
 <!-- Root-relative paths: GitHub Pages serves this page for a missing URL at any depth. Dark, as the portfolio is. -->
 <link rel="stylesheet" href="/design/fonts.css?v=423bef1d9e">
-<link rel="stylesheet" href="/tokens.css?v=f805b379a6">
+<link rel="stylesheet" href="/tokens.css?v=4045f7687c">
 <style>
   /* left-aligned on the portfolio's grid, the headline at display size */
-  body{margin:0;min-height:100vh;display:grid;align-content:center;background:var(--color-bg);color:var(--color-text-primary);font:var(--weight-regular) var(--text-base)/var(--leading-body) var(--font-sans);padding:var(--space-8) var(--space-gutter)}
+  body{margin:0;min-height:100dvh;display:grid;align-content:center;background:var(--color-bg);color:var(--color-text-primary);font:var(--weight-regular) var(--text-base)/var(--leading-body) var(--font-sans);padding:var(--space-8) var(--space-gutter)}
   main{width:100%;max-width:var(--container);margin:0 auto}
   h1{font:var(--weight-bold) var(--text-display)/var(--leading-tight) var(--font-sans);margin:0 0 var(--space-6);letter-spacing:var(--tracking-display)}
   p{color:var(--color-text-muted);margin:0 0 var(--space-8);max-width:var(--measure)}
   a{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 var(--space-5);border-radius:var(--radius);background:var(--color-accent);color:var(--color-text-on-accent);font-weight:var(--weight-medium);text-decoration:none;transition:background-color var(--duration-fast) var(--ease)}
-  a:hover{background:color-mix(in srgb,var(--color-accent) 85%,var(--color-text-primary))}
+  a:hover{background:color-mix(in oklch,var(--color-accent) 85%,var(--color-text-primary))}
   a:focus-visible{outline:var(--focus-ring) solid var(--color-accent);outline-offset:var(--focus-offset)}
   @media (prefers-reduced-motion:reduce){ a{transition:none} }
 </style>

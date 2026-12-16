@@ -51,12 +51,12 @@ the only stronger colour. No purple or indigo anywhere (OKLCH hue 255–330), an
 
 **The portfolio is the exception (2026-12-08):** its palette is its owner's template of eight golds on the projects'
 lightness ladder (`GOLD` in `design/palettes.py`): `#19150E`, `#252016`, `#3C3426`, `#5E5135`, `#7E5D07`, `#A5802B`,
-`#E3B246`, `#EFEBE2`. Dark: the near-black `#19150E` as the page, `#252016` for panels, `#3C3426` for the hairlines
-between things, `#A5802B` for a control's edge, **one** accent, the brightest gold `#E3B246`, on links, focus rings and
-the active nav item only, and the off-white `#EFEBE2` as the text, with a muted tone a step under it for secondary
-text. It has no light theme: the page is dark, whatever the visitor's
-system prefers. Each swatch it uses is used as it stands; every one passes where it's used. Errors are a red, which no
-gold is mistaken for. See "The portfolio" below.
+`#E3B246`, `#EFEBE2`. Dark: the near-black `#19150E` as the page, `#252016` for panels, the hairlines between things and a
+control's edge as a light gold at an alpha that lands on `#3C3426` and `#A5802B` over the page (see "Craft rules"),
+**one** accent, the brightest gold `#E3B246`, on links, focus rings and the active nav item only, and the off-white
+`#EFEBE2` as the text, with a muted tone a step under it for secondary text. It has no light theme: the page is dark,
+whatever the visitor's system prefers. Each swatch it uses as a fill or as text is used as it stands, and every colour
+passes where it's used. Errors are a red, which no gold is mistaken for. See "The portfolio" below.
 
 The project repos' pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) and switch to light
 with the toggle. The portfolio is dark only: it has no toggle, and a light system setting changes nothing.
@@ -120,7 +120,7 @@ for the portfolio alone.
   gap above every section (96-128px), and from 800px each section's lowercase label in a narrow left column level with
   its heading; below 800px one column, the label the same distance above its heading in every section.
 - **Shape.** One radius, 6px, on everything that draws a box (buttons, chips, fields, kbd, the palette, screenshots,
-  the photo, focus rings). The one exception is the Skills drawing, whose circles are round. Hairlines between things,
+  the photo, focus rings); a box inside another takes 6px less the padding between them. The one exception is the Skills drawing, whose circles are round. Hairlines between things,
   a shadow only on the palette.
 - **Hero.** Most of the first screen on a laptop: the status as a terminal prompt with a blinking block cursor (still
   with reduced motion; a wrapped status hangs after its `$ `), the name (typed in as the page loads, below), "Machine
@@ -174,6 +174,23 @@ for the portfolio alone.
   stop skips the rest of the change playing, so only the last plays; between stops the scroll changes nothing in the
   drawing. With reduced motion the whole map is drawn at once, still. On paper each group is laid flat as its name and
   a plain list, with no trail.
+
+## Craft rules (2026-12-16)
+
+These apply to every page in the portfolio and the project repos, and to anything new.
+
+| Rule | How |
+|---|---|
+| Nested corners | A box inside a rounded box takes the outer radius minus the padding between them (never below 0). |
+| Borders | The ink at an alpha, `rgb(r g b / a)`, not a solid hex, so a hairline reads the same on the page, a panel or a picture. Where a palette names a border swatch, use the alpha that lands on it over the page (`design/palettes.py` works it out for the portfolio). |
+| Palettes | Built in OKLCH (`design/palettes.py` does), and every mix in CSS is `color-mix(in oklch, …)`: HSL's lightness isn't what the eye sees. |
+| Gradients | A colour-to-colour gradient interpolates `in oklch`, e.g. `linear-gradient(90deg in oklch, blue, orange)`, so its middle stays vivid. A mask's fade from black to transparent has no colour to keep, so it doesn't need it. |
+| Icons | The stroke matches the weight of the text beside it: a 24-unit icon drawn at 16px next to 15px medium text keeps `stroke-width="2"`, 1.3px on screen. |
+| Carousels | Soften the edges with `mask: linear-gradient(90deg, transparent, black 15% 85%, transparent)`. |
+| Icon swaps | The icon on its way out gets `filter: blur(4px)` as it fades. |
+| Dark mode | Depth comes from lighter surfaces. A shadow barely registers on dark, so it never carries the layering alone. |
+| Tall sections | `100dvh`, never `100vh`, which Safari gets wrong. A stage pinned through a scroll scene uses `svh`, which is just as safe from that and doesn't resize as the toolbar slides away mid-scroll. |
+| Product shots on white | `mix-blend-mode: multiply` makes the white drop away on a light ground. Not on a dark one, where it would darken the whole picture. |
 
 ## Components to reuse
 
