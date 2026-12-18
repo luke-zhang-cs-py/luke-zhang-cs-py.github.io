@@ -58,6 +58,12 @@ control's edge as a light gold at an alpha that lands on `#3C3426` and `#A5802B`
 whatever the visitor's system prefers. Each swatch it uses as a fill or as text is used as it stands, and every colour
 passes where it's used. Errors are a red, which no gold is mistaken for. See "The portfolio" below.
 
+**The September Planner is the other exception (2026-12-17):** `september-planner-public` keeps the look its owner chose
+for their own planner, not a draw from `design/palettes.py`. That look is a light warm-grey page `#DFD9D8`, deep wine
+controls `#64242F` and a brick accent `#B44446`, in its own system type, with square corners. It follows the Craft
+rules below (OKLCH shades, alpha borders, `dvh`), and its `tests/check_planner.py` holds its contrast. Don't move it
+onto a palette from the pool.
+
 The project repos' pages open dark (`<html class="theme-dark">` in the markup, so no JS is needed) and switch to light
 with the toggle. The portfolio is dark only: it has no toggle, and a light system setting changes nothing.
 

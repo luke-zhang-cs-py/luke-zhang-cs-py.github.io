@@ -30,7 +30,8 @@ FAN = [-76, -38, 0, 38, 76]   # each flower's petals, in degrees from upright (m
 PAGE_BG, DARK_ACCENT, DARK_TEXT = "#19150E", "#E3B246", "#EFEBE2"
 MONO_PLACES = ".prompt, .typed, .palette, kbd, .tags, .ls, .skill ul, .step-points"   # where the terminal's type belongs, and nowhere else
 WIDTHS = (1280, 820, 390, 360)
-DEMOS = 8
+DEMOS = 9
+TESTED = DEMOS - 1          # the projects whose card states a test count: all but the planner, whose repo is its one page
 NETWORK_CHECKS = 4          # the W3C validator, figures against the READMEs, commits against GitHub, and outbound links
 OFFLINE = "--offline" in sys.argv
 SHOTS = sys.argv[sys.argv.index("--shots") + 1] if "--shots" in sys.argv else None
@@ -275,7 +276,7 @@ def check_structure(pg):
     parts = pg.evaluate("""PROJECTS.map(p => { const d = document.createElement('div'); d.innerHTML = p.impact.map(i => i.html).join(' ');
         const b = d.querySelector('[data-tests]'); return b ? +b.textContent.replace(/,/g, '') : null; }).filter(n => n !== null)""")
     total = pg.evaluate("+document.querySelector('[data-tests-total]').textContent.replace(/,/g, '')")
-    check("the test total (%d) is the sum of the projects' own counts" % total, len(parts) == DEMOS and sum(parts) == total, "%s = %d" % (parts, sum(parts)))
+    check("the test total (%d) is the sum of the projects' own counts" % total, len(parts) == TESTED and sum(parts) == total, "%s = %d" % (parts, sum(parts)))
 
 
 def check_components(pg):
@@ -1465,7 +1466,7 @@ def check_edited_content(browser):
     check("edited content: no photo shows the initials, no status shows none, and a removed link takes its command with it",
           (v["avatar"], v["photo"], v["status"], v["linkedin"], links) == ("LZ", False, False, False, ["Open GitHub"]), (v, links))
     check("edited content: a project with no test or commit count adds nothing to the totals, and one with no demo drops the live-demos claim and its row's demo link",
-          len(v["parts"]) == DEMOS - 1 and v["total"] == sum(v["parts"]) and v["commits"] == "{:,}+".format(v["floor"])
+          len(v["parts"]) == TESTED - 1 and v["total"] == sum(v["parts"]) and v["commits"] == "{:,}+".format(v["floor"])
           and v["first"] == "open-source projects" and v["tally"] == "code", v)
     return close_page(e)
 

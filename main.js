@@ -208,6 +208,26 @@ var PROJECTS = [
     commits: 16,
     gif: { src: PAGES + 'tally/demo.gif', w: 470, h: 903,
            alt: "Tapping 3, 5, 0 so the amount shifts in from the right as 3.50, choosing Coffee, saving, then a second entry, the day's total climbing to 15.90 euros" }
+  },
+  {
+    // the blank public copy: its owner's own planner, with their timetable and spending, stays private
+    id: 'planner', title: 'September Planner', kind: 'Productivity · single file', since: '2026-09', dates: 'Sep 2026 – Present',
+    categories: ['Frontend'],
+    summary: 'A semester planner in one HTML file: a month calendar with a timeline for each day, to-do lists, a term budget in pounds and Canadian dollars, and a free-slot finder.',
+    features: [
+      'Everything stays in the browser, and the public copy starts empty: nothing is filled in until you add it.',
+      "Spending logged in pounds or in the Canadian dollars a card charged, converted at the ECB reference rate plus the card's 2.5% markup.",
+      'Reminders 30 minutes before an event, as a browser notification or an email from your own mail client.',
+      "A sync link keeps two devices in step through one Firebase database, the only connection the page's Content-Security-Policy allows."
+    ],
+    impact: [{ html: '<b>1</b> HTML file · <b>0</b> dependencies' }, { html: '<b>9</b> event colours, each <b>3:1</b> on the day boxes' }],
+    tags: ['JavaScript', 'localStorage', 'OKLCH', 'Firebase', 'Playwright'],
+    demo: PAGES + 'september-planner-public/',
+    more: [{ label: 'Read me', url: REPO + 'september-planner-public#readme' }],
+    source: REPO + 'september-planner-public',
+    commits: 3,
+    gif: { src: PAGES + 'september-planner-public/demo.gif', w: 896, h: 608,
+           alt: "Today jumps from September to this month and a made-up fortnight of lectures, labs and a five-a-side, each in its own colour; Friday gets a 2 PM coffee in pink, then a £24.99 textbook takes the term budget from £500.00 to £475.01" }
   }
 ];
 
