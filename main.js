@@ -225,9 +225,9 @@ var PROJECTS = [
     demo: PAGES + 'september-planner-public/',
     more: [{ label: 'Read me', url: REPO + 'september-planner-public#readme' }],
     source: REPO + 'september-planner-public',
-    commits: 3,
+    commits: 4,
     gif: { src: PAGES + 'september-planner-public/demo.gif', w: 896, h: 608,
-           alt: "Today jumps from September to this month and a made-up fortnight of lectures, labs and a five-a-side, each in its own colour; Friday gets a 2 PM coffee in pink, then a £24.99 textbook takes the term budget from £500.00 to £475.01" }
+           alt: "This month with a made-up fortnight of lectures, labs and a five-a-side, each in its own colour; Friday gets a 2 PM coffee in pink, then a £24.99 textbook takes the term budget from £500.00 to £475.01" }
   }
 ];
 
