@@ -16,7 +16,7 @@ HTML report of which lines and branches ran and which CSS rules were used (Chrom
 """
 import base64, html as htmllib, json, os, pathlib, re, sys, time
 from PIL import Image
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = (ROOT / "index.html").as_uri()
@@ -42,12 +42,19 @@ COVERAGE_OUT = sys.argv[sys.argv.index("--coverage") + 1] if "--coverage" in sys
 # candidates, so that hash could be brute-forced back to the number in seconds.
 PHONE_SHAPE = re.compile(r"(?:\+?1[\s.\-]*)?\(?\d{3}\)?[\s.\-]*\d{3}[\s.\-]*\d{4}")
 
-results = []   # (name, ok)
+results = []   # (name, ok); ok is None for a check that was skipped
 
 
 def check(name, ok, detail=""):
     results.append((name, bool(ok)))
     print(("PASS " if ok else "FAIL ") + name + ("" if ok or detail == "" else "  [%s]" % (detail,)))
+
+
+def skip(name, why):
+    """A check that couldn't run through no fault of the site: counted and printed, but it fails nothing."""
+    results.append((name, None))
+    print("SKIP %s  [%s]" % (name, why))
+    if os.environ.get("GITHUB_ACTIONS"): print("::warning::skipped: %s (%s)" % (name, why))   # shown on the run's page
 
 
 def leaks_phone(text):
@@ -1526,32 +1533,41 @@ VALIDATOR_LAGS = re.compile(r"^CSS: (“container”: Property “container” d
 
 
 def validate(api, body, tries=4, sleep=time.sleep):
-    """Posts a page to the W3C Nu validator, waiting out its rate limit: on a 429 it sleeps for the Retry-After the
-    validator asks for (at most 5 minutes) or 30, 60, then 120 seconds, and tries again, up to `tries` times.
-    Returns the last answer and the seconds spent waiting. It once refused GitHub's runners for over ten minutes."""
+    """Posts a page to the W3C Nu validator, waiting out its rate limit and its outages: on a 429, a 5xx or no answer
+    it sleeps for the Retry-After the validator asks for (at most 5 minutes) or 30, 60, then 120 seconds, and tries
+    again, up to `tries` times. Returns the last answer (None if there was none), what kept it from answering ("" if
+    nothing did) and the seconds spent waiting. It once refused GitHub's runners for over ten minutes."""
     waited, backoff = 0, 30
     for attempt in range(tries):
-        r = api.post("https://validator.w3.org/nu/?out=json", data=body,
-                     headers={"Content-Type": "text/html; charset=utf-8"}, timeout=30000)
-        if r.status != 429 or attempt == tries - 1:
-            return r, waited
-        after = r.headers.get("retry-after", "")
+        try:
+            r = api.post("https://validator.w3.org/nu/?out=json", data=body,
+                         headers={"Content-Type": "text/html; charset=utf-8"}, timeout=30000)
+            down = "answered %s" % r.status if r.status == 429 or r.status >= 500 else ""
+        except PlaywrightError as e:   # a timeout or a refused connection
+            r, down = None, "didn't answer: %s" % e.message.split("\n")[0]
+        if not down or attempt == tries - 1:
+            return r, down, waited
+        after = r.headers.get("retry-after", "") if r else ""
         pause = min(int(after), 300) if after.isdigit() else backoff
         sleep(pause)
         waited, backoff = waited + pause, backoff * 2
 
 
 def check_valid_html(api):
-    """The W3C Nu validator, on the page and the 404 page (both are public, so nothing is disclosed)."""
-    errors = []
+    """The W3C Nu validator, on the page and the 404 page (both are public, so nothing is disclosed).
+    An error in either fails; a validator that is down or refusing says nothing about the pages, so that is a skip."""
+    title, errors, outage = "the W3C validator finds no errors in either page", [], ""
     for i, name in enumerate(("index.html", "404.html")):
         if i: time.sleep(2)   # a breath between the two, so the second doesn't trip the limit
-        r, waited = validate(api, (ROOT / name).read_bytes())
+        r, down, waited = validate(api, (ROOT / name).read_bytes())
+        if down:
+            outage = "%s not validated: the validator %s after waiting %ds" % (name, down, waited); break   # down for both
         if r.status != 200:
-            errors.append((name, "validator answered %s%s" % (r.status, " after waiting %ds" % waited if waited else ""))); continue
+            errors.append((name, "validator answered %s" % r.status)); continue
         errors += [(name, m.get("lastLine"), m["message"][:90]) for m in r.json()["messages"]
                    if m["type"] == "error" and not VALIDATOR_LAGS.search(m["message"])]
-    check("the W3C validator finds no errors in either page", not errors, errors[:4])
+    if outage and not errors: skip(title, outage)
+    else: check(title, not errors, errors[:4])
 
 
 def check_links(api, links):
@@ -1751,6 +1767,6 @@ actual = len(results) + 1 + (NETWORK_CHECKS if OFFLINE else 0)
 check("the README's count of checks is right (%d)" % actual, stated and int(stated.group(1)) == actual, stated and stated.group(1))
 
 if COVERAGE_OUT: COV.report(COVERAGE_OUT)
-failed = sum(not ok for _, ok in results)
-print("%d passed, %d failed" % (len(results) - failed, failed))
+failed, skipped = sum(ok is False for _, ok in results), sum(ok is None for _, ok in results)
+print("%d passed, %d failed" % (len(results) - failed - skipped, failed) + (", %d skipped" % skipped if skipped else ""))
 sys.exit(1 if failed else 0)

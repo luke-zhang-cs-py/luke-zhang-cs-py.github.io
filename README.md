@@ -119,7 +119,7 @@ python tools/stamp_assets.py      # after changing a stylesheet or script: re-st
 - WCAG AA contrast for every piece of text;
 - print, with each skill group laid flat as its name and a plain list;
 - that the figures on the page add up, and each appears in its project's own README;
-- that the W3C validator finds no errors;
+- that the W3C validator finds no errors (skipped, with a warning, when the validator itself is down);
 - that every outbound link answers;
 - that every line, branch and function of the page's own JavaScript ran in those scenarios (V8 block coverage).
 
