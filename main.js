@@ -6,7 +6,7 @@
 var PROFILE = {
   name: 'Luke Zhang',
   initials: 'LZ',
-  // 4:5 portrait, 360 x 450, shown up to 240 px wide. Bump ?v= whenever the photo changes:
+  // 4:5 portrait, 360 x 450, shown up to 340 px wide (--photo-w, tokens.css). Bump ?v= whenever the photo changes:
   // GitHub Pages lets browsers reuse a cached image for 10 minutes, so the old one would linger.
   photo: 'headshot.jpg?v=2',
   school: 'Northeastern University',
@@ -231,8 +231,9 @@ var PROJECTS = [
   }
 ];
 
-// Each group's name and its skills, drawn as a circle with its skills' circles below it. A name too long for a line
-// of its circle gets a soft hyphen (\u00ad) where it may break; tests/check_site.py fails on any that spills.
+// Each group's name and its five skills, drawn as a flower with a skill named at each of its five petals' tips (FAN,
+// below). A name too long for a line at its tip gets a soft hyphen (\u00ad) where it may break; tests/check_site.py
+// fails on any that spills.
 var SKILLS = [
   ['Languages', ['Python', 'Java', 'JavaScript', 'SQL', 'HTML/CSS']],
   ['Backend and APIs', ['Flask', 'REST API design', 'JWT auth', 'RBAC', 'SMTP email']],
@@ -700,8 +701,7 @@ var SKILLS = [
 
   // ---- the command palette: Ctrl/Cmd+K or "/" from anywhere
   var palette = $('palette'), input = $('paletteInput'), listEl = $('paletteList');
-  // a jump shows what it lands on at once, rather than as the smooth scroll goes by. A project in the pinned
-  // row is reached by scrolling the page as far as the row has to move to bring it in.
+  // a jump shows what it lands on at once, rather than as the smooth scroll goes by
   function go(id) {
     return function () {
       var el = $(id);
@@ -850,7 +850,7 @@ var SKILLS = [
     });
   }
 
-  // ---- the trail map, with motion: the scroll picks how far down it the drawing goes (the stops whose middles have
+  // ---- the trail map, with motion: the scroll picks how far down it the drawing goes (the stops whose feet have
   // risen above PICK of the window), and the drawing plays its way there in time, not with the scroll, a
   // --skill-play for each stop: its stretch of trail drawn on to it, then the flower. `played` is where it has got to, in
   // stops (-1: none yet; 2: the third drawn and all above it; 2.5: half-way on to the fourth), and styles.css draws

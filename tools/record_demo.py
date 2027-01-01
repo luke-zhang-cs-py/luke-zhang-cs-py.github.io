@@ -69,7 +69,7 @@ def step_at(pg, k):
 
 
 def stop_at(pg, k):
-    """Where the page has to be for Skills' trail map to have reached stop k: its middle 80% down the window (the
+    """Where the page has to be for Skills' trail map to have reached stop k: its foot 80% down the window (the
     map's place in the layout, plus the stop's place on it)."""
     return pg.evaluate("(map => { let y = 0; for (let e = map; e; e = e.offsetParent) y += e.offsetTop;"
                        f" return y + parseFloat(document.querySelectorAll('.skill')[{k}].style.getPropertyValue('--y')) - innerHeight * .8; }})"

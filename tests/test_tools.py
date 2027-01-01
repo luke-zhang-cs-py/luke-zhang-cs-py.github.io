@@ -37,7 +37,7 @@ class FakePage:
         if js == "document.body.scrollHeight - innerHeight": return self.HEIGHT - self.VIEW
         if js == "document.querySelectorAll('.step').length": return self.STEPS
         if js.startswith("document.querySelectorAll('.shot img').forEach("): return None
-        if js.startswith(("document.querySelector(", "(e => ", "(map => ", "(scene => ", "(story => ")): return self.SECTION_TOP
+        if js.startswith(("document.querySelector(", "(map => ", "(scene => ", "(story => ")): return self.SECTION_TOP
         assert js.startswith("window.scrollTo(0, "), js
         self.y = float(js[len("window.scrollTo(0, "):-1])
 
