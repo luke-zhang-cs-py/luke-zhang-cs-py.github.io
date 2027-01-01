@@ -115,7 +115,7 @@ python tools/stamp_assets.py      # after changing a stylesheet or script: re-st
   nothing; the flowers in a zig-zag only where the column is wide enough, otherwise on one line with the trail down a
   lane beside them;
 - no IntersectionObserver, no scroll-driven animations (the script drives the hero and the progress
-  bar instead), a clipboard that refuses, and content edited down (no photo, a link or a figure missing);
+  bar instead), a clipboard that refuses, and content edited (no photo, a link or a figure missing, a ninth skill group);
 - WCAG AA contrast for every piece of text;
 - print, with each skill group laid flat as its name and a plain list;
 - that the figures on the page add up, and each appears in its project's own README;

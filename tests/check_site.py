@@ -1454,12 +1454,14 @@ def check_fallbacks(browser):
 
 
 # The content arrays edited before the page renders: no photo, no status, the LinkedIn link
-# removed, and one project with no test count, no commit count and no live demo.
+# removed, one project with no test count, no commit count and no live demo, and a ninth skill
+# group, one more than there are kinds of flower (it once stopped the page's script, form and all).
 EDITED = """
 const trap = (name, edit) => { let v; Object.defineProperty(window, name, { configurable: true, get: () => v, set: x => { v = edit(x); } }); };
 trap('PROFILE', p => Object.assign(p, { photo: '', status: '', links: p.links.filter(l => l.label !== 'LinkedIn') }));
 trap('PROJECTS', ps => ps.map(p => p.id !== 'tally' ? p : Object.assign(p, {
   demo: '', commits: undefined, impact: p.impact.map(i => ({ html: i.html.replace(' data-tests', '') })) })));
+trap('SKILLS', s => s.concat([['A ninth group', ['one', 'two', 'three', 'four', 'five']]]));
 """
 
 
@@ -1472,11 +1474,14 @@ def check_edited_content(browser):
         parts: PROJECTS.map(p => { const d = document.createElement('div'); d.innerHTML = p.impact.map(i => i.html).join(' ');
             const b = d.querySelector('[data-tests]'); return b ? +b.textContent.replace(/,/g, '') : null; }).filter(n => n !== null),
         commits: document.querySelector('[data-commits]').textContent, tally: document.querySelector('#tally .ls-links').textContent,
-        floor: Math.floor(PROJECTS.reduce((n, p) => n + (p.commits || 0), 0) / 10) * 10})""")
+        floor: Math.floor(PROJECTS.reduce((n, p) => n + (p.commits || 0), 0) / 10) * 10,
+        skills: document.querySelectorAll('.skill').length})""")
     e.keyboard.press("Control+k"); e.keyboard.type("open ")
     links = e.evaluate("[...document.querySelectorAll('#paletteList li')].map(li => li.firstChild.textContent).filter(t => /^Open (GitHub|LinkedIn)$/.test(t))")
-    check("edited content: no photo shows the initials, no status shows none, and a removed link takes its command with it",
-          (v["avatar"], v["photo"], v["status"], v["linkedin"], links) == ("LZ", False, False, False, ["Open GitHub"]), (v, links))
+    check("edited content: no photo shows the initials, no status shows none, a removed link takes its command with it, and a ninth "
+          "skill group is drawn with the rest",
+          (v["avatar"], v["photo"], v["status"], v["linkedin"], links, v["skills"]) == ("LZ", False, False, False, ["Open GitHub"], SKILL_BLOCKS + 1),
+          (v, links))
     check("edited content: a project with no test or commit count adds nothing to the totals, and one with no demo drops the live-demos claim and its row's demo link",
           len(v["parts"]) == TESTED - 1 and v["total"] == sum(v["parts"]) and v["commits"] == "{:,}+".format(v["floor"])
           and v["first"] == "open-source projects" and v["tally"] == "code", v)

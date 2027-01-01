@@ -561,6 +561,9 @@ var SKILLS = [
     ['bell', [0.79, 0.14, 77], 0.36, 'M0 0 C.25 -.35 1.25 -.55 .9 -.88 C.6 -1.05 -.6 -1.05 -.9 -.88 C-1.25 -.55 -.25 -.35 0 0Z'],
     ['carnation', [0.83, 0.12, 88], 0.40, 'M0 0 C1.1 -.4 1 -.8 1 -.88 L.66 -.98 L.33 -.9 L0 -1 L-.33 -.9 L-.66 -.98 L-1 -.88 C-1 -.8 -1.1 -.4 0 0Z']
   ];
+  // group k's flower: the kinds in turn, so a group added past the last kind starts them again rather than stopping the
+  // page's script (tests/check_site.py still holds the map to eight groups, each its own kind)
+  function flowerOf(k) { return FLOWERS[k % FLOWERS.length]; }
   // the petals' angles from upright: a fan, the middle one straight up; and each petal's lightness against the
   // flower's shade, the middle one, facing out, the lightest, the side ones, seen edge-on, the darkest
   var FAN = [-76, -38, 0, 38, 76], DEPTH = [-0.05, -0.02, 0.02, -0.02, -0.05];
@@ -570,7 +573,7 @@ var SKILLS = [
     });
   }
   $('skillList').innerHTML = SKILLS.map(function (s, k) {
-    return '<li class="skill" data-kind="' + FLOWERS[k][0] + '" style="--n:' + s[1].length + '"><div class="tag"><h3>' + typed(s[0]) + '</h3></div>' +
+    return '<li class="skill" data-kind="' + flowerOf(k)[0] + '" style="--n:' + s[1].length + '"><div class="tag"><h3>' + typed(s[0]) + '</h3></div>' +
       '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + typed(t) + '</span></li>'; }).join('') + '</ul></li>';
   }).join('');
   // the section's label and heading, typed in as they arrive (styles.css)
@@ -582,7 +585,7 @@ var SKILLS = [
     return '<g class="seg"><mask id="trail' + i + '" maskUnits="userSpaceOnUse" x="0" y="0"><path class="reveal-path" pathLength="1"></path></mask>' +
       '<path class="trail-path" mask="url(#trail' + i + ')"></path></g>';
   }).join('') + skillTrees.map(function (t, k) {
-    var shade = FLOWERS[k][1];
+    var shade = flowerOf(k)[1];
     return '<svg class="plant" overflow="visible"><path class="stem" pathLength="1"></path><path class="leaf"></path><svg class="bloom" overflow="visible">' +
       FAN.map(function (a, i) {
         return '<path class="petal" style="--a:' + a + 'deg;fill:oklch(' + (shade[0] + DEPTH[i]).toFixed(2) + ' ' + shade[1] + ' ' + shade[2] + ')"></path>';
@@ -649,7 +652,7 @@ var SKILLS = [
       g.querySelector('.leaf').setAttribute('d', 'M0 ' + r(y) + ' C' + [0.25 * L, y - 0.25 * L, 0.75 * L, y - 0.2 * L, L, y - 0.35 * L].map(function (v, j) { return r(j % 2 ? v : side * v); }).join(' ') +
         ' C' + [0.7 * L, y + 0.05 * L, 0.3 * L, y + 0.1 * L, 0, y].map(function (v, j) { return r(j % 2 ? v : side * v); }).join(' ') + 'Z');
       g.querySelector('.bloom').setAttribute('y', r(-S));
-      [].forEach.call(g.querySelectorAll('.petal'), function (p) { p.setAttribute('d', petalPath(FLOWERS[k], P)); });
+      [].forEach.call(g.querySelectorAll('.petal'), function (p) { p.setAttribute('d', petalPath(flowerOf(k), P)); });
       g.querySelector('.calyx').setAttribute('d', 'M' + r(-c) + ' 0 Q' + r(-c) + ' ' + r(c) + ' 0 ' + r(1.15 * c) + ' Q' + r(c) + ' ' + r(c) + ' ' + r(c) + ' 0 Q0 ' + r(0.35 * c) + ' ' + r(-c) + ' 0Z');
     });
   }
