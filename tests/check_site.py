@@ -1543,16 +1543,19 @@ VALIDATOR_LAGS = re.compile(r"^CSS: (“container”: Property “container” d
 
 
 def validate(api, body, tries=4, sleep=time.sleep):
-    """Posts a page to the W3C Nu validator, waiting out its rate limit and its outages: on a 429, a 5xx or no answer
-    it sleeps for the Retry-After the validator asks for (at most 5 minutes) or 30, 60, then 120 seconds, and tries
-    again, up to `tries` times. Returns the last answer (None if there was none), what kept it from answering ("" if
-    nothing did) and the seconds spent waiting. It once refused GitHub's runners for over ten minutes."""
+    """Posts a page to the W3C Nu validator, waiting out its rate limit and its outages: on a 429, a 5xx, a redirect
+    or no answer it sleeps for the Retry-After the validator asks for (at most 5 minutes) or 30, 60, then 120 seconds,
+    and tries again, up to `tries` times. Returns the last answer (None if there was none), what kept it from answering
+    ("" if nothing did) and the seconds spent waiting. It once refused GitHub's runners for over ten minutes, and in
+    its December 2026 outage it sent every request on to its status page (a 307), which refuses the page with a 403:
+    so a redirect isn't followed, and counts as the validator being down, not as its verdict on the page."""
     waited, backoff = 0, 30
     for attempt in range(tries):
         try:
             r = api.post("https://validator.w3.org/nu/?out=json", data=body,
-                         headers={"Content-Type": "text/html; charset=utf-8"}, timeout=30000)
-            down = "answered %s" % r.status if r.status == 429 or r.status >= 500 else ""
+                         headers={"Content-Type": "text/html; charset=utf-8"}, timeout=30000, max_redirects=0)
+            down = ("answered %s" % r.status if r.status == 429 or r.status >= 500
+                    else "redirected to %s" % r.headers.get("location", "somewhere else") if 300 <= r.status < 400 else "")
         except PlaywrightError as e:   # a timeout or a refused connection
             r, down = None, "didn't answer: %s" % e.message.split("\n")[0]
         if not down or attempt == tries - 1:
