@@ -61,10 +61,15 @@ def leaks_phone(text):
     return [m.group() for m in PHONE_SHAPE.finditer(text)]
 
 
+# Folders a working copy may hold that aren't the site: git's own, a virtualenv, installed packages and caches.
+# Thousands of other people's files, some with ten-digit numbers in them, that the privacy check would read as leaks.
+NOT_SITE = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache"}
+
+
 def site_text():
     return "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in ROOT.rglob("*")
                      if p.is_file() and p.suffix in (".html", ".md", ".svg", ".py", ".json", ".txt", ".yml")
-                     and ".git" not in p.parts)
+                     and not NOT_SITE.intersection(p.relative_to(ROOT).parts))
 
 
 def scroll_to(pg, target):
