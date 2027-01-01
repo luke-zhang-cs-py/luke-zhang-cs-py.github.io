@@ -127,7 +127,8 @@ It also guards privacy: it fails if the phone number from the resume appears any
 number, so it fails on any phone-shaped string, and prints only how many it found.
 
 `tests/test_tools.py` runs `tools/record_demo.py` and `tools/make_og.py` against stand-ins for Playwright and Pillow, so no
-browser starts; CI fails below 100% of their lines and branches.
+browser starts; CI fails below 100% of their lines and branches. `tests/test_design.py` holds the palette's chain:
+`design/palettes.json` is what `design/palettes.py` generates, and `tokens.css` has the portfolio's colours from it.
 
 ## Layout
 
@@ -141,7 +142,7 @@ og.png            1200×630 link preview (from tools/og.html)
 headshot.jpg      the photo in the introduction
 favicon.svg
 docs/demo.gif     the recording above
-tests/            the browser check (check_site.py) and the tools' tests (test_tools.py); Python needs in requirements.txt
+tests/            the browser check (check_site.py), the tools' tests (test_tools.py) and the palette's (test_design.py); Python needs in requirements.txt
 tools/            the demo recorder and the preview renderer
 ipo-bot/          redirects, so the old /ipo-bot/ and /ipo-bot/app/ links still work
 notes/            the code audit
