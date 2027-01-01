@@ -36,6 +36,8 @@ GROW_FRAMES, GROW_MS = 4, 350
 def parse_args(argv):
     """(url, out) from [url] [--out file.gif]."""
     args = list(argv)
+    if args[-1:] == ["--out"]:
+        raise SystemExit("--out needs a file: record_demo.py [url] [--out file.gif]")
     out = pathlib.Path(args.pop(args.index("--out") + 1)) if "--out" in args else DEFAULT_OUT
     args = [a for a in args if a != "--out"]
     return (args[0] if args else DEFAULT_URL), out
@@ -144,7 +146,7 @@ def record(url):
 
 
 def save(frames, out):
-    out.parent.mkdir(exist_ok=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
     # each frame its own palette: the page and nine different demo GIFs share none
     pal = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for f, _ in frames]
     pal[0].save(out, save_all=True, append_images=pal[1:], duration=[ms for _, ms in frames], loop=0, optimize=True)
