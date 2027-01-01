@@ -6,7 +6,7 @@
 var PROFILE = {
   name: 'Luke Zhang',
   initials: 'LZ',
-  // 4:5 portrait, 360 x 450, shown up to 240 px wide. Bump ?v= whenever the photo changes:
+  // 4:5 portrait, 360 x 450, shown up to 340 px wide (--photo-w, tokens.css). Bump ?v= whenever the photo changes:
   // GitHub Pages lets browsers reuse a cached image for 10 minutes, so the old one would linger.
   photo: 'headshot.jpg?v=2',
   school: 'Northeastern University',
@@ -231,8 +231,9 @@ var PROJECTS = [
   }
 ];
 
-// Each group's name and its skills, drawn as a circle with its skills' circles below it. A name too long for a line
-// of its circle gets a soft hyphen (\u00ad) where it may break; tests/check_site.py fails on any that spills.
+// Each group's name and its five skills, drawn as a flower with a skill named at each of its five petals' tips (FAN,
+// below). A name too long for a line at its tip gets a soft hyphen (\u00ad) where it may break; tests/check_site.py
+// fails on any that spills.
 var SKILLS = [
   ['Languages', ['Python', 'Java', 'JavaScript', 'SQL', 'HTML/CSS']],
   ['Backend and APIs', ['Flask', 'REST API design', 'JWT auth', 'RBAC', 'SMTP email']],
@@ -561,6 +562,9 @@ var SKILLS = [
     ['bell', [0.79, 0.14, 77], 0.36, 'M0 0 C.25 -.35 1.25 -.55 .9 -.88 C.6 -1.05 -.6 -1.05 -.9 -.88 C-1.25 -.55 -.25 -.35 0 0Z'],
     ['carnation', [0.83, 0.12, 88], 0.40, 'M0 0 C1.1 -.4 1 -.8 1 -.88 L.66 -.98 L.33 -.9 L0 -1 L-.33 -.9 L-.66 -.98 L-1 -.88 C-1 -.8 -1.1 -.4 0 0Z']
   ];
+  // group k's flower: the kinds in turn, so a group added past the last kind starts them again rather than stopping the
+  // page's script (tests/check_site.py still holds the map to eight groups, each its own kind)
+  function flowerOf(k) { return FLOWERS[k % FLOWERS.length]; }
   // the petals' angles from upright: a fan, the middle one straight up; and each petal's lightness against the
   // flower's shade, the middle one, facing out, the lightest, the side ones, seen edge-on, the darkest
   var FAN = [-76, -38, 0, 38, 76], DEPTH = [-0.05, -0.02, 0.02, -0.02, -0.05];
@@ -570,7 +574,7 @@ var SKILLS = [
     });
   }
   $('skillList').innerHTML = SKILLS.map(function (s, k) {
-    return '<li class="skill" data-kind="' + FLOWERS[k][0] + '" style="--n:' + s[1].length + '"><div class="tag"><h3>' + typed(s[0]) + '</h3></div>' +
+    return '<li class="skill" data-kind="' + flowerOf(k)[0] + '" style="--n:' + s[1].length + '"><div class="tag"><h3>' + typed(s[0]) + '</h3></div>' +
       '<ul>' + s[1].map(function (t, i) { return '<li style="--i:' + i + '"><span>' + typed(t) + '</span></li>'; }).join('') + '</ul></li>';
   }).join('');
   // the section's label and heading, typed in as they arrive (styles.css)
@@ -582,7 +586,7 @@ var SKILLS = [
     return '<g class="seg"><mask id="trail' + i + '" maskUnits="userSpaceOnUse" x="0" y="0"><path class="reveal-path" pathLength="1"></path></mask>' +
       '<path class="trail-path" mask="url(#trail' + i + ')"></path></g>';
   }).join('') + skillTrees.map(function (t, k) {
-    var shade = FLOWERS[k][1];
+    var shade = flowerOf(k)[1];
     return '<svg class="plant" overflow="visible"><path class="stem" pathLength="1"></path><path class="leaf"></path><svg class="bloom" overflow="visible">' +
       FAN.map(function (a, i) {
         return '<path class="petal" style="--a:' + a + 'deg;fill:oklch(' + (shade[0] + DEPTH[i]).toFixed(2) + ' ' + shade[1] + ' ' + shade[2] + ')"></path>';
@@ -649,7 +653,7 @@ var SKILLS = [
       g.querySelector('.leaf').setAttribute('d', 'M0 ' + r(y) + ' C' + [0.25 * L, y - 0.25 * L, 0.75 * L, y - 0.2 * L, L, y - 0.35 * L].map(function (v, j) { return r(j % 2 ? v : side * v); }).join(' ') +
         ' C' + [0.7 * L, y + 0.05 * L, 0.3 * L, y + 0.1 * L, 0, y].map(function (v, j) { return r(j % 2 ? v : side * v); }).join(' ') + 'Z');
       g.querySelector('.bloom').setAttribute('y', r(-S));
-      [].forEach.call(g.querySelectorAll('.petal'), function (p) { p.setAttribute('d', petalPath(FLOWERS[k], P)); });
+      [].forEach.call(g.querySelectorAll('.petal'), function (p) { p.setAttribute('d', petalPath(flowerOf(k), P)); });
       g.querySelector('.calyx').setAttribute('d', 'M' + r(-c) + ' 0 Q' + r(-c) + ' ' + r(c) + ' 0 ' + r(1.15 * c) + ' Q' + r(c) + ' ' + r(c) + ' ' + r(c) + ' 0 Q0 ' + r(0.35 * c) + ' ' + r(-c) + ' 0Z');
     });
   }
@@ -697,8 +701,7 @@ var SKILLS = [
 
   // ---- the command palette: Ctrl/Cmd+K or "/" from anywhere
   var palette = $('palette'), input = $('paletteInput'), listEl = $('paletteList');
-  // a jump shows what it lands on at once, rather than as the smooth scroll goes by. A project in the pinned
-  // row is reached by scrolling the page as far as the row has to move to bring it in.
+  // a jump shows what it lands on at once, rather than as the smooth scroll goes by
   function go(id) {
     return function () {
       var el = $(id);
@@ -847,7 +850,7 @@ var SKILLS = [
     });
   }
 
-  // ---- the trail map, with motion: the scroll picks how far down it the drawing goes (the stops whose middles have
+  // ---- the trail map, with motion: the scroll picks how far down it the drawing goes (the stops whose feet have
   // risen above PICK of the window), and the drawing plays its way there in time, not with the scroll, a
   // --skill-play for each stop: its stretch of trail drawn on to it, then the flower. `played` is where it has got to, in
   // stops (-1: none yet; 2: the third drawn and all above it; 2.5: half-way on to the fourth), and styles.css draws

@@ -61,10 +61,15 @@ def leaks_phone(text):
     return [m.group() for m in PHONE_SHAPE.finditer(text)]
 
 
+# Folders a working copy may hold that aren't the site: git's own, a virtualenv, installed packages and caches.
+# Thousands of other people's files, some with ten-digit numbers in them, that the privacy check would read as leaks.
+NOT_SITE = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache"}
+
+
 def site_text():
     return "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in ROOT.rglob("*")
                      if p.is_file() and p.suffix in (".html", ".md", ".svg", ".py", ".json", ".txt", ".yml")
-                     and ".git" not in p.parts)
+                     and not NOT_SITE.intersection(p.relative_to(ROOT).parts))
 
 
 def scroll_to(pg, target):
@@ -1449,12 +1454,14 @@ def check_fallbacks(browser):
 
 
 # The content arrays edited before the page renders: no photo, no status, the LinkedIn link
-# removed, and one project with no test count, no commit count and no live demo.
+# removed, one project with no test count, no commit count and no live demo, and a ninth skill
+# group, one more than there are kinds of flower (it once stopped the page's script, form and all).
 EDITED = """
 const trap = (name, edit) => { let v; Object.defineProperty(window, name, { configurable: true, get: () => v, set: x => { v = edit(x); } }); };
 trap('PROFILE', p => Object.assign(p, { photo: '', status: '', links: p.links.filter(l => l.label !== 'LinkedIn') }));
 trap('PROJECTS', ps => ps.map(p => p.id !== 'tally' ? p : Object.assign(p, {
   demo: '', commits: undefined, impact: p.impact.map(i => ({ html: i.html.replace(' data-tests', '') })) })));
+trap('SKILLS', s => s.concat([['A ninth group', ['one', 'two', 'three', 'four', 'five']]]));
 """
 
 
@@ -1467,11 +1474,14 @@ def check_edited_content(browser):
         parts: PROJECTS.map(p => { const d = document.createElement('div'); d.innerHTML = p.impact.map(i => i.html).join(' ');
             const b = d.querySelector('[data-tests]'); return b ? +b.textContent.replace(/,/g, '') : null; }).filter(n => n !== null),
         commits: document.querySelector('[data-commits]').textContent, tally: document.querySelector('#tally .ls-links').textContent,
-        floor: Math.floor(PROJECTS.reduce((n, p) => n + (p.commits || 0), 0) / 10) * 10})""")
+        floor: Math.floor(PROJECTS.reduce((n, p) => n + (p.commits || 0), 0) / 10) * 10,
+        skills: document.querySelectorAll('.skill').length})""")
     e.keyboard.press("Control+k"); e.keyboard.type("open ")
     links = e.evaluate("[...document.querySelectorAll('#paletteList li')].map(li => li.firstChild.textContent).filter(t => /^Open (GitHub|LinkedIn)$/.test(t))")
-    check("edited content: no photo shows the initials, no status shows none, and a removed link takes its command with it",
-          (v["avatar"], v["photo"], v["status"], v["linkedin"], links) == ("LZ", False, False, False, ["Open GitHub"]), (v, links))
+    check("edited content: no photo shows the initials, no status shows none, a removed link takes its command with it, and a ninth "
+          "skill group is drawn with the rest",
+          (v["avatar"], v["photo"], v["status"], v["linkedin"], links, v["skills"]) == ("LZ", False, False, False, ["Open GitHub"], SKILL_BLOCKS + 1),
+          (v, links))
     check("edited content: a project with no test or commit count adds nothing to the totals, and one with no demo drops the live-demos claim and its row's demo link",
           len(v["parts"]) == TESTED - 1 and v["total"] == sum(v["parts"]) and v["commits"] == "{:,}+".format(v["floor"])
           and v["first"] == "open-source projects" and v["tally"] == "code", v)
@@ -1533,16 +1543,19 @@ VALIDATOR_LAGS = re.compile(r"^CSS: (“container”: Property “container” d
 
 
 def validate(api, body, tries=4, sleep=time.sleep):
-    """Posts a page to the W3C Nu validator, waiting out its rate limit and its outages: on a 429, a 5xx or no answer
-    it sleeps for the Retry-After the validator asks for (at most 5 minutes) or 30, 60, then 120 seconds, and tries
-    again, up to `tries` times. Returns the last answer (None if there was none), what kept it from answering ("" if
-    nothing did) and the seconds spent waiting. It once refused GitHub's runners for over ten minutes."""
+    """Posts a page to the W3C Nu validator, waiting out its rate limit and its outages: on a 429, a 5xx, a redirect
+    or no answer it sleeps for the Retry-After the validator asks for (at most 5 minutes) or 30, 60, then 120 seconds,
+    and tries again, up to `tries` times. Returns the last answer (None if there was none), what kept it from answering
+    ("" if nothing did) and the seconds spent waiting. It once refused GitHub's runners for over ten minutes, and in
+    its December 2026 outage it sent every request on to its status page (a 307), which refuses the page with a 403:
+    so a redirect isn't followed, and counts as the validator being down, not as its verdict on the page."""
     waited, backoff = 0, 30
     for attempt in range(tries):
         try:
             r = api.post("https://validator.w3.org/nu/?out=json", data=body,
-                         headers={"Content-Type": "text/html; charset=utf-8"}, timeout=30000)
-            down = "answered %s" % r.status if r.status == 429 or r.status >= 500 else ""
+                         headers={"Content-Type": "text/html; charset=utf-8"}, timeout=30000, max_redirects=0)
+            down = ("answered %s" % r.status if r.status == 429 or r.status >= 500
+                    else "redirected to %s" % r.headers.get("location", "somewhere else") if 300 <= r.status < 400 else "")
         except PlaywrightError as e:   # a timeout or a refused connection
             r, down = None, "didn't answer: %s" % e.message.split("\n")[0]
         if not down or attempt == tries - 1:

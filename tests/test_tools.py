@@ -37,7 +37,7 @@ class FakePage:
         if js == "document.body.scrollHeight - innerHeight": return self.HEIGHT - self.VIEW
         if js == "document.querySelectorAll('.step').length": return self.STEPS
         if js.startswith("document.querySelectorAll('.shot img').forEach("): return None
-        if js.startswith(("document.querySelector(", "(e => ", "(map => ", "(scene => ", "(story => ")): return self.SECTION_TOP
+        if js.startswith(("document.querySelector(", "(map => ", "(scene => ", "(story => ")): return self.SECTION_TOP
         assert js.startswith("window.scrollTo(0, "), js
         self.y = float(js[len("window.scrollTo(0, "):-1])
 
@@ -144,6 +144,12 @@ def test_make_og_writes_the_root_og_png_by_default(fakes):
 def test_record_demo_reads_a_url_and_an_out_file_in_either_order(fakes, argv, url, out):
     rec = load("record_demo")
     assert rec.parse_args(argv) == (url, out)
+
+
+def test_record_demo_refuses_an_out_with_no_file_after_it(fakes):
+    # a usage message, not an IndexError's traceback
+    with pytest.raises(SystemExit, match="--out needs a file"):
+        load("record_demo").parse_args(["https://example.test/", "--out"])
 
 
 def test_record_demo_leaves_the_callers_argv_alone(fakes):
@@ -269,6 +275,13 @@ def test_save_quantizes_each_frame_and_writes_the_gif(fakes, tmp_path, capsys):
     (_, path, kw), = [e for e in fakes if e[0] == "save"]
     assert path == out and kw["duration"] == [1600, 300, 2000] and kw["loop"] == 0 and len(kw["append_images"]) == 2
     assert capsys.readouterr().out == "wrote %s (3 KB, 3 frames, 3.9 s)\n" % out
+
+
+def test_save_makes_every_missing_folder_of_out(fakes, tmp_path):
+    # --out may name a folder that isn't there yet, however deep
+    out = tmp_path / "new" / "deeper" / "demo.gif"
+    load("record_demo").save([(FakeImage(fakes, b""), 1600)], out)
+    assert out.read_bytes().startswith(b"GIF89a")
 
 
 def test_main_records_then_saves(fakes, monkeypatch, tmp_path):

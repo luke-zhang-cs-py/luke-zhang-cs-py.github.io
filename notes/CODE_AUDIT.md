@@ -1,5 +1,44 @@
 # Code audit
 
+## 2026-12-31
+
+Baseline: the tools' tests **22 passed**, 100% of lines and branches (114
+statements, 20 branches); `check_site.py` on main's last CI run **134 passed,
+1 failed** (the W3C check), the page's JavaScript 681/681 lines, 154/154
+branches, 147/147 functions, CSS 293/293 rules. After: **24 + 2 tests**
+(tools and the new `test_design.py`), tools still 100% (116 statements, 22
+branches); `check_site.py` keeps its 135 checks (see the PR's CI run).
+
+### Bugs fixed
+
+| Bug | Kind | What catches it now |
+|---|---|---|
+| **A ninth Skills group stopped the page's script.** Each group took `FLOWERS[k]`, of which there are eight, so a ninth threw part-way through main.js: no Skills, no palette, no contact form handler (and with `form-action 'none'` the form then did nothing). The kinds now come in turn. | out of bounds | the edited-content scenario adds a ninth group and requires all nine drawn, with no page error |
+| **The W3C outage skip never fired.** In the December outage the validator 307s every POST to its status page, which refuses it with a 403; Playwright followed the redirect, so the 403 read as the validator's verdict on the page. A redirect now counts as the validator being down. | workflow / integration | CI on the PR |
+| **The privacy scan read a virtualenv.** With a `.venv` in the working copy, `site_text()` read 1,223 third-party files holding 427 phone-shaped strings, and failed. Virtualenvs, `node_modules` and caches are left out; `.github/` is still read. | functional (false failure) | the privacy check, locally |
+| **`record_demo.py URL --out`** died with an IndexError, and **`--out new/dir/x.gif`** recorded the whole visit and then couldn't save. | out of bounds / runtime | two tests in `test_tools.py`, each seen failing first |
+
+### Also
+
+* **Adaptive**: checkout, setup-python and upload-artifact on their Node 24
+  majors (v7), ending the Node 20 deprecation warning on every run.
+* **Preventive**: `tests/test_design.py` holds `palettes.json` to what
+  `palettes.py` prints, and `tokens.css`'s colours to `palettes.json`.
+* **Dispensables**: five comments that described an older page (the photo's
+  width, Skills as circles, a "pinned row", stops picked by their middles)
+  and a dead branch in a test double.
+
+### Left for later
+
+* "Copy my email address" says "Copied" even when the clipboard refuses,
+  and `check_site.py` asserts exactly that. Saying so only on success would
+  change UI copy and a check: the owner's call.
+* `check_site.py` is one 1,800-line module-level script, so nothing can
+  import a piece of it to unit-test (the validator logic above has no test
+  of its own). Moving the run into `main()` would allow that.
+* `requirements.txt` is unpinned, so a new Playwright can change CI under an
+  unchanged commit; pinning is a trade-off against staying current.
+
 ## 2026-10-05
 
 Baseline `python tests/check_site.py`: **49 passed, 0 failed**, plus a
